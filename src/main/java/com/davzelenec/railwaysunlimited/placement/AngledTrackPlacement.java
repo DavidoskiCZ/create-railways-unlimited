@@ -600,6 +600,8 @@ public final class AngledTrackPlacement {
 		Vec3 end;
 		Vec3 w;
 		Double g2 = null;
+		// when the new track ends at a free anchor end: the piece going on from there
+		BezierConnection endAhead = null;
 		BlockState anchorState = RUBlocks.ANGLED_TRACK.get().defaultBlockState();
 		boolean endIsCreateTrack;
 
@@ -716,6 +718,11 @@ public final class AngledTrackPlacement {
 			g2 = -TrackGeometry.grade(a2);
 			if (w == Vec3.ZERO)
 				return plan.fail(createText("track.original_missing"));
+			if (endAnchor && AngledTrackBlock.connections(level, pos2).size() == 1) {
+				BezierConnection ahead = AngledTrackBlock.connections(level, pos2).values().iterator().next();
+				if (TrackGeometry.horizontalDir(ahead.axes.getFirst()).dot(w) > 0.999)
+					endAhead = ahead;
+			}
 		} else {
 			BlockState there = level.getBlockState(pos2);
 			if (!there.canBeReplaced())
@@ -940,6 +947,17 @@ public final class AngledTrackPlacement {
 		double totalRun = 0;
 		for (Piece piece : pieces)
 			totalRun += piece.length;
+		// ending at a free anchor end (lying flat): like continuing from one, the joint tilts only as far as the hill
+		// really goes on through it, and the piece going on from there is tilted to match
+		if (endAhead != null) {
+			double run = horizontalLength(endAhead);
+			double built = run > 1e-3 ? (endAhead.starts.getSecond().y - endAhead.starts.getFirst().y) / run : 0;
+			double newGrade = totalRun < 1e-6 ? 0 : rise / totalRun;
+			g2 = built * newGrade <= 0 ? 0 : Math.signum(built) * Math.min(Math.abs(built), Math.abs(newGrade));
+			if (Math.abs(TrackGeometry.grade(endAhead.axes.getFirst()) - g2) > 1e-6)
+				plan.retangentEnd = new PlacementPlan.Retangent(pos2, endAhead,
+					TrackGeometry.withGrade(TrackGeometry.horizontalDir(endAhead.axes.getFirst()), g2));
+		}
 		grades[0] = leavingGrade(level, pos1, state1, u, axis1, g1, totalRun < 1e-6 ? 0 : rise / totalRun);
 		if (n == 1) {
 			grades[1] = g2 != null ? g2 : rise / pieces.get(0).length;
@@ -1274,6 +1292,8 @@ public final class AngledTrackPlacement {
 	public static void execute(Level level, PlacementPlan plan) {
 		if (plan.retangent != null)
 			retangent(level, plan.retangent);
+		if (plan.retangentEnd != null)
+			retangent(level, plan.retangentEnd);
 		for (PlacementPlan.NewBlock block : plan.newBlocks)
 			level.setBlock(block.pos(), ProperWaterloggedBlock.withWater(level, block.state(), block.pos()),
 				Block.UPDATE_ALL);

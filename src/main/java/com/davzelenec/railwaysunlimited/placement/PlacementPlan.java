@@ -52,6 +52,8 @@ public class PlacementPlan {
 	public record Retangent(BlockPos anchor, BezierConnection curve, net.minecraft.world.phys.Vec3 axisAtAnchor) {}
 
 	public Retangent retangent;
+	/** The same for the piece going on from a free anchor end the new track ends at. */
+	public Retangent retangentEnd;
 
 	public PlacementPlan fail(Component message) {
 		this.valid = false;

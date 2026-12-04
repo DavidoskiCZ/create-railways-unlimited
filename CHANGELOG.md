@@ -4,6 +4,17 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 
 ## [Unreleased]
 
+Tested in multiplayer on a dedicated server with two players without problems: each player keeps their own
+settings (also after reconnecting and a server restart), previews are only shown to the player placing track, and
+placing, joining and breaking angled track and running trains on it work for everyone.
+
+### Fixed
+- Schematicannon built angled track for free; it now needs the same tracks as placing it by hand.
+- Track built towards the free end of a slope now tilts that end too, so the hill runs on without a flat spot.
+
+### Changed
+- The mod jar no longer contains the automated tests (smaller download).
+
 ## [0.1.0-beta.2] - 2026-11-08
 
 ### Added

@@ -2,10 +2,13 @@ package com.davzelenec.railwaysunlimited.block;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import com.davzelenec.railwaysunlimited.placement.AngledTrackPlacement;
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.trains.graph.TrackNodeLocation;
 import com.simibubi.create.content.trains.graph.TrackNodeLocation.DiscoveredLocation;
 import com.simibubi.create.content.trains.track.BezierConnection;
@@ -19,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -87,6 +91,38 @@ public class AngledTrackBlock extends TrackBlock {
 		if (axes.isEmpty())
 			axes.add(new Vec3(0, 0, 1));
 		return axes;
+	}
+
+	/**
+	 * What a schematicannon needs to build this anchor: the tracks of the curves it holds (the anchor itself has no
+	 * item). Create's own version asks for the block's item, which the anchor does not have, so its curves were free.
+	 */
+	@Override
+	public ItemRequirement getRequiredItems(BlockState state, BlockEntity be) {
+		if (!(be instanceof TrackBlockEntity tbe))
+			return ItemRequirement.NONE;
+		Map<TrackMaterial, Integer> tracks = new LinkedHashMap<>();
+		int girders = 0;
+		for (BezierConnection bc : tbe.getConnections().values()) {
+			if (!bc.isPrimary())
+				continue;
+			tracks.merge(bc.getMaterial(), bc.getTrackItemCost(), Integer::sum);
+			girders += bc.getGirderItemCost();
+		}
+		List<ItemStack> stacks = new ArrayList<>();
+		tracks.forEach((material, count) -> addStacks(stacks, material.asStack(1), count));
+		addStacks(stacks, AllBlocks.METAL_GIRDER.asStack(), girders);
+		return stacks.isEmpty() ? ItemRequirement.NONE
+			: new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, stacks);
+	}
+
+	/** Long curves can cost more than a stack, so the count is split into full stacks. */
+	private static void addStacks(List<ItemStack> stacks, ItemStack item, int count) {
+		while (count > 0) {
+			int size = Math.min(count, item.getMaxStackSize());
+			stacks.add(item.copyWithCount(size));
+			count -= size;
+		}
 	}
 
 	@Override

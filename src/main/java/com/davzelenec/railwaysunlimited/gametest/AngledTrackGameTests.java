@@ -12,6 +12,7 @@ import com.davzelenec.railwaysunlimited.placement.TrackGeometry;
 import com.davzelenec.railwaysunlimited.snap.SnapSettings;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.Create;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.trains.graph.TrackEdge;
 import com.simibubi.create.content.trains.graph.TrackGraph;
 import com.simibubi.create.content.trains.graph.TrackNode;
@@ -838,6 +839,116 @@ public final class AngledTrackGameTests {
 		} catch (ReflectiveOperationException e) {
 			return null;
 		}
+	}
+
+	/** Track built towards a free slope end (instead of from it) also tilts the joint, so the hill runs through it. */
+	@GameTest(template = TEMPLATE)
+	public static void endingAtFreeSlopeEndTiltsIt(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		for (int x = 0; x < 32; x++)
+			for (int z = 0; z < 32; z++)
+				helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE.defaultBlockState());
+		Player player = lookingAt(helper, 20);
+		SnapSettings.setServerStep(player, 5);
+		ItemStack stack = new ItemStack(AllBlocks.TRACK.get());
+		PlacementPlan starter = AngledTrackPlacement.planStarter(level, player,
+			helper.absolutePos(new BlockPos(1, 1, 2)), stack, 5);
+		AngledTrackPlacement.execute(level, starter);
+		Vec3 a = AngledTrackBlock.getAnchorPoint(level, starter.endPos);
+		// A -> B: up 1 block, B is a free end lying flat
+		PlacementPlan up = AngledTrackPlacement.planStraight(level, player,
+			a.add(TrackGeometry.fromYaw(20).scale(10)), Math.floor(a.y) + 1, selectFrom(helper, player, starter.endPos));
+		helper.assertTrue(up.valid, "the hill should be valid: " + up.message);
+		AngledTrackPlacement.execute(level, up);
+		Vec3 b = AngledTrackBlock.getAnchorPoint(level, up.endPos);
+
+		// C further on and higher, then track from C back down to B
+		Vec3 cPoint = b.add(TrackGeometry.fromYaw(20).scale(12));
+		PlacementPlan c = AngledTrackPlacement.planStarter(level, player,
+			BlockPos.containing(cPoint.x, Math.floor(b.y) + 1, cPoint.z), stack, 5);
+		helper.assertTrue(c.valid, "C should be placeable: " + c.message);
+		AngledTrackPlacement.execute(level, c);
+		Player back = lookingAt(helper, 200);
+		PlacementPlan down = AngledTrackPlacement.plan(level, back, up.endPos, level.getBlockState(up.endPos),
+			selectFrom(helper, back, c.startPos), false, 5);
+		helper.assertTrue(down.valid, "C -> B should be valid: " + down.message);
+		helper.assertTrue(down.retangentEnd != null, "ending at B must tilt the hill's free end");
+		AngledTrackPlacement.execute(level, down);
+
+		BezierConnection hill = AngledTrackBlock.connections(level, up.endPos).get(starter.endPos);
+		helper.assertTrue(hill != null, "the hill must still end at B");
+		helper.assertTrue(Math.abs(TrackGeometry.grade(hill.axes.getFirst())) > 0.01,
+			"B must no longer lie flat, was " + hill.axes.getFirst());
+		BezierConnection arriving = null;
+		for (Map.Entry<BlockPos, BezierConnection> e : AngledTrackBlock.connections(level, up.endPos).entrySet())
+			if (!e.getKey().equals(starter.endPos))
+				arriving = e.getValue();
+		helper.assertTrue(arriving != null, "the new track must end at B");
+		helper.assertTrue(hill.axes.getFirst().add(arriving.axes.getFirst()).length() < 1e-6,
+			"the hill must run on through B: " + hill.axes.getFirst() + " vs " + arriving.axes.getFirst());
+		helper.succeed();
+	}
+
+	/** Placing track in survival takes as many tracks as a schematicannon needs to build the same track. */
+	@GameTest(template = TEMPLATE)
+	public static void survivalCostMatchesSchematic(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos start = groundAndTrack(helper);
+		int before = schematicTracks(helper);
+		Player player = lookingAt(helper, 20);
+		SnapSettings.setServerStep(player, 5);
+		// a turn from the grid track onto 20 degrees
+		PlacementPlan turn = AngledTrackPlacement.plan(level, player, helper.absolutePos(new BlockPos(26, 1, 20)), null,
+			selectFrom(helper, player, start), false, 5);
+		helper.assertTrue(turn.valid, "the turn should be valid: " + turn.message);
+		AngledTrackPlacement.execute(level, turn);
+		int afterTurn = schematicTracks(helper);
+		// and a straight onwards from its end
+		Vec3 end = AngledTrackBlock.getAnchorPoint(level, turn.endPos);
+		PlacementPlan straight = AngledTrackPlacement.planStraight(level, player,
+			end.add(TrackGeometry.fromYaw(20).scale(4)), end.y, selectFrom(helper, player, turn.endPos));
+		helper.assertTrue(straight.valid, "the straight should be valid: " + straight.message);
+		AngledTrackPlacement.execute(level, straight);
+		int afterStraight = schematicTracks(helper);
+		helper.assertTrue(turn.requiredTracks == afterTurn - before && straight.requiredTracks == afterStraight - afterTurn,
+			"survival cost (turn " + turn.requiredTracks + ", straight " + straight.requiredTracks
+				+ ") must match the schematic (turn " + (afterTurn - before) + ", straight " + (afterStraight - afterTurn)
+				+ ")" + describeCosts(level, turn) + describeCosts(level, straight));
+		helper.succeed();
+	}
+
+	private static String describeCosts(ServerLevel level, PlacementPlan plan) {
+		StringBuilder sb = new StringBuilder(" | blocks " + plan.newBlocks.size() + ", curves:");
+		for (BezierConnection bc : plan.curves) {
+			sb.append(" [cost ").append(bc.getTrackItemCost()).append(" segs ").append(bc.getSegmentCount())
+				.append(" primary ").append(bc.isPrimary());
+			for (int i = 0; i < 2; i++) {
+				BlockPos at = i == 0 ? bc.bePositions.getFirst() : bc.bePositions.getSecond();
+				BlockPos other = i == 0 ? bc.bePositions.getSecond() : bc.bePositions.getFirst();
+				BezierConnection stored = level.getBlockEntity(at) instanceof TrackBlockEntity tbe
+					? tbe.getConnections().get(other) : null;
+				sb.append(i == 0 ? " ends " : "/").append(stored == null ? "none" : String.valueOf(stored.isPrimary()))
+					.append(" ").append(level.getBlockState(at).getBlock().getClass().getSimpleName());
+			}
+			sb.append("]");
+		}
+		return sb.toString();
+	}
+
+	/** Tracks a schematicannon would need for everything in the test area. */
+	private static int schematicTracks(GameTestHelper helper) {
+		int count = 0;
+		for (int x = 0; x < 32; x++)
+			for (int y = 1; y < 6; y++)
+				for (int z = 0; z < 32; z++) {
+					BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
+					BlockState state = helper.getLevel().getBlockState(pos);
+					for (ItemRequirement.StackRequirement req : ItemRequirement.of(state,
+						helper.getLevel().getBlockEntity(pos)).getRequiredItems())
+						if (req.stack.is(AllBlocks.TRACK.asItem()))
+							count += req.stack.getCount();
+				}
+		return count;
 	}
 
 	/** Stone floor and a short Create track along X ending at (4, 1, 16). Returns the absolute end position. */

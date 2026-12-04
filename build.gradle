@@ -117,6 +117,12 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
+// the game tests and their empty test structure only run in development and CI, players do not need them
+tasks.named('jar', Jar) {
+    exclude 'com/davzelenec/railwaysunlimited/gametest/**'
+    exclude 'data/railways_unlimited/structure/**'
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
