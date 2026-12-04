@@ -39,12 +39,20 @@ neoForge {
         client {
             client()
         }
+        // a second client and a dedicated server, each in its own folder, to test multiplayer on one machine
+        client2 {
+            client()
+            gameDirectory = project.file('run-client2')
+            programArguments.addAll('--username', 'Tester2')
+        }
         server {
             server()
+            gameDirectory = project.file('run-server')
             programArgument '--nogui'
         }
         gameTestServer {
             type = 'gameTestServer'
+            gameDirectory = project.file('run-gametest')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
         configureEach {

@@ -42,6 +42,10 @@ track after a hill leaves the hill as it is, and a Create track block between tw
 `.\dev.ps1 build` builds the jar into `build\libs`. Dev runs also load Create Track Map (web map at
 http://localhost:3876) and Steam 'n' Rails; neither is a dependency of the mod.
 
+Multiplayer on one machine: `.\dev.ps1 runServer` starts a dedicated server in `run-server` (set `online-mode=false`
+there and accept the EULA), `.\dev.ps1 runClient2` a second client as `Tester2` in `run-client2`; both clients join
+`localhost`. The game tests use their own folder, `run-gametest`, so they can run while the game is open.
+
 ### Releasing
 
 GitHub Actions builds the jar and runs the game tests on every push. To release: set `mod_version` in

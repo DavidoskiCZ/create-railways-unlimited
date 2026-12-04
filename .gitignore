@@ -34,6 +34,9 @@ bin/
 
 ### Minecraft Modding ###
 run/
+run-client2/
+run-server/
+run-gametest/
 !**/src/**/run/
 **/src/generated/**/.cache/
 repo/
