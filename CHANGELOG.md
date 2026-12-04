@@ -4,6 +4,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 
 ## [Unreleased]
 
+## [0.1.0-beta.3] - 2026-12-04
+
 Tested in multiplayer on a dedicated server with two players without problems: each player keeps their own
 settings (also after reconnecting and a server restart), previews are only shown to the player placing track, and
 placing, joining and breaking angled track and running trains on it work for everyone.
@@ -43,6 +45,7 @@ First public beta.
 - Girders and paving are not applied to angled pieces yet.
 - Angled track cannot connect to Create's steep ramp track (the 1:1 slope blocks); Create's own smooth slopes work fine.
 
-[Unreleased]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.2...HEAD
+[Unreleased]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.3...HEAD
+[0.1.0-beta.3]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.1...v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/DavidoskiCZ/create-railways-unlimited/releases/tag/v0.1.0-beta.1
