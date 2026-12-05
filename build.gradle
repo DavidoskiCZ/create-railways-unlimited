@@ -85,6 +85,16 @@ dependencies {
     localRuntime("dev.engine-room.vanillin:vanillin-neoforge-${minecraft_version}:${vanillin_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 
+    // MP3 decoding for speaker announcements (MIT licence, pure Java). Bundled inside the mod jar; dev runs need it
+    // on the game's classpath as a plain library.
+    jarJar(implementation("fr.delthas:javamp3")) {
+        version {
+            strictly "[1.0.1,2)"
+            prefer "1.0.1"
+        }
+    }
+    additionalRuntimeClasspath("fr.delthas:javamp3:1.0.1")
+
     // dev runs only: the Create Track Map web map (unofficial 1.21.1 fork, needs Kotlin for Forge), to check that
     // angled track is drawn without gaps
     localRuntime("maven.modrinth:create-track-map-unofficial-fork:2.1+1.21.1-neoforge")

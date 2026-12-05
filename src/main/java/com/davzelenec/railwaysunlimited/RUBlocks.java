@@ -1,19 +1,38 @@
 package com.davzelenec.railwaysunlimited;
 
 import com.davzelenec.railwaysunlimited.block.AngledTrackBlock;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerBlock;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerItem;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerSelection;
 import com.simibubi.create.AllBlockEntityTypes;
+import com.simibubi.create.AllCreativeModeTabs;
+
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class RUBlocks {
 	private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RailwaysUnlimited.MOD_ID);
+	private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RailwaysUnlimited.MOD_ID);
+	private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+		DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RailwaysUnlimited.MOD_ID);
+	private static final DeferredRegister.DataComponents COMPONENTS =
+		DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, RailwaysUnlimited.MOD_ID);
 
 	public static final DeferredBlock<AngledTrackBlock> ANGLED_TRACK = BLOCKS.register("angled_track",
 		() -> new AngledTrackBlock(BlockBehaviour.Properties.of()
@@ -25,11 +44,42 @@ public final class RUBlocks {
 			.pushReaction(PushReaction.BLOCK)
 			.forceSolidOn()));
 
+	public static final DeferredBlock<SpeakerBlock> SPEAKER = BLOCKS.register("speaker",
+		() -> new SpeakerBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_GRAY)
+			.strength(1.5f)
+			.sound(SoundType.NETHERITE_BLOCK)
+			.noOcclusion()));
+
+	public static final DeferredItem<SpeakerItem> SPEAKER_ITEM = ITEMS.register("speaker",
+		() -> new SpeakerItem(SPEAKER.get(), new Item.Properties()));
+
+	@SuppressWarnings("DataFlowIssue")
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SpeakerBlockEntity>> SPEAKER_BLOCK_ENTITY =
+		BLOCK_ENTITIES.register("speaker",
+			() -> BlockEntityType.Builder.of(SpeakerBlockEntity::new, SPEAKER.get()).build(null));
+
+	/** Stations picked with a speaker item, applied when it is placed. */
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<SpeakerSelection>> SPEAKER_SELECTION =
+		COMPONENTS.registerComponentType("speaker_selection", builder -> builder
+			.persistent(SpeakerSelection.CODEC)
+			.networkSynchronized(SpeakerSelection.STREAM_CODEC));
+
 	private RUBlocks() {}
 
 	public static void register(IEventBus modBus) {
 		BLOCKS.register(modBus);
+		ITEMS.register(modBus);
+		BLOCK_ENTITIES.register(modBus);
+		COMPONENTS.register(modBus);
 		modBus.addListener(RUBlocks::addToCreateTrackBlockEntity);
+		modBus.addListener(RUBlocks::addToCreateTab);
+		NeoForge.EVENT_BUS.addListener(SpeakerItem::stationClicksPickStations);
+	}
+
+	private static void addToCreateTab(BuildCreativeModeTabContentsEvent event) {
+		if (event.getTabKey().equals(AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey()))
+			event.accept(SPEAKER_ITEM.get());
 	}
 
 	/** Anchors store their curves in Create's own track block entity, so Create's renderers and logic apply. */

@@ -2,7 +2,14 @@ package com.davzelenec.railwaysunlimited.client;
 
 import org.lwjgl.glfw.GLFW;
 
+import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.client.sound.ClientSoundCache;
+import com.davzelenec.railwaysunlimited.client.sound.SpeakerPlayback;
+import com.simibubi.create.foundation.item.ItemDescription;
+import com.simibubi.create.foundation.item.TooltipModifier;
+import net.createmod.catnip.lang.FontHelper;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.davzelenec.railwaysunlimited.network.StraightModePayload;
 import com.davzelenec.railwaysunlimited.snap.SnapSettings;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -50,6 +57,10 @@ public class RailwaysUnlimitedClient {
 
 	public RailwaysUnlimitedClient(IEventBus modBus, ModContainer container) {
 		container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+		// Create-style item description (hold Shift), read from the *.tooltip.* lang keys
+		modBus.addListener(FMLClientSetupEvent.class, event -> TooltipModifier.REGISTRY.register(
+			RUBlocks.SPEAKER_ITEM.get(),
+			new ItemDescription.Modifier(RUBlocks.SPEAKER_ITEM.get(), FontHelper.Palette.STANDARD_CREATE)));
 
 		modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
 			event.register(SNAP_MENU);
@@ -64,9 +75,12 @@ public class RailwaysUnlimitedClient {
 				TurnHintOverlay.LAYER);
 		});
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> onClientTick());
+		NeoForge.EVENT_BUS.addListener(SpeakerOutlines::render);
 		// per-save settings: forget the last world's values; the server sends this world's on join
 		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
 			ClientSnap.reset();
+			SpeakerPlayback.stopPreview();
+			ClientSoundCache.reset();
 			straightHeld = false;
 			keepHeightHeld = false;
 			keepGradeHeld = false;
@@ -77,6 +91,7 @@ public class RailwaysUnlimitedClient {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		JointDebugView.tick();
+		SpeakerOutlines.tick();
 
 		// the server needs to know the placement keys (straight, keep height, keep grade) when it handles the click
 		boolean straight = player != null && mc.screen == null && STRAIGHT_TRACK.isDown();

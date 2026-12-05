@@ -4,6 +4,14 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 
 ## [Unreleased]
 
+### Added
+- Speaker block (work in progress, announcements come later): pick stations with it in hand like a Mechanical
+  Arm's targets, then place it on any side of a block. Its screen sets how far it is heard, the platform number of
+  each station and a test sound, and can highlight a station through walls.
+- Shared sound library for speakers: `.ogg`, `.wav` and `.mp3` files in `config/railways_unlimited/sounds` (with
+  subfolders) are sent to players when they join and can be browsed and previewed in game.
+  `/railways_unlimited sounds reload` picks up changed files. MP3 decoding uses JavaMP3 (MIT).
+
 ## [0.1.0-beta.3] - 2026-12-04
 
 Tested in multiplayer on a dedicated server with two players without problems: each player keeps their own

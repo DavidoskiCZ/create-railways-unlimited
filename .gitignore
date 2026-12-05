@@ -47,3 +47,6 @@ repo/
 
 # local artwork and store screenshots
 art/
+
+# local design notes and plans
+docs/

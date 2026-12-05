@@ -1,0 +1,59 @@
+package com.davzelenec.railwaysunlimited.config;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** Per-world settings chosen by the server admin; NeoForge sends them to joining players. */
+public final class RUServerConfig {
+	public static final ModConfigSpec SPEC;
+	public static final ModConfigSpec.IntValue SPEAKER_MAX_RANGE;
+	public static final ModConfigSpec.IntValue SPEAKER_MAX_STATION_DISTANCE;
+	public static final ModConfigSpec.IntValue SOUND_MAX_FILE_KB;
+	public static final ModConfigSpec.IntValue SOUND_MAX_TOTAL_MB;
+
+	public static final int MIN_RANGE = 4;
+	public static final int DEFAULT_RANGE = 16;
+
+	static {
+		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+		builder.push("speaker");
+		SPEAKER_MAX_RANGE = builder
+			.comment("The farthest a speaker can be set to be heard, in blocks.")
+			.translation("railways_unlimited.configuration.speakerMaxRange")
+			.defineInRange("maxRange", 32, MIN_RANGE, 128);
+		SPEAKER_MAX_STATION_DISTANCE = builder
+			.comment("How far a speaker may be from each station it is linked to, in blocks.")
+			.translation("railways_unlimited.configuration.speakerMaxStationDistance")
+			.defineInRange("maxStationDistance", 128, 8, 1024);
+		builder.pop();
+		builder.push("sounds");
+		SOUND_MAX_FILE_KB = builder
+			.comment("Largest sound file that is shared with players, in kilobytes. Larger files are skipped.")
+			.translation("railways_unlimited.configuration.soundMaxFileKb")
+			.defineInRange("maxFileKb", 5 * 1024, 16, 64 * 1024);
+		SOUND_MAX_TOTAL_MB = builder
+			.comment("Most sound data shared with players in total, in megabytes. Files past this are skipped.")
+			.translation("railways_unlimited.configuration.soundMaxTotalMb")
+			.defineInRange("maxTotalMb", 100, 1, 2048);
+		builder.pop();
+		SPEC = builder.build();
+	}
+
+	/** Safe before the config is loaded (e.g. in the main menu). */
+	public static int maxRange() {
+		return SPEC.isLoaded() ? SPEAKER_MAX_RANGE.get() : 32;
+	}
+
+	public static int maxStationDistance() {
+		return SPEC.isLoaded() ? SPEAKER_MAX_STATION_DISTANCE.get() : 128;
+	}
+
+	public static long maxSoundFileBytes() {
+		return (SPEC.isLoaded() ? SOUND_MAX_FILE_KB.get() : 5 * 1024) * 1024L;
+	}
+
+	public static long maxSoundTotalBytes() {
+		return (SPEC.isLoaded() ? SOUND_MAX_TOTAL_MB.get() : 100) * 1024L * 1024L;
+	}
+
+	private RUServerConfig() {}
+}

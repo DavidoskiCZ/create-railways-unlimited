@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": { "model": "railways_unlimited:block/speaker" },
+    "facing=east": { "model": "railways_unlimited:block/speaker", "y": 90 },
+    "facing=south": { "model": "railways_unlimited:block/speaker", "y": 180 },
+    "facing=west": { "model": "railways_unlimited:block/speaker", "y": 270 },
+    "facing=up": { "model": "railways_unlimited:block/speaker", "x": 270 },
+    "facing=down": { "model": "railways_unlimited:block/speaker", "x": 90 }
+  }
+}

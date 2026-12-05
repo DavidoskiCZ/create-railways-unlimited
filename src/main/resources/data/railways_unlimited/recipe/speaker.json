@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " L ",
+    "TNT",
+    " C "
+  ],
+  "key": {
+    "L": { "item": "create:redstone_link" },
+    "T": { "item": "create:electron_tube" },
+    "N": { "item": "minecraft:note_block" },
+    "C": { "item": "create:railway_casing" }
+  },
+  "result": { "id": "railways_unlimited:speaker", "count": 2 }
+}
