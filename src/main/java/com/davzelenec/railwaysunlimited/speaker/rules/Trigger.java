@@ -32,6 +32,16 @@ public final class Trigger {
 			return "railways_unlimited.rules.trigger." + key;
 		}
 
+		/**
+		 * Can be picked in the editor. Passing needs waypoints, which only Steam 'n' Rails adds to schedules
+		 * ("Waypoint through Station"); without it such a trigger would never play.
+		 */
+		public boolean available() {
+			if (this == STATION_TRAIN_PASSING || this == TRAIN_PASSING_STATION)
+				return net.neoforged.fml.ModList.get().isLoaded("railways");
+			return true;
+		}
+
 		public boolean hasAmount() {
 			return true;
 		}

@@ -73,8 +73,10 @@ class SpeakerPasteScreen extends Screen {
 
 	private void paste() {
 		CompoundTag tag = new CompoundTag();
-		if (rules)
+		if (rules) {
 			tag.put("Rules", Rule.writeAll(copy.rules()));
+			tag.put("Jingles", copy.jingles().write());
+		}
 		PacketDistributor.sendToServer(new SpeakerPastePayload(ref, rules, range, stations, stations && platforms,
 			copy.range(), copy.stations(), copy.platforms(), tag));
 		parent.reloadWhenUpdated();

@@ -127,10 +127,10 @@ class StepListScreen extends EditorScreen {
 	/** Opens the editor for a step; it works on a copy and calls {@code onDone} with it when confirmed. */
 	private void open(Step step, Consumer<Step> onDone) {
 		Screen editor = switch (step.copy()) {
-			case Step.PlayFile s -> editable ? new SoundBrowserScreen(this, s.path, path -> {
+			case Step.PlayFile s -> new SoundBrowserScreen(this, s.path, editable ? path -> {
 				s.path = path;
 				onDone.accept(s);
-			}) : null;
+			} : null);
 			case Step.PlayByValue s -> new StepEditors.PlayByValueScreen(this, s, params, editable, onDone);
 			case Step.Pause s -> new StepEditors.PauseScreen(this, s, editable, onDone);
 			case Step.If s -> new StepEditors.IfScreen(this, s, params, editable, onDone);

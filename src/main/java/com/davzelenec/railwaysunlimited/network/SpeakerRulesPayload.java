@@ -14,6 +14,7 @@ import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerTarget;
 import com.davzelenec.railwaysunlimited.speaker.rules.Announcer;
 import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
+import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
 import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
@@ -61,8 +62,9 @@ public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag
 			if (speaker == null)
 				return;
 			List<Rule> rules = Rule.readAll(payload.rules().getList("Rules", Tag.TAG_COMPOUND));
+			Jingles jingles = Jingles.readFrom(payload.rules());
 			if (!payload.play()) {
-				speaker.saveRules(player, rules);
+				speaker.saveRules(player, rules, jingles);
 				SpeakerTarget.changed(player, speaker);
 				PacketDistributor.sendToPlayer(player, new EditorMessagePayload("railways_unlimited.rules.saved",
 					String.valueOf(rules.size()), false));
@@ -74,21 +76,23 @@ public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag
 				PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.rules.no_steps_to_play"));
 				return;
 			}
-			List<Announcer.Item> items = announce(player, speaker, rules.getFirst(), payload.examples());
-			if (items.isEmpty()) {
+			// a rule is tried with the editor's jingles around it; a jingle alone comes without "Jingles"
+			Announcer announcer = announcer(player, speaker, payload.examples());
+			Broadcast.Announcement announcement = Broadcast.Announcement.of(announcer, rules.getFirst(), announcer,
+				jingles);
+			if (announcement.items().isEmpty()) {
 				PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.rules.nothing_to_play"));
 				return;
 			}
-			Broadcast.send(speaker.channel(), speaker.sources(), items, false);
-			long sounds = items.stream().filter(item -> item.path() != null).count();
+			Broadcast.send(speaker.channel(), speaker.sources(), announcement, false);
+			long sounds = announcement.items().stream().filter(item -> item.path() != null).count();
 			PacketDistributor.sendToPlayer(player, new EditorMessagePayload("railways_unlimited.rules.playing",
 				String.valueOf(sounds), false));
 		});
 	}
 
 	/** Example values typed in the editor win over what the speaker (or its train) knows right now. */
-	private static List<Announcer.Item> announce(ServerPlayer player, SpeakerTarget speaker, Rule rule,
-		CompoundTag examples) {
+	private static Announcer announcer(ServerPlayer player, SpeakerTarget speaker, CompoundTag examples) {
 		Map<Variable, String> values = new HashMap<>();
 		for (Variable v : Variable.values()) {
 			String example = examples.getString(v.key);
@@ -100,6 +104,6 @@ public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag
 		for (SoundEntry entry : ServerSoundLibrary.entries())
 			files.add(entry.path());
 		return new Announcer(values, FunctionLibrary.get(player.server).functions(), files,
-			RUServerConfig.pausePresets()).announce(rule);
+			RUServerConfig.pausePresets());
 	}
 }

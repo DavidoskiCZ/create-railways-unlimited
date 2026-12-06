@@ -50,7 +50,7 @@ class RuleEditScreen extends StepListScreen {
 		Trigger t = rule.trigger;
 		int before = children().size();
 		List<Trigger.Type> types = new ArrayList<>(Arrays.stream(Trigger.Type.values())
-			.filter(type -> type.station == rules.stationMode).toList());
+			.filter(type -> type.station == rules.stationMode && type.available()).toList());
 		// a trigger of the other kind (e.g. the speaker lost its stations) is kept, never silently changed
 		if (!types.contains(t.type))
 			types.addFirst(t.type);

@@ -19,7 +19,6 @@ import com.davzelenec.railwaysunlimited.network.TrainSpeakerPayload;
 import com.davzelenec.railwaysunlimited.speaker.train.SpeakerInteraction;
 import com.davzelenec.railwaysunlimited.speaker.train.TrainSpeakers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TerminusInstruction;
-import com.davzelenec.railwaysunlimited.speaker.trigger.TrainLookahead;
 import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
 import com.davzelenec.railwaysunlimited.network.SoundIndexPayload;
 import com.davzelenec.railwaysunlimited.network.SoundRequestPayload;
@@ -81,7 +80,6 @@ public class RailwaysUnlimited {
 		NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
 			SpeakerGroups.clearLoaded();
 			TrainSpeakers.clear();
-			TrainLookahead.clear();
 		});
 		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
 			SoundTransfer.tick(event.getServer());

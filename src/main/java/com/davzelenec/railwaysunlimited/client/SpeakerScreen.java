@@ -174,7 +174,8 @@ public class SpeakerScreen extends Screen {
 		send();
 		SpeakerBlockEntity speaker = ClientSpeakers.get(ref);
 		if (speaker != null)
-			minecraft.setScreen(new RulesScreen(this, ref, !links.isEmpty(), editable, speaker.rules()));
+			minecraft.setScreen(new RulesScreen(this, ref, !links.isEmpty(), editable, speaker.rules(),
+				speaker.jingles()));
 	}
 
 	/** Copies what this screen shows (unsaved range and platforms included) and the announcements. */
@@ -189,7 +190,7 @@ public class SpeakerScreen extends Screen {
 			numbers.add(platforms[i]);
 		}
 		SpeakerClipboard.set(new SpeakerClipboard.Copy(minecraft.level.dimension().location(), range, stations,
-			numbers, List.copyOf(names), Rule.copyAll(speaker.rules())));
+			numbers, List.copyOf(names), Rule.copyAll(speaker.rules()), speaker.jingles().copy()));
 		EditorMessages.show(Component.translatable("railways_unlimited.speaker.copied"), false);
 		rebuildWidgets();
 	}

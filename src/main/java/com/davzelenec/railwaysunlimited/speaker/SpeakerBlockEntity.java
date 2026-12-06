@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
+import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers;
 import com.simibubi.create.content.trains.station.GlobalStation;
@@ -50,6 +51,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 	private int clientVersion;
 	/** Announcements of this speaker's group (a copy; see {@link SpeakerGroups}). */
 	private List<Rule> rules = new ArrayList<>();
+	private Jingles jingles = new Jingles();
 	private long rulesRevision;
 	/** The group this speaker is registered in, to leave it when the stations change. */
 	@Nullable
@@ -76,13 +78,18 @@ public class SpeakerBlockEntity extends BlockEntity {
 		return rules;
 	}
 
+	public Jingles jingles() {
+		return jingles;
+	}
+
 	public long rulesRevision() {
 		return rulesRevision;
 	}
 
 	/** Takes over rules saved for the group (already copied for this speaker). */
-	void adoptRules(List<Rule> newRules, long revision, boolean notify) {
+	void adoptRules(List<Rule> newRules, Jingles newJingles, long revision, boolean notify) {
 		rules = newRules;
+		jingles = newJingles;
 		rulesRevision = revision;
 		if (notify)
 			changed();
@@ -251,6 +258,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 		range = tag.contains("Range") ? tag.getInt("Range") : RUServerConfig.DEFAULT_RANGE;
 		clientVersion++;
 		rules = Rule.readAll(tag.getList("Rules", Tag.TAG_COMPOUND));
+		jingles = Jingles.readFrom(tag);
 		rulesRevision = tag.getLong("RulesRevision");
 		links.clear();
 		names.clear();
@@ -268,6 +276,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 	private void writeSettings(CompoundTag tag) {
 		tag.putInt("Range", range);
 		tag.put("Rules", Rule.writeAll(rules));
+		tag.put("Jingles", jingles.write());
 		tag.putLong("RulesRevision", rulesRevision);
 		ListTag list = new ListTag();
 		for (Link link : links) {

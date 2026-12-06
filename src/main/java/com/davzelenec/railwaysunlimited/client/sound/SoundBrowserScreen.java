@@ -29,6 +29,8 @@ public class SoundBrowserScreen extends Screen {
 	private static final int WIDTH = 300;
 
 	private final Screen parent;
+	/** Null: only for listening (players who may not change the speaker). */
+	@Nullable
 	private final Consumer<String> onChoose;
 	private String folder = "";
 	@Nullable
@@ -44,8 +46,8 @@ public class SoundBrowserScreen extends Screen {
 	@Nullable
 	private String folderToOpen;
 
-	/** {@code onChoose} gets the picked file's path, or "" for no file. */
-	public SoundBrowserScreen(Screen parent, String current, Consumer<String> onChoose) {
+	/** {@code onChoose} gets the picked file's path, or "" for no file; null to only listen. */
+	public SoundBrowserScreen(Screen parent, String current, @Nullable Consumer<String> onChoose) {
 		super(Component.translatable("railways_unlimited.sounds.title"));
 		this.parent = parent;
 		this.onChoose = onChoose;
@@ -81,7 +83,7 @@ public class SoundBrowserScreen extends Screen {
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.sounds.stop"),
 			b -> SpeakerPlayback.stopPreview()).bounds(left + third + 4, y, third, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.sounds.none"), b -> choose(""))
-			.bounds(left + 2 * (third + 4), y, third, 20).build());
+			.bounds(left + 2 * (third + 4), y, third, 20).build()).active = onChoose != null;
 		chooseButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.sounds.choose"),
 			b -> choose(selected)).bounds(left, y + 24, WIDTH / 2 - 2, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
@@ -97,7 +99,7 @@ public class SoundBrowserScreen extends Screen {
 
 	private void updateButtons() {
 		boolean file = selected != null && ClientSoundCache.byPath(selected) != null;
-		chooseButton.active = file;
+		chooseButton.active = file && onChoose != null;
 		playButton.active = file && ClientSoundCache.file(ClientSoundCache.byPath(selected)) != null;
 	}
 
@@ -110,6 +112,12 @@ public class SoundBrowserScreen extends Screen {
 	private void choose(@Nullable String path) {
 		if (path == null)
 			return;
+		if (onChoose == null) {
+			// listening only: a double click plays the file instead
+			if (!path.isEmpty() && ClientSoundCache.byPath(path) != null)
+				SpeakerPlayback.preview(path);
+			return;
+		}
 		onChoose.accept(path);
 		onClose();
 	}

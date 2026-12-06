@@ -28,9 +28,13 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   your ears, and a speaker volume of up to 250 %.
 - Announcements that are not yours are turned down (20 % by default, adjustable): on a train everything but its
   own announcements, elsewhere train announcements and those of farther stations playing at the same time.
-- Passing triggers: "Train passes through" for stations (also trains driven by hand, looked ahead up to the first
-  junction) and "Passing a station" for trains, seconds or blocks before. A station named like the train's
-  destination does not count as passed.
+- Passing triggers: "Train passes through" for stations and "Passing a station" for trains, seconds or blocks
+  before a train runs through a waypoint of its schedule (Steam 'n' Rails' "Waypoint through Station"; any "travel
+  to" without wait conditions). Waypoints never count as arrivals or as the next stop.
+- Jingles for a speaker group or train: an intro before the first announcement of a run, a separator between
+  queued ones and an outro once the queue is empty; each is a list of steps like an announcement, empty ones are
+  skipped. "Try" plays a rule with its jingles; each jingle can be tried alone.
+- Passing triggers are offered only with Steam 'n' Rails installed (its waypoints are what they react to).
 - Server option for who may change speakers (anyone by default, or only operators); others get read-only screens.
 - Shared sound library for speakers: `.ogg`, `.wav` and `.mp3` files in `config/railways_unlimited/sounds` (with
   subfolders) are sent to players when they join and can be browsed and previewed in game.

@@ -4,7 +4,9 @@ import java.util.List;
 
 import com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
+import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
+import com.davzelenec.railwaysunlimited.speaker.rules.Step;
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 import com.davzelenec.railwaysunlimited.speaker.rules.Trigger;
 
@@ -12,6 +14,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
@@ -29,6 +32,7 @@ public class RulesScreen extends EditorScreen {
 	/** False: the player may only look. */
 	final boolean editable;
 	private final List<Rule> rules;
+	private final Jingles jingles;
 	private int selected = -1;
 	private Button editButton;
 	private Button upButton;
@@ -36,18 +40,36 @@ public class RulesScreen extends EditorScreen {
 	private Button deleteButton;
 	private Button toggleButton;
 
-	public RulesScreen(Screen parent, SpeakerRef ref, boolean stationMode, boolean editable, List<Rule> rules) {
+	public RulesScreen(Screen parent, SpeakerRef ref, boolean stationMode, boolean editable, List<Rule> rules,
+		Jingles jingles) {
 		super(Component.translatable("railways_unlimited.rules.title"), parent);
 		this.ref = ref;
 		this.stationMode = stationMode;
 		this.editable = editable;
 		this.rules = Rule.copyAll(rules);
+		this.jingles = jingles.copy();
 	}
 
 	@Override
 	protected void init() {
 		super.init();
-		addRenderableWidget(new RuleList(minecraft, W, height - 110 - (top + 30), top + 30));
+		addRenderableWidget(new RuleList(minecraft, W, height - 134 - (top + 30), top + 30));
+
+		// jingles around a run of announcements
+		int jy = height - 98;
+		int third = (W - 8) / 3;
+		Jingles.Part[] parts = Jingles.Part.values();
+		for (int i = 0; i < parts.length; i++) {
+			Jingles.Part part = parts[i];
+			int count = jingles.get(part).size();
+			addRenderableWidget(Button.builder(Component.translatable(part.translationKey())
+						.append(count == 0 ? "" : " (" + count + ")"),
+					b -> minecraft.setScreen(new JingleEditScreen(this, part, jingles.get(part),
+						steps -> jingles.set(part, steps))))
+				.bounds(left + i * (third + 4), jy, third, 20)
+				.tooltip(Tooltip.create(Component.translatable(part.translationKey() + ".help")))
+				.build());
+		}
 
 		int by = height - 74;
 		int fifth = (W - 16) / 5;
@@ -125,12 +147,23 @@ public class RulesScreen extends EditorScreen {
 	private void save() {
 		CompoundTag tag = new CompoundTag();
 		tag.put("Rules", Rule.writeAll(rules));
+		tag.put("Jingles", jingles.write());
 		PacketDistributor.sendToServer(new SpeakerRulesPayload(ref, tag, new CompoundTag(), false));
 		onClose();
 	}
 
 	/** Plays one rule now, unsaved changes included, with the example values. */
 	void tryRule(Rule rule) {
+		CompoundTag tag = new CompoundTag();
+		tag.put("Rules", Rule.writeAll(List.of(rule)));
+		tag.put("Jingles", jingles.write()); // heard as it will sound: intro, the rule, outro
+		PacketDistributor.sendToServer(new SpeakerRulesPayload(ref, tag, ClientExamples.write(), true));
+	}
+
+	/** Plays one jingle alone, unsaved changes included. */
+	void tryJingle(List<Step> steps) {
+		Rule rule = new Rule();
+		rule.steps = Step.copySteps(steps);
 		CompoundTag tag = new CompoundTag();
 		tag.put("Rules", Rule.writeAll(List.of(rule)));
 		PacketDistributor.sendToServer(new SpeakerRulesPayload(ref, tag, ClientExamples.write(), true));

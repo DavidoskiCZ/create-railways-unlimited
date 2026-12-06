@@ -10,12 +10,12 @@ import java.util.Set;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -32,7 +32,8 @@ public class SpeakerGroups extends SavedData {
 	private static final String NAME = "railways_unlimited_speaker_groups";
 	private static final Factory<SpeakerGroups> FACTORY = new Factory<>(SpeakerGroups::new, SpeakerGroups::load, null);
 
-	private record Entry(long revision, ListTag rules) {}
+	/** {@code data} holds "Rules" and "Jingles". */
+	private record Entry(long revision, CompoundTag data) {}
 
 	/** Loaded speakers by group, to update them right away. Server thread only. */
 	private static final Map<String, Set<SpeakerBlockEntity>> loaded = new HashMap<>();
@@ -57,9 +58,11 @@ public class SpeakerGroups extends SavedData {
 		SpeakerGroups store = get(server);
 		Entry entry = store.groups.get(key);
 		if (entry != null && entry.revision > speaker.rulesRevision())
-			speaker.adoptRules(Rule.readAll(entry.rules), entry.revision, false); // still loading: no update packet
-		else if (!speaker.rules().isEmpty() && (entry == null || speaker.rulesRevision() > entry.revision))
-			store.put(key, speaker.rulesRevision(), speaker.rules());
+			speaker.adoptRules(Rule.readAll(entry.data.getList("Rules", Tag.TAG_COMPOUND)),
+				Jingles.readFrom(entry.data), entry.revision, false); // still loading: no update packet
+		else if ((!speaker.rules().isEmpty() || !speaker.jingles().isEmpty())
+			&& (entry == null || speaker.rulesRevision() > entry.revision))
+			store.put(key, speaker.rulesRevision(), speaker.rules(), speaker.jingles());
 	}
 
 	public static void leave(SpeakerBlockEntity speaker, @Nullable String key) {
@@ -122,24 +125,27 @@ public class SpeakerGroups extends SavedData {
 	}
 
 	/** Saves rules edited on one speaker for its whole group. */
-	public static void save(MinecraftServer server, SpeakerBlockEntity speaker, List<Rule> rules) {
+	public static void save(MinecraftServer server, SpeakerBlockEntity speaker, List<Rule> rules, Jingles jingles) {
 		SpeakerGroups store = get(server);
 		long revision = nextRevision(server);
 		String key = speaker.groupKey();
 		if (key == null) {
-			speaker.adoptRules(Rule.copyAll(rules), revision, true);
+			speaker.adoptRules(Rule.copyAll(rules), jingles.copy(), revision, true);
 			return;
 		}
-		store.put(key, revision, rules);
+		store.put(key, revision, rules, jingles);
 		Set<SpeakerBlockEntity> members = new HashSet<>(loaded.getOrDefault(key, Set.of()));
 		members.add(speaker);
 		for (SpeakerBlockEntity member : members)
 			if (!member.isRemoved())
-				member.adoptRules(Rule.copyAll(rules), revision, true);
+				member.adoptRules(Rule.copyAll(rules), jingles.copy(), revision, true);
 	}
 
-	private void put(String key, long revision, List<Rule> rules) {
-		groups.put(key, new Entry(revision, Rule.writeAll(rules)));
+	private void put(String key, long revision, List<Rule> rules, Jingles jingles) {
+		CompoundTag data = new CompoundTag();
+		data.put("Rules", Rule.writeAll(rules));
+		data.put("Jingles", jingles.write());
+		groups.put(key, new Entry(revision, data));
 		lastRevision = Math.max(lastRevision, revision);
 		setDirty();
 	}
@@ -150,7 +156,7 @@ public class SpeakerGroups extends SavedData {
 		CompoundTag groups = tag.getCompound("Groups");
 		for (String key : groups.getAllKeys()) {
 			CompoundTag g = groups.getCompound(key);
-			store.groups.put(key, new Entry(g.getLong("Revision"), g.getList("Rules", Tag.TAG_COMPOUND)));
+			store.groups.put(key, new Entry(g.getLong("Revision"), g));
 		}
 		return store;
 	}
@@ -162,7 +168,8 @@ public class SpeakerGroups extends SavedData {
 		this.groups.forEach((key, entry) -> {
 			CompoundTag g = new CompoundTag();
 			g.putLong("Revision", entry.revision);
-			g.put("Rules", entry.rules);
+			g.put("Rules", entry.data.getList("Rules", Tag.TAG_COMPOUND));
+			g.put("Jingles", entry.data.getCompound("Jingles"));
 			groups.put(key, g);
 		});
 		tag.put("Groups", groups);

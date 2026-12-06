@@ -19,6 +19,7 @@ import com.davzelenec.railwaysunlimited.speaker.SpeakerBlock;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerGroups;
 import com.davzelenec.railwaysunlimited.speaker.rules.Announcer;
 import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
+import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.davzelenec.railwaysunlimited.speaker.rules.Trigger;
 import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
@@ -26,7 +27,6 @@ import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 import com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TrainInfo;
-import com.davzelenec.railwaysunlimited.speaker.trigger.TrainLookahead;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.trains.entity.Carriage;
@@ -146,7 +146,7 @@ public final class TrainSpeakers {
 	}
 
 	/** The newest announcements on the train go to all its speakers. */
-	private static void unify(List<Speaker> speakers) {
+	public static void unify(List<Speaker> speakers) {
 		Speaker newest = speakers.getFirst();
 		for (Speaker speaker : speakers)
 			if (speaker.revision() > newest.revision())
@@ -154,15 +154,17 @@ public final class TrainSpeakers {
 		for (Speaker speaker : speakers)
 			if (speaker.revision() < newest.revision()) {
 				speaker.data().put("Rules", newest.data().getList("Rules", Tag.TAG_COMPOUND).copy());
+				speaker.data().put("Jingles", newest.data().getCompound("Jingles").copy());
 				speaker.data().putLong("RulesRevision", newest.revision());
 			}
 	}
 
 	/** Saves announcements edited on one speaker for all speakers of its train. */
-	public static void saveRules(MinecraftServer server, Train train, List<Rule> rules) {
+	public static void saveRules(MinecraftServer server, Train train, List<Rule> rules, Jingles jingles) {
 		long revision = SpeakerGroups.nextRevision(server);
 		for (Speaker speaker : speakers(train)) {
 			speaker.data().put("Rules", Rule.writeAll(rules));
+			speaker.data().put("Jingles", jingles.write());
 			speaker.data().putLong("RulesRevision", revision);
 		}
 	}
@@ -191,6 +193,9 @@ public final class TrainSpeakers {
 			values.put(Variable.STATION_NAME, current.name);
 			values.put(Variable.NEXT_STATION, TrainInfo.nextStation(train));
 			putPlatform(values, current);
+		} else if (next != null && TrainInfo.waypoint(train) != null) {
+			// running through a waypoint: the next stop comes after it
+			values.put(Variable.NEXT_STATION, TrainInfo.nextStation(train));
 		} else if (next != null) {
 			values.put(Variable.NEXT_STATION, next.name);
 			putPlatform(values, next);
@@ -246,7 +251,8 @@ public final class TrainSpeakers {
 			List<Rule> due = new ArrayList<>();
 			Set<String> stillGoing = new HashSet<>();
 			GlobalStation destination = train.navigation.destination;
-			List<TrainLookahead.Passing> passing = null;
+			// running through a waypoint ("Waypoint through Station"): passing, not arriving
+			GlobalStation waypoint = TrainInfo.waypoint(train);
 			Map<Integer, GlobalStation> passed = new HashMap<>();
 			int arrival = -2;
 			int departure = -2;
@@ -259,7 +265,7 @@ public final class TrainSpeakers {
 				boolean now_;
 				switch (t.type) {
 					case TRAIN_APPROACHING_STATION -> {
-						if (current != null || destination == null)
+						if (current != null || destination == null || waypoint != null)
 							continue;
 						key = r + "|a|" + destination.id;
 						if (t.unit == Trigger.Unit.BLOCKS)
@@ -286,25 +292,22 @@ public final class TrainSpeakers {
 							: now - departedAt >= t.amount * 20L;
 					}
 					case TRAIN_PASSING_STATION -> {
-						// may pass several stations: one key per station, checked here directly
-						if (passing == null)
-							passing = TrainLookahead.passing(train, now);
-						for (TrainLookahead.Passing p : passing) {
-							String k = r + "|p|" + p.station().id;
-							boolean close;
-							if (t.unit == Trigger.Unit.BLOCKS)
-								close = p.distance() <= t.amount;
-							else {
-								int ticks = TrainLookahead.ticksFor(train, p.distance());
-								close = ticks != TrainInfo.UNKNOWN && ticks <= t.amount * 20;
-							}
-							if (fired.contains(k))
-								stillGoing.add(k);
-							else if (close) {
-								stillGoing.add(k);
-								due.add(rule);
-								passed.put(due.size() - 1, p.station());
-							}
+						if (waypoint == null)
+							continue;
+						String k = r + "|p|" + waypoint.id;
+						boolean close;
+						if (t.unit == Trigger.Unit.BLOCKS)
+							close = train.navigation.distanceToDestination <= t.amount;
+						else {
+							int ticks = TrainInfo.ticksUntilPassing(train, waypoint);
+							close = ticks != TrainInfo.UNKNOWN && ticks <= t.amount * 20;
+						}
+						if (fired.contains(k))
+							stillGoing.add(k);
+						else if (close) {
+							stillGoing.add(k);
+							due.add(rule);
+							passed.put(due.size() - 1, waypoint);
 						}
 						continue;
 					}
@@ -344,6 +347,9 @@ public final class TrainSpeakers {
 				files.add(entry.path());
 			var functions = FunctionLibrary.get(server).functions();
 			Map<Variable, String> values = values(train);
+			// jingles: the train's own values, not those of a passed station
+			Announcer own = new Announcer(values, functions, files, RUServerConfig.pausePresets());
+			Jingles jingles = Jingles.readFrom(speakers.getFirst().data());
 			for (int i = 0; i < due.size(); i++) {
 				Rule rule = due.get(i);
 				Map<Variable, String> ruleValues = values;
@@ -356,7 +362,8 @@ public final class TrainSpeakers {
 				}
 				Announcer announcer = new Announcer(ruleValues, functions, files, RUServerConfig.pausePresets());
 				if (announcer.matches(rule))
-					Broadcast.send(channel(train), sources, announcer.announce(rule), true);
+					Broadcast.send(channel(train), sources,
+						Broadcast.Announcement.of(announcer, rule, own, jingles), true);
 			}
 		}
 	}

@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
 import com.davzelenec.railwaysunlimited.network.TrainSpeakerPayload;
+import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
 import com.davzelenec.railwaysunlimited.speaker.train.TrainSpeakers;
@@ -48,7 +49,7 @@ public sealed interface SpeakerTarget {
 	/** Returns how many stations could not be linked. */
 	int paste(@Nullable Integer range, @Nullable List<BlockPos> stations, @Nullable Map<BlockPos, Integer> platforms);
 
-	void saveRules(ServerPlayer player, List<Rule> rules);
+	void saveRules(ServerPlayer player, List<Rule> rules, Jingles jingles);
 
 	/** Values known without a train, for "Try". */
 	Map<Variable, String> values();
@@ -75,8 +76,8 @@ public sealed interface SpeakerTarget {
 		}
 
 		@Override
-		public void saveRules(ServerPlayer player, List<Rule> rules) {
-			SpeakerGroups.save(player.server, speaker, rules);
+		public void saveRules(ServerPlayer player, List<Rule> rules, Jingles jingles) {
+			SpeakerGroups.save(player.server, speaker, rules, jingles);
 		}
 
 		@Override
@@ -125,8 +126,8 @@ public sealed interface SpeakerTarget {
 		}
 
 		@Override
-		public void saveRules(ServerPlayer player, List<Rule> rules) {
-			TrainSpeakers.saveRules(player.server, train, rules);
+		public void saveRules(ServerPlayer player, List<Rule> rules, Jingles jingles) {
+			TrainSpeakers.saveRules(player.server, train, rules, jingles);
 		}
 
 		@Override

@@ -42,9 +42,53 @@ public final class TrainInfo {
 		if (!title.isEmpty() || schedule == null)
 			return title;
 		for (int i = schedule.entries.size() - 1; i >= 0; i--)
-			if (schedule.entries.get(i).instruction instanceof DestinationInstruction destination)
+			if (schedule.entries.get(i).instruction instanceof DestinationInstruction destination
+				&& isStop(destination))
 				return filterName(destination);
 		return "";
+	}
+
+	/**
+	 * A "travel to station" the train stops at. Instructions that cannot have wait conditions (Steam 'n' Rails'
+	 * "Waypoint through Station") only pass through.
+	 */
+	public static boolean isStop(DestinationInstruction instruction) {
+		return instruction.supportsConditions();
+	}
+
+	/** The station the train is passing through now (its current schedule entry is a waypoint), or null. */
+	@Nullable
+	public static GlobalStation waypoint(Train train) {
+		ScheduleRuntime runtime = train.runtime;
+		Schedule schedule = runtime.getSchedule();
+		if (schedule == null || runtime.paused || runtime.state != ScheduleRuntime.State.IN_TRANSIT
+			|| runtime.currentEntry < 0 || runtime.currentEntry >= schedule.entries.size()
+			|| !(schedule.entries.get(runtime.currentEntry).instruction instanceof DestinationInstruction destination)
+			|| isStop(destination))
+			return null;
+		return train.navigation.destination;
+	}
+
+	/**
+	 * Ticks until the train runs through the waypoint it travels to, or {@link #UNKNOWN}: like an arrival, but it
+	 * does not brake there.
+	 */
+	public static int ticksUntilPassing(Train train, GlobalStation station) {
+		if (train.navigation.destination != station)
+			return UNKNOWN;
+		double distance = train.navigation.distanceToDestination;
+		if (train.navigation.waitingForSignal != null && train.navigation.distanceToSignal < distance)
+			return UNKNOWN;
+		double speed = Math.abs(train.speed);
+		double acceleration = Math.max(train.acceleration(), 1e-4);
+		double top = Math.max(train.maxSpeed(), speed);
+		int ticks = 0;
+		while (distance > 0 && ticks < MAX_ESTIMATE_TICKS) {
+			speed = Math.min(speed + acceleration, top);
+			distance -= speed;
+			ticks++;
+		}
+		return ticks;
 	}
 
 	/** Null when the schedule marks no terminus ahead. */
@@ -66,7 +110,8 @@ public final class TrainInfo {
 			// the station it marks: the nearest "travel to" before it
 			for (int back = 1; back < size; back++) {
 				int stationIndex = Math.floorMod(index - back, size);
-				if (!(entries.get(stationIndex).instruction instanceof DestinationInstruction destination))
+				if (!(entries.get(stationIndex).instruction instanceof DestinationInstruction destination)
+					|| !isStop(destination))
 					continue;
 				int stationOffset = offset - back;
 				// behind the train (already left), or the terminus it stands in: look further
@@ -84,7 +129,7 @@ public final class TrainInfo {
 
 	/**
 	 * The stop after the current schedule entry: while travelling to a station or standing in it, the one after it.
-	 * Wildcards of the station filter are dropped.
+	 * Waypoints are skipped; wildcards of the station filter are dropped.
 	 */
 	public static String nextStation(Train train) {
 		ScheduleRuntime runtime = train.runtime;
@@ -99,7 +144,8 @@ public final class TrainInfo {
 					return "";
 				index %= size;
 			}
-			if (schedule.entries.get(index).instruction instanceof DestinationInstruction destination)
+			if (schedule.entries.get(index).instruction instanceof DestinationInstruction destination
+				&& isStop(destination))
 				return filterName(destination);
 		}
 		return "";

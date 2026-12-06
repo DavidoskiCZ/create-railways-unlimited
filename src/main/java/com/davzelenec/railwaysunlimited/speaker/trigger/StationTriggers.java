@@ -67,18 +67,22 @@ public final class StationTriggers {
 			for (Train train : Create.RAILWAYS.trains.values()) {
 				if (train.invalid || train.navigation.destination != station)
 					continue;
+				// a waypoint ("Waypoint through Station") is passed, a normal stop is arrived at
+				boolean passing = TrainInfo.waypoint(train) == station;
+				Trigger.Type type = passing ? Trigger.Type.STATION_TRAIN_PASSING : Trigger.Type.STATION_TRAIN_APPROACHING;
 				int ticks = -2; // looked up only when a rule counts in seconds
 				for (int r = 0; r < rules.size(); r++) {
 					Rule rule = rules.get(r);
-					if (!rule.enabled || rule.trigger.type != Trigger.Type.STATION_TRAIN_APPROACHING)
+					if (!rule.enabled || rule.trigger.type != type)
 						continue;
-					String key = key(r, train, link.station(), "a");
+					String key = key(r, train, link.station(), passing ? "p" : "a");
 					boolean close;
 					if (rule.trigger.unit == Trigger.Unit.BLOCKS)
 						close = train.navigation.distanceToDestination <= rule.trigger.amount;
 					else {
 						if (ticks == -2)
-							ticks = TrainInfo.ticksUntilArrival(train, station);
+							ticks = passing ? TrainInfo.ticksUntilPassing(train, station)
+								: TrainInfo.ticksUntilArrival(train, station);
 						close = ticks != TrainInfo.UNKNOWN && ticks <= rule.trigger.amount * 20;
 					}
 					if (fired.contains(key)) {
@@ -87,44 +91,6 @@ public final class StationTriggers {
 						stillGoing.add(key);
 						dueRules.add(rule);
 						due.add(trainValues(station, link, train));
-					}
-				}
-			}
-			// trains that will run through this station block without stopping
-			if (hasPassingRules(rules)) {
-				long time = level.getGameTime();
-				for (Train train : Create.RAILWAYS.trains.values()) {
-					if (train.invalid || train.graph == null || train.navigation.destination == station)
-						continue;
-					TrainLookahead.Passing passing = null;
-					for (TrainLookahead.Passing p : TrainLookahead.passing(train, time))
-						if (p.station() == station) {
-							passing = p;
-							break;
-						}
-					if (passing == null)
-						continue;
-					int ticks = -2;
-					for (int r = 0; r < rules.size(); r++) {
-						Rule rule = rules.get(r);
-						if (!rule.enabled || rule.trigger.type != Trigger.Type.STATION_TRAIN_PASSING)
-							continue;
-						String key = key(r, train, link.station(), "p");
-						boolean close;
-						if (rule.trigger.unit == Trigger.Unit.BLOCKS)
-							close = passing.distance() <= rule.trigger.amount;
-						else {
-							if (ticks == -2)
-								ticks = TrainLookahead.ticksFor(train, passing.distance());
-							close = ticks != TrainInfo.UNKNOWN && ticks <= rule.trigger.amount * 20;
-						}
-						if (fired.contains(key)) {
-							stillGoing.add(key);
-						} else if (close) {
-							stillGoing.add(key);
-							dueRules.add(rule);
-							due.add(trainValues(station, link, train));
-						}
 					}
 				}
 			}
@@ -173,13 +139,6 @@ public final class StationTriggers {
 			play(level, dueRules, due);
 	}
 
-	private static boolean hasPassingRules(List<Rule> rules) {
-		for (Rule rule : rules)
-			if (rule.enabled && rule.trigger.type == Trigger.Type.STATION_TRAIN_PASSING)
-				return true;
-		return false;
-	}
-
 	private static String key(int rule, Train train, BlockPos station, String event) {
 		return rule + "|" + train.id + "|" + station.asLong() + "|" + event;
 	}
@@ -222,10 +181,13 @@ public final class StationTriggers {
 		var functions = FunctionLibrary.get(level.getServer()).functions();
 		var pauses = RUServerConfig.pausePresets();
 		String channel = SpeakerGroups.channel(speaker);
+		// jingles know only what the speaker knows itself: its (first) station and platform
+		Announcer own = new Announcer(stationValues(level, speaker.links().getFirst()), functions, files, pauses);
 		for (int i = 0; i < rules.size(); i++) {
 			Announcer announcer = new Announcer(values.get(i), functions, files, pauses);
 			if (announcer.matches(rules.get(i)))
-				Broadcast.send(channel, sources, announcer.announce(rules.get(i)), true);
+				Broadcast.send(channel, sources,
+					Broadcast.Announcement.of(announcer, rules.get(i), own, speaker.jingles()), true);
 		}
 	}
 }

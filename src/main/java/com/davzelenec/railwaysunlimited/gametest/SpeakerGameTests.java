@@ -1,0 +1,252 @@
+package com.davzelenec.railwaysunlimited.gametest;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.davzelenec.railwaysunlimited.RUBlocks;
+import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.config.RUServerConfig;
+import com.davzelenec.railwaysunlimited.speaker.Emitter;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerGroups;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
+import com.davzelenec.railwaysunlimited.speaker.rules.Announcer;
+import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
+import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
+import com.davzelenec.railwaysunlimited.speaker.rules.Step;
+import com.davzelenec.railwaysunlimited.speaker.rules.Trigger;
+import com.davzelenec.railwaysunlimited.speaker.rules.ValueRef;
+import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
+import com.davzelenec.railwaysunlimited.speaker.train.TrainSpeakers;
+import com.simibubi.create.AllBlocks;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Server-side checks of the speakers: hearing range, triggers, groups, trains, permissions and announcements. */
+@GameTestHolder(RailwaysUnlimited.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class SpeakerGameTests {
+	private static final String TEMPLATE = "empty_32";
+
+	private SpeakerGameTests() {}
+
+	@GameTest(template = TEMPLATE)
+	public static void volumeIsFlatThenFades(GameTestHelper helper) {
+		int range = 20;
+		helper.assertTrue(Emitter.gain(0, range) == 1, "full volume at the speaker");
+		helper.assertTrue(Emitter.gain(range * Emitter.FULL_SHARE, range) == 1, "full volume up to 60 % of the range");
+		helper.assertTrue(Emitter.gain(range, range) == 0, "silent at the range");
+		helper.assertTrue(Emitter.gain(range + 5, range) == 0, "silent beyond the range");
+		float last = 1;
+		for (double d = range * Emitter.FULL_SHARE; d <= range; d += 0.5) {
+			float gain = Emitter.gain(d, range);
+			helper.assertTrue(gain <= last, "volume must only go down with distance (at " + d + ")");
+			last = gain;
+		}
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void triggerAmountsKeepTheirMinimum(GameTestHelper helper) {
+		for (Trigger.Type type : Trigger.Type.values()) {
+			Trigger t = new Trigger();
+			t.type = type;
+			t.amount = 0;
+			t.unit = Trigger.Unit.BLOCKS;
+			Trigger read = Trigger.read(t.write());
+			int expected = type == Trigger.Type.TRAIN_DEPARTED || type == Trigger.Type.STATION_TRAIN_PASSING
+				|| type == Trigger.Type.TRAIN_PASSING_STATION ? 0 : 1;
+			helper.assertTrue(read.amount == expected, type + " must read amount 0 as " + expected);
+			helper.assertTrue(read.unit == (type.distance ? Trigger.Unit.BLOCKS : Trigger.Unit.SECONDS),
+				type + " must keep blocks only when it can count in blocks");
+		}
+		Trigger huge = new Trigger();
+		huge.amount = 99999;
+		helper.assertTrue(Trigger.read(huge.write()).amount == 3600, "amounts are capped at 3600");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void rulesSurviveSaving(GameTestHelper helper) {
+		Rule rule = sampleRule();
+		rule.enabled = false;
+		List<Rule> read = Rule.readAll(Rule.writeAll(List.of(rule)));
+		helper.assertTrue(read.size() == 1, "one rule saved, one read");
+		Rule back = read.getFirst();
+		helper.assertTrue(!back.enabled, "disabled stays disabled");
+		helper.assertTrue(back.trigger.type == Trigger.Type.TRAIN_PASSING_STATION && back.trigger.amount == 0,
+			"trigger kept");
+		helper.assertTrue(back.steps.size() == 3, "steps kept");
+		helper.assertTrue(back.write().equals(rule.write()), "saving again gives the same data");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void announcementUsesValues(GameTestHelper helper) {
+		Set<String> files = Set.of("gong.ogg", "stations/Main Station.ogg");
+		Announcer announcer = new Announcer(Map.of(Variable.STATION_NAME, "Main Station"), List.of(), files,
+			new Announcer.PausePresets(150, 400, 1000));
+		List<Announcer.Item> items = announcer.announce(sampleRule());
+		helper.assertTrue(items.size() == 3, "gong, pause, station: got " + items);
+		helper.assertTrue("gong.ogg".equals(items.get(0).path()), "first the gong");
+		helper.assertTrue(items.get(1).path() == null && items.get(1).pauseMillis() == 400, "then a medium pause");
+		helper.assertTrue("stations/Main Station.ogg".equals(items.get(2).path()), "then the station's file");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void permissionsFollowTheServerSetting(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		RUServerConfig.Editing before = RUServerConfig.SPEAKER_EDITING.get();
+		try {
+			RUServerConfig.SPEAKER_EDITING.set(RUServerConfig.Editing.ANYONE);
+			helper.assertTrue(SpeakerPermissions.check(player, false), "anyone may by default");
+			RUServerConfig.SPEAKER_EDITING.set(RUServerConfig.Editing.ADMINS);
+			helper.assertFalse(SpeakerPermissions.check(player, false), "only admins: a normal player may not");
+			helper.assertTrue(SpeakerPermissions.check(player, true), "the single player owner always may");
+		} finally {
+			RUServerConfig.SPEAKER_EDITING.set(before);
+		}
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void speakersOfOneStationShareRules(GameTestHelper helper) {
+		BlockPos station = new BlockPos(10, 2, 10);
+		helper.setBlock(station.below(), Blocks.STONE);
+		helper.setBlock(station, AllBlocks.TRACK_STATION.getDefaultState());
+		SpeakerBlockEntity a = speaker(helper, new BlockPos(5, 2, 5));
+		SpeakerBlockEntity b = speaker(helper, new BlockPos(15, 2, 5));
+		BlockPos absolute = helper.absolutePos(station);
+		helper.assertTrue(a.linkStations(List.of(absolute)) == 0 && b.linkStations(List.of(absolute)) == 0,
+			"both speakers link the station");
+		helper.assertTrue(SpeakerGroups.channel(a).equals(SpeakerGroups.channel(b)), "same group, same channel");
+		helper.assertTrue(SpeakerGroups.members(a).getFirst() == SpeakerGroups.members(b).getFirst(),
+			"both agree on which speaker sends (so it is heard once)");
+		helper.assertTrue(SpeakerGroups.sources(a).size() == 2, "the group is heard from both speakers");
+
+		SpeakerGroups.save(helper.getLevel().getServer(), a, List.of(sampleRule()), sampleJingles());
+		helper.assertTrue(b.rules().size() == 1 && b.rules().getFirst().write().equals(sampleRule().write()),
+			"rules saved on one speaker reach the other");
+		helper.assertTrue(b.jingles().write().equals(sampleJingles().write()), "and so do the jingles");
+		helper.assertTrue(a.rulesRevision() == b.rulesRevision(), "both have the same revision");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE, timeoutTicks = 200)
+	public static void speakerKeepsRulesWhenItsStationIsBroken(GameTestHelper helper) {
+		BlockPos station = new BlockPos(10, 2, 10);
+		helper.setBlock(station.below(), Blocks.STONE);
+		helper.setBlock(station, AllBlocks.TRACK_STATION.getDefaultState());
+		SpeakerBlockEntity speaker = speaker(helper, new BlockPos(5, 2, 5));
+		speaker.linkStations(List.of(helper.absolutePos(station)));
+		SpeakerGroups.save(helper.getLevel().getServer(), speaker, List.of(sampleRule()), new Jingles());
+		helper.setBlock(station, Blocks.AIR);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(speaker.links().isEmpty(), "the broken station is unlinked");
+			helper.assertTrue(speaker.rules().size() == 1, "the rules stay, now on the speaker alone");
+			helper.assertTrue(speaker.groupKey() == null, "no group without stations");
+		});
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void speakerRangeIsClamped(GameTestHelper helper) {
+		SpeakerBlockEntity speaker = speaker(helper, new BlockPos(5, 2, 5));
+		speaker.paste(100000, null, null);
+		helper.assertTrue(speaker.range() == RUServerConfig.maxRange(), "range capped at the server's maximum");
+		speaker.applySettings(0, Map.of());
+		helper.assertTrue(speaker.range() == RUServerConfig.MIN_RANGE, "range at least the minimum");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void newestRulesWinOnATrain(GameTestHelper helper) {
+		CompoundTag old = speakerData(List.of(), 3);
+		CompoundTag newest = speakerData(List.of(sampleRule()), 7);
+		CompoundTag older = speakerData(List.of(new Rule(), new Rule()), 5);
+		TrainSpeakers.unify(List.of(new TrainSpeakers.Speaker(null, BlockPos.ZERO, old),
+			new TrainSpeakers.Speaker(null, BlockPos.ZERO, newest),
+			new TrainSpeakers.Speaker(null, BlockPos.ZERO, older)));
+		for (CompoundTag data : List.of(old, newest, older)) {
+			helper.assertTrue(data.getLong("RulesRevision") == 7, "every speaker takes the newest revision");
+			List<Rule> rules = Rule.readAll(data.getList("Rules", Tag.TAG_COMPOUND));
+			helper.assertTrue(rules.size() == 1 && rules.getFirst().write().equals(sampleRule().write()),
+				"every speaker takes the newest announcements");
+		}
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void jinglesSurviveSavingAndPlay(GameTestHelper helper) {
+		Jingles jingles = sampleJingles();
+		Jingles read = Jingles.read(jingles.write());
+		helper.assertTrue(read.write().equals(jingles.write()), "jingles saved and read back");
+		helper.assertTrue(read.separator.isEmpty(), "an empty part stays empty (it is skipped)");
+		Announcer announcer = new Announcer(Map.of(), List.of(), Set.of("intro.ogg", "outro.ogg", "gong.ogg"),
+			new Announcer.PausePresets(150, 400, 1000));
+		var announcement = com.davzelenec.railwaysunlimited.speaker.Broadcast.Announcement.of(announcer,
+			sampleRule(), announcer, jingles);
+		helper.assertTrue(announcement.intro().size() == 1 && "intro.ogg".equals(announcement.intro().getFirst().path()),
+			"intro worked out");
+		helper.assertTrue(announcement.separator().isEmpty(), "no separator");
+		helper.assertTrue(announcement.outro().size() == 1 && "outro.ogg".equals(announcement.outro().getFirst().path()),
+			"outro worked out");
+		helper.succeed();
+	}
+
+	private static Jingles sampleJingles() {
+		Jingles jingles = new Jingles();
+		Step.PlayFile intro = new Step.PlayFile();
+		intro.path = "intro.ogg";
+		Step.PlayFile outro = new Step.PlayFile();
+		outro.path = "outro.ogg";
+		jingles.intro.add(intro);
+		jingles.outro.add(outro);
+		return jingles;
+	}
+
+	private static CompoundTag speakerData(List<Rule> rules, long revision) {
+		CompoundTag tag = new CompoundTag();
+		ListTag list = Rule.writeAll(rules);
+		tag.put("Rules", list);
+		tag.putLong("RulesRevision", revision);
+		return tag;
+	}
+
+	private static SpeakerBlockEntity speaker(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos.below(), Blocks.STONE);
+		helper.setBlock(pos, RUBlocks.SPEAKER.get().defaultBlockState());
+		if (!(helper.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker))
+			throw new IllegalStateException("no speaker at " + pos);
+		return speaker;
+	}
+
+	/** Passing trigger; plays a gong, a medium pause and the file named like the station. */
+	private static Rule sampleRule() {
+		Rule rule = new Rule();
+		rule.trigger.type = Trigger.Type.TRAIN_PASSING_STATION;
+		rule.trigger.amount = 0;
+		Step.PlayFile gong = new Step.PlayFile();
+		gong.path = "gong.ogg";
+		Step.Pause pause = new Step.Pause();
+		pause.preset = Step.Pause.Preset.MEDIUM;
+		Step.PlayByValue station = new Step.PlayByValue();
+		station.folder = "stations";
+		station.value = ValueRef.variable(Variable.STATION_NAME);
+		rule.steps.add(gong);
+		rule.steps.add(pause);
+		rule.steps.add(station);
+		return rule;
+	}
+}
