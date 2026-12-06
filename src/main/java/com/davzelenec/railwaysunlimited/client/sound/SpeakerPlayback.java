@@ -17,11 +17,16 @@ public final class SpeakerPlayback {
 
 	private SpeakerPlayback() {}
 
-	public static void playAt(BlockPos pos, String path, int range) {
+	/** Starts the file at the speaker; null when it is not cached (yet). */
+	@Nullable
+	public static SpeakerSoundInstance playAt(BlockPos pos, String path, int range) {
 		Path file = cachedFile(path);
-		if (file != null)
-			Minecraft.getInstance().getSoundManager().play(
-				SpeakerSoundInstance.at(file, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, range));
+		if (file == null)
+			return null;
+		SpeakerSoundInstance sound = SpeakerSoundInstance.at(file, pos.getX() + 0.5, pos.getY() + 0.5,
+			pos.getZ() + 0.5, range);
+		Minecraft.getInstance().getSoundManager().play(sound);
+		return sound;
 	}
 
 	/** Plays a file in the player's ears, stopping the previous preview. */

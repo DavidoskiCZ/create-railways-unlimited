@@ -9,6 +9,9 @@ public final class RUServerConfig {
 	public static final ModConfigSpec.IntValue SPEAKER_MAX_STATION_DISTANCE;
 	public static final ModConfigSpec.IntValue SOUND_MAX_FILE_KB;
 	public static final ModConfigSpec.IntValue SOUND_MAX_TOTAL_MB;
+	public static final ModConfigSpec.IntValue PAUSE_SHORT_MS;
+	public static final ModConfigSpec.IntValue PAUSE_MEDIUM_MS;
+	public static final ModConfigSpec.IntValue PAUSE_LONG_MS;
 
 	public static final int MIN_RANGE = 4;
 	public static final int DEFAULT_RANGE = 16;
@@ -24,6 +27,18 @@ public final class RUServerConfig {
 			.comment("How far a speaker may be from each station it is linked to, in blocks.")
 			.translation("railways_unlimited.configuration.speakerMaxStationDistance")
 			.defineInRange("maxStationDistance", 128, 8, 1024);
+		PAUSE_SHORT_MS = builder
+			.comment("Length of the \"short\" pause between recordings, in milliseconds.")
+			.translation("railways_unlimited.configuration.pauseShortMs")
+			.defineInRange("pauseShortMs", 150, 0, 10000);
+		PAUSE_MEDIUM_MS = builder
+			.comment("Length of the \"medium\" pause between recordings, in milliseconds.")
+			.translation("railways_unlimited.configuration.pauseMediumMs")
+			.defineInRange("pauseMediumMs", 400, 0, 10000);
+		PAUSE_LONG_MS = builder
+			.comment("Length of the \"long\" pause between recordings, in milliseconds.")
+			.translation("railways_unlimited.configuration.pauseLongMs")
+			.defineInRange("pauseLongMs", 1000, 0, 10000);
 		builder.pop();
 		builder.push("sounds");
 		SOUND_MAX_FILE_KB = builder
@@ -53,6 +68,13 @@ public final class RUServerConfig {
 
 	public static long maxSoundTotalBytes() {
 		return (SPEC.isLoaded() ? SOUND_MAX_TOTAL_MB.get() : 100) * 1024L * 1024L;
+	}
+
+	public static com.davzelenec.railwaysunlimited.speaker.rules.Announcer.PausePresets pausePresets() {
+		return SPEC.isLoaded()
+			? new com.davzelenec.railwaysunlimited.speaker.rules.Announcer.PausePresets(PAUSE_SHORT_MS.get(),
+				PAUSE_MEDIUM_MS.get(), PAUSE_LONG_MS.get())
+			: new com.davzelenec.railwaysunlimited.speaker.rules.Announcer.PausePresets(150, 400, 1000);
 	}
 
 	private RUServerConfig() {}

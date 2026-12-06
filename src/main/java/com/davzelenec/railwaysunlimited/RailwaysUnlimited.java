@@ -7,10 +7,16 @@ import com.davzelenec.railwaysunlimited.config.RUClientConfig;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
 import com.davzelenec.railwaysunlimited.network.ConnectToLinePayload;
 import com.davzelenec.railwaysunlimited.network.PlayerSettingsPayload;
+import com.davzelenec.railwaysunlimited.network.EditorMessagePayload;
+import com.davzelenec.railwaysunlimited.network.FunctionsPayload;
 import com.davzelenec.railwaysunlimited.network.SoundChunkPayload;
+import com.davzelenec.railwaysunlimited.network.SpeakerPastePayload;
+import com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload;
+import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerGroups;
+import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
 import com.davzelenec.railwaysunlimited.network.SoundIndexPayload;
 import com.davzelenec.railwaysunlimited.network.SoundRequestPayload;
-import com.davzelenec.railwaysunlimited.network.SpeakerPlayPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerSettingsPayload;
 import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundTransfer;
@@ -29,6 +35,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -51,6 +58,7 @@ public class RailwaysUnlimited {
 				PacketDistributor.sendToPlayer(player,
 					new PlayerSettingsPayload(WorldSettings.get(player.server).get(player.getUUID())));
 				SoundTransfer.sendIndex(player);
+				FunctionLibrary.get(player.server).sendTo(player);
 			}
 		});
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
@@ -59,6 +67,7 @@ public class RailwaysUnlimited {
 		});
 		// speaker sounds: scan the shared folder when a world starts, send files a few chunks per tick
 		NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> ServerSoundLibrary.scan());
+		NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> SpeakerGroups.clearLoaded());
 		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> SoundTransfer.tick(event.getServer()));
 		NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> RUCommands.register(event.getDispatcher()));
 		NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, event -> {
@@ -85,7 +94,14 @@ public class RailwaysUnlimited {
 			.playToClient(SoundIndexPayload.TYPE, SoundIndexPayload.STREAM_CODEC, SoundIndexPayload::handleOnClient)
 			.playToServer(SoundRequestPayload.TYPE, SoundRequestPayload.STREAM_CODEC, SoundRequestPayload::handle)
 			.playToClient(SoundChunkPayload.TYPE, SoundChunkPayload.STREAM_CODEC, SoundChunkPayload::handleOnClient)
-			.playToClient(SpeakerPlayPayload.TYPE, SpeakerPlayPayload.STREAM_CODEC, SpeakerPlayPayload::handleOnClient);
+			.playBidirectional(FunctionsPayload.TYPE, FunctionsPayload.STREAM_CODEC,
+				new DirectionalPayloadHandler<>(FunctionsPayload::handleOnClient, FunctionsPayload::handleOnServer))
+			.playToClient(EditorMessagePayload.TYPE, EditorMessagePayload.STREAM_CODEC,
+				EditorMessagePayload::handleOnClient)
+			.playToServer(SpeakerPastePayload.TYPE, SpeakerPastePayload.STREAM_CODEC, SpeakerPastePayload::handle)
+			.playToServer(SpeakerRulesPayload.TYPE, SpeakerRulesPayload.STREAM_CODEC, SpeakerRulesPayload::handle)
+			.playToClient(SpeakerSequencePayload.TYPE, SpeakerSequencePayload.STREAM_CODEC,
+				SpeakerSequencePayload::handleOnClient);
 	}
 
 	public static ResourceLocation asResource(String path) {

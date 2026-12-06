@@ -5,9 +5,14 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 ## [Unreleased]
 
 ### Added
-- Speaker block (work in progress, announcements come later): pick stations with it in hand like a Mechanical
-  Arm's targets, then place it on any side of a block. Its screen sets how far it is heard, the platform number of
-  each station and a test sound, and can highlight a station through walls.
+- Speaker block (work in progress, announcements do not play on their own yet): pick stations with it in hand like
+  a Mechanical Arm's targets, then place it on any side of a block. Its screen sets how far it is heard and the
+  platform number of each station, can highlight a station through walls, and copies settings to other speakers.
+  Broken stations are unlinked by themselves.
+- Announcement editor for speakers: announcements made of triggers, conditions and steps (play a file, play the
+  file named like a value such as the next station, pauses, if/otherwise, function calls), shared by all speakers
+  linked to the same stations and tried out right in the editor. Shared functions with parameters and a
+  description; on servers only operators can change them. Rules are plain data and never run code.
 - Shared sound library for speakers: `.ogg`, `.wav` and `.mp3` files in `config/railways_unlimited/sounds` (with
   subfolders) are sent to players when they join and can be browsed and previewed in game.
   `/railways_unlimited sounds reload` picks up changed files. MP3 decoding uses JavaMP3 (MIT).

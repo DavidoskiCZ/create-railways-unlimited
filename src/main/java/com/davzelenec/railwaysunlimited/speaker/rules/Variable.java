@@ -1,0 +1,39 @@
+package com.davzelenec.railwaysunlimited.speaker.rules;
+
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Values an announcement can use. Which ones are known depends on the trigger. {@link #STATION_NAME}: for a station
+ * speaker its own station, for a train the station it stands in (empty while moving). {@link #NEXT_STATION}: the
+ * train's next stop, already the following one while it stands in a station. Train values at a station speaker come
+ * from the train that started the announcement.
+ */
+public enum Variable {
+	STATION_NAME("station_name", false),
+	PLATFORM("platform", true),
+	TRAIN_NAME("train_name", false),
+	DESTINATION("destination", false),
+	NEXT_STATION("next_station", false);
+
+	public final String key;
+	public final boolean number;
+
+	Variable(String key, boolean number) {
+		this.key = key;
+		this.number = number;
+	}
+
+	public String translationKey() {
+		return "railways_unlimited.rules.variable." + key;
+	}
+
+	@Nullable
+	public static Variable byKey(String key) {
+		if ("current_station".equals(key))
+			return STATION_NAME; // merged into the station
+		for (Variable v : values())
+			if (v.key.equals(key))
+				return v;
+		return null;
+	}
+}

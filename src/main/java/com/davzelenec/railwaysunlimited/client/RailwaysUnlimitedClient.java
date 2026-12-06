@@ -5,7 +5,10 @@ import org.lwjgl.glfw.GLFW;
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
 import com.davzelenec.railwaysunlimited.client.sound.ClientSoundCache;
+import com.davzelenec.railwaysunlimited.client.rules.ClientFunctions;
+import com.davzelenec.railwaysunlimited.client.rules.EditorMessages;
 import com.davzelenec.railwaysunlimited.client.sound.SpeakerPlayback;
+import com.davzelenec.railwaysunlimited.client.sound.SpeakerSequencer;
 import com.simibubi.create.foundation.item.ItemDescription;
 import com.simibubi.create.foundation.item.TooltipModifier;
 import net.createmod.catnip.lang.FontHelper;
@@ -80,7 +83,10 @@ public class RailwaysUnlimitedClient {
 		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
 			ClientSnap.reset();
 			SpeakerPlayback.stopPreview();
+			SpeakerSequencer.reset();
 			ClientSoundCache.reset();
+			ClientFunctions.reset();
+			EditorMessages.reset();
 			straightHeld = false;
 			keepHeightHeld = false;
 			keepGradeHeld = false;
@@ -92,6 +98,7 @@ public class RailwaysUnlimitedClient {
 		LocalPlayer player = mc.player;
 		JointDebugView.tick();
 		SpeakerOutlines.tick();
+		SpeakerSequencer.tick();
 
 		// the server needs to know the placement keys (straight, keep height, keep grade) when it handles the click
 		boolean straight = player != null && mc.screen == null && STRAIGHT_TRACK.isDown();

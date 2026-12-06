@@ -3,10 +3,12 @@ package com.davzelenec.railwaysunlimited.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.davzelenec.railwaysunlimited.client.sound.SoundBrowserScreen;
+import com.davzelenec.railwaysunlimited.client.rules.EditorMessages;
+import com.davzelenec.railwaysunlimited.client.rules.RulesScreen;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
 import com.davzelenec.railwaysunlimited.network.SpeakerSettingsPayload;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
+import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.widget.IconButton;
 
@@ -24,8 +26,8 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Speaker settings: how far it is heard and the platform number of each linked station. Sent to the server when
- * the screen closes or the test sound is played. Announcement rules come in a later phase.
+ * Speaker settings: how far it is heard, the platform number of each linked station, the announcements, and copying
+ * all that to other speakers. Sent to the server when the screen closes.
  */
 public class SpeakerScreen extends Screen {
 	private static final int WIDTH = 240;
@@ -39,7 +41,9 @@ public class SpeakerScreen extends Screen {
 	private final List<String> names = new ArrayList<>();
 	private final int[] platforms;
 	private int range;
-	private String testSound;
+	private final int version;
+	/** Settings were pasted: show the speaker's new state as soon as the server sends it. */
+	private boolean reloadWhenUpdated;
 	private int left;
 	private int top;
 
@@ -61,7 +65,7 @@ public class SpeakerScreen extends Screen {
 				.getString());
 		}
 		range = Mth.clamp(speaker.range(), RUServerConfig.MIN_RANGE, RUServerConfig.maxRange());
-		testSound = speaker.testSound();
+		version = speaker.clientVersion();
 	}
 
 	private int stationRows() {
@@ -95,10 +99,10 @@ public class SpeakerScreen extends Screen {
 			}
 		});
 
-		addRenderableWidget(Button.builder(testSoundLabel(), b -> minecraft.setScreen(
-				new SoundBrowserScreen(this, testSound, path -> testSound = path)))
+		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speaker.screen.rules"),
+				b -> openRules())
 			.bounds(left, top + 54, WIDTH, 20)
-			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speaker.screen.test_file_tooltip")))
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speaker.screen.rules_tooltip")))
 			.build());
 
 		int y = top + STATIONS_Y + 14;
@@ -115,13 +119,19 @@ public class SpeakerScreen extends Screen {
 		}
 
 		int bottom = y + stationRows() * ROW + (links.size() > VISIBLE_STATIONS ? 12 : 0) + 8;
-		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speaker.screen.test"),
-				b -> send(true))
-			.bounds(left, bottom, WIDTH / 2 - 3, 20)
-			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speaker.screen.test_tooltip")))
+		int third = (WIDTH - 8) / 3;
+		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speaker.copy"), b -> copy())
+			.bounds(left, bottom, third, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speaker.copy_tooltip")))
 			.build());
+		Button paste = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speaker.paste"),
+				b -> openPaste())
+			.bounds(left + third + 4, bottom, third, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speaker.paste_tooltip")))
+			.build());
+		paste.active = SpeakerClipboard.get() != null && !reloadWhenUpdated;
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-			.bounds(left + WIDTH / 2 + 3, bottom, WIDTH / 2 - 3, 20)
+			.bounds(left + 2 * (third + 4), bottom, third, 20)
 			.build());
 	}
 
@@ -136,11 +146,48 @@ public class SpeakerScreen extends Screen {
 				names.get(index), platforms[index], HIGHLIGHT_SECONDS).withStyle(ChatFormatting.GOLD), true);
 	}
 
-	private Component testSoundLabel() {
-		Component file = testSound.isEmpty()
-			? Component.translatable("railways_unlimited.speaker.screen.test_file_none")
-			: Component.literal(testSound);
-		return Component.translatable("railways_unlimited.speaker.screen.test_file", file);
+	/** The announcement editor; settings typed here so far are sent first so nothing is lost. */
+	private void openRules() {
+		send();
+		if (minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker)
+			minecraft.setScreen(new RulesScreen(this, pos, !links.isEmpty(), speaker.rules()));
+	}
+
+	/** Copies what this screen shows (unsaved range and platforms included) and the announcements. */
+	private void copy() {
+		if (minecraft.level == null || !(minecraft.level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker))
+			return;
+		List<BlockPos> stations = new ArrayList<>();
+		List<Integer> numbers = new ArrayList<>();
+		for (int i = 0; i < links.size(); i++) {
+			stations.add(links.get(i).station());
+			numbers.add(platforms[i]);
+		}
+		SpeakerClipboard.set(new SpeakerClipboard.Copy(minecraft.level.dimension().location(), range, stations,
+			numbers, List.copyOf(names), Rule.copyAll(speaker.rules())));
+		EditorMessages.show(Component.translatable("railways_unlimited.speaker.copied"), false);
+		rebuildWidgets();
+	}
+
+	private void openPaste() {
+		SpeakerClipboard.Copy copy = SpeakerClipboard.get();
+		if (copy == null || minecraft.level == null)
+			return;
+		send();
+		minecraft.setScreen(new SpeakerPasteScreen(this, pos, copy,
+			copy.dimension().equals(minecraft.level.dimension().location())));
+	}
+
+	void reloadWhenUpdated() {
+		reloadWhenUpdated = true;
+	}
+
+	@Override
+	public void tick() {
+		if (reloadWhenUpdated && minecraft.level != null
+			&& minecraft.level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker
+			&& speaker.clientVersion() != version)
+			minecraft.setScreen(new SpeakerScreen(speaker));
 	}
 
 	private void changePlatform(int index, int delta) {
@@ -148,19 +195,21 @@ public class SpeakerScreen extends Screen {
 		platforms[index] = Mth.clamp(platforms[index] + delta * step, 0, SpeakerBlockEntity.MAX_PLATFORM);
 	}
 
-	private void send(boolean test) {
+	private void send() {
 		List<BlockPos> stations = new ArrayList<>();
 		List<Integer> numbers = new ArrayList<>();
 		for (int i = 0; i < links.size(); i++) {
 			stations.add(links.get(i).station());
 			numbers.add(platforms[i]);
 		}
-		PacketDistributor.sendToServer(new SpeakerSettingsPayload(pos, range, testSound, stations, numbers, test));
+		PacketDistributor.sendToServer(new SpeakerSettingsPayload(pos, range, stations, numbers));
 	}
 
 	@Override
 	public void onClose() {
-		send(false);
+		// right after a paste this screen still shows the old settings: they must not overwrite the pasted ones
+		if (!reloadWhenUpdated)
+			send();
 		super.onClose();
 	}
 
@@ -168,6 +217,8 @@ public class SpeakerScreen extends Screen {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		graphics.drawCenteredString(font, title, width / 2, top, 0xFFFFFF);
+		// drawn above everything else (it sits on a higher layer)
+		EditorMessages.render(graphics, font, left, top - 4, WIDTH);
 		section(graphics, "railways_unlimited.speaker.screen.section.sound", top + 18);
 		section(graphics, "railways_unlimited.speaker.screen.section.stations", top + STATIONS_Y);
 

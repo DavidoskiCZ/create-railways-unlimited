@@ -1,0 +1,86 @@
+package com.davzelenec.railwaysunlimited.client.rules;
+
+import java.util.function.Consumer;
+import java.util.List;
+import java.util.ArrayList;
+import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
+import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** Parameters of a function: a name and a type (text or number) each. */
+class ParamsScreen extends EditorScreen {
+	private final AnnouncementFunction function;
+	private final boolean editable;
+
+	private final Consumer<List<AnnouncementFunction.Param>> onDone;
+
+	/** Works on a copy of the function's parameters; "Done" hands them to {@code onDone}. */
+	ParamsScreen(Screen parent, AnnouncementFunction function, boolean editable,
+		Consumer<List<AnnouncementFunction.Param>> onDone) {
+		super(Component.translatable("railways_unlimited.rules.params"), parent);
+		this.function = new AnnouncementFunction();
+		this.function.params = new ArrayList<>(function.params);
+		this.editable = editable;
+		this.onDone = onDone;
+	}
+
+	@Override
+	protected void done() {
+		onDone.accept(function.params);
+		super.done();
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		int y = top + 40;
+		for (int i = 0; i < function.params.size(); i++) {
+			int index = i;
+			AnnouncementFunction.Param p = function.params.get(i);
+			EditBox name = new EditBox(font, left, y + 1, W - 130, 18, Component.empty());
+			name.setMaxLength(32);
+			name.setFilter(text -> text.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_'));
+			name.setValue(p.name());
+			name.setResponder(text -> function.params.set(index,
+				new AnnouncementFunction.Param(text, function.params.get(index).type())));
+			name.active = editable;
+			addRenderableWidget(name);
+			CycleButton<AnnouncementFunction.ParamType> type = CycleButton.<AnnouncementFunction.ParamType>builder(
+					t -> Component.translatable("railways_unlimited.rules.param." + t.name().toLowerCase()))
+				.withValues(AnnouncementFunction.ParamType.values())
+				.withInitialValue(p.type())
+				.displayOnlyValue()
+				.create(left + W - 126, y, 100, 20, Component.empty(), (b, t) -> function.params.set(index,
+					new AnnouncementFunction.Param(function.params.get(index).name(), t)));
+			type.active = editable;
+			addRenderableWidget(type);
+			Button delete = addRenderableWidget(Button.builder(Component.literal("✕"), b -> {
+				function.params.remove(index);
+				rebuildWidgets();
+			}).bounds(left + W - 20, y, 20, 20).build());
+			delete.active = editable;
+			y += 24;
+		}
+		Button add = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.add_param"),
+			b -> {
+				function.params.add(new AnnouncementFunction.Param("param" + (function.params.size() + 1),
+					AnnouncementFunction.ParamType.TEXT));
+				rebuildWidgets();
+			}).bounds(left, y + 4, 140, 20).build());
+		add.active = editable && function.params.size() < RulesLimits.MAX_PARAMS;
+		addBackDone(editable);
+	}
+
+	@Override
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		super.render(graphics, mouseX, mouseY, partialTick);
+		graphics.drawWordWrap(font, Component.translatable("railways_unlimited.rules.params_help"), left, top + 18, W,
+			0xAAAAAA);
+	}
+}

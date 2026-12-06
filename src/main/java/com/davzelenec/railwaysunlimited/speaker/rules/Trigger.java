@@ -1,0 +1,71 @@
+package com.davzelenec.railwaysunlimited.speaker.rules;
+
+import net.minecraft.nbt.CompoundTag;
+
+/** When a rule plays. "Approaching" triggers fire a set time or distance before the event. */
+public final class Trigger {
+	public enum Type {
+		// speakers linked to stations
+		STATION_TRAIN_APPROACHING("station_train_approaching", true, true),
+		STATION_DEPARTURE_SOON("station_departure_soon", true, false),
+		STATION_PERIODIC("station_periodic", true, false),
+		// speakers on trains
+		TRAIN_APPROACHING_STATION("train_approaching_station", false, true),
+		TRAIN_DEPARTURE_SOON("train_departure_soon", false, false),
+		TRAIN_DEPARTED("train_departed", false, false),
+		TRAIN_PERIODIC("train_periodic", false, false);
+
+		public final String key;
+		public final boolean station;
+		/** Can be measured in blocks as well as in seconds. */
+		public final boolean distance;
+
+		Type(String key, boolean station, boolean distance) {
+			this.key = key;
+			this.station = station;
+			this.distance = distance;
+		}
+
+		public String translationKey() {
+			return "railways_unlimited.rules.trigger." + key;
+		}
+
+		public boolean hasAmount() {
+			return this != TRAIN_DEPARTED;
+		}
+	}
+
+	public enum Unit { SECONDS, BLOCKS }
+
+	public Type type = Type.STATION_TRAIN_APPROACHING;
+	public int amount = 30;
+	public Unit unit = Unit.SECONDS;
+
+	public Trigger copy() {
+		Trigger t = new Trigger();
+		t.type = type;
+		t.amount = amount;
+		t.unit = unit;
+		return t;
+	}
+
+	public CompoundTag write() {
+		CompoundTag tag = new CompoundTag();
+		tag.putString("Type", type.name());
+		tag.putInt("Amount", amount);
+		tag.putString("Unit", unit.name());
+		return tag;
+	}
+
+	public static Trigger read(CompoundTag tag) {
+		Trigger t = new Trigger();
+		try {
+			t.type = Type.valueOf(tag.getString("Type"));
+		} catch (IllegalArgumentException ignored) {
+			// keep the default
+		}
+		t.amount = Math.clamp(tag.getInt("Amount"), 1, 3600);
+		t.unit = "BLOCKS".equals(tag.getString("Unit")) && t.type.distance ? Unit.BLOCKS : Unit.SECONDS;
+		return t;
+	}
+}

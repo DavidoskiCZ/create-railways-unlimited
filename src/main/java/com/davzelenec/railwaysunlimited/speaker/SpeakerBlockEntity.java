@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
+import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.simibubi.create.content.trains.station.GlobalStation;
 import com.simibubi.create.content.trains.station.StationBlockEntity;
 
@@ -22,6 +23,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -39,11 +41,16 @@ public class SpeakerBlockEntity extends BlockEntity {
 
 	private final List<Link> links = new ArrayList<>();
 	private int range = RUServerConfig.DEFAULT_RANGE;
-	/** Sound file (path in the sound library) played by the screen's test button; empty: a plain chime. */
-	private String testSound = "";
 	/** Station names, looked up on the server and sent along for the screen. */
 	private final Map<BlockPos, String> names = new HashMap<>();
 	private int nameCheckCooldown;
+	private int clientVersion;
+	/** Announcements of this speaker's group (a copy; see {@link SpeakerGroups}). */
+	private List<Rule> rules = new ArrayList<>();
+	private long rulesRevision;
+	/** The group this speaker is registered in, to leave it when the stations change. */
+	@Nullable
+	private String joinedGroup;
 
 	public SpeakerBlockEntity(BlockPos pos, BlockState state) {
 		super(RUBlocks.SPEAKER_BLOCK_ENTITY.get(), pos, state);
@@ -57,8 +64,70 @@ public class SpeakerBlockEntity extends BlockEntity {
 		return range;
 	}
 
-	public String testSound() {
-		return testSound;
+	/** Counts data updates received on the client, so an open screen can notice the server applied a change. */
+	public int clientVersion() {
+		return clientVersion;
+	}
+
+	public List<Rule> rules() {
+		return rules;
+	}
+
+	public long rulesRevision() {
+		return rulesRevision;
+	}
+
+	/** Takes over rules saved for the group (already copied for this speaker). */
+	void adoptRules(List<Rule> newRules, long revision, boolean notify) {
+		rules = newRules;
+		rulesRevision = revision;
+		if (notify)
+			changed();
+		else
+			setChanged();
+	}
+
+	/**
+	 * Speakers linked to the same set of stations share announcements; null for speakers without stations (on trains
+	 * they will be grouped by train).
+	 */
+	@Nullable
+	public String groupKey() {
+		if (links.isEmpty() || level == null)
+			return null;
+		long[] stations = links.stream().mapToLong(link -> link.station().asLong()).sorted().toArray();
+		StringBuilder key = new StringBuilder(level.dimension().location().toString());
+		for (long station : stations)
+			key.append('|').append(station);
+		return key.toString();
+	}
+
+	@Override
+	public void onLoad() {
+		super.onLoad();
+		joinGroup();
+	}
+
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		SpeakerGroups.leave(this, joinedGroup);
+		joinedGroup = null;
+	}
+
+	@Override
+	public void onChunkUnloaded() {
+		super.onChunkUnloaded();
+		SpeakerGroups.leave(this, joinedGroup);
+		joinedGroup = null;
+	}
+
+	private void joinGroup() {
+		if (!(level instanceof ServerLevel serverLevel))
+			return;
+		SpeakerGroups.leave(this, joinedGroup);
+		joinedGroup = groupKey();
+		SpeakerGroups.join(serverLevel.getServer(), this);
 	}
 
 	@Nullable
@@ -80,14 +149,30 @@ public class SpeakerBlockEntity extends BlockEntity {
 			links.add(new Link(station.immutable(), 0));
 		}
 		refreshNames();
+		joinGroup();
+		changed();
+		return rejected;
+	}
+
+	/** Applies copied settings; null parts are left as they are. Returns how many stations could not be linked. */
+	public int paste(@Nullable Integer newRange, @Nullable List<BlockPos> stations,
+		@Nullable Map<BlockPos, Integer> platforms) {
+		int rejected = 0;
+		if (stations != null) {
+			rejected = linkStations(stations);
+			if (platforms != null)
+				links.replaceAll(link -> new Link(link.station(),
+					Mth.clamp(platforms.getOrDefault(link.station(), 0), 0, MAX_PLATFORM)));
+		}
+		if (newRange != null)
+			range = Mth.clamp(newRange, RUServerConfig.MIN_RANGE, RUServerConfig.maxRange());
 		changed();
 		return rejected;
 	}
 
 	/** Applies the screen's settings. Platforms are matched to the current links by position. */
-	public void applySettings(int newRange, String newTestSound, Map<BlockPos, Integer> platforms) {
+	public void applySettings(int newRange, Map<BlockPos, Integer> platforms) {
 		range = Mth.clamp(newRange, RUServerConfig.MIN_RANGE, RUServerConfig.maxRange());
-		testSound = newTestSound;
 		links.replaceAll(link -> {
 			Integer platform = platforms.get(link.station());
 			return platform == null ? link : new Link(link.station(), Mth.clamp(platform, 0, MAX_PLATFORM));
@@ -99,8 +184,23 @@ public class SpeakerBlockEntity extends BlockEntity {
 		if (--be.nameCheckCooldown > 0)
 			return;
 		be.nameCheckCooldown = 40;
-		if (be.refreshNames())
+		boolean unlinked = be.unlinkMissingStations();
+		if (be.refreshNames() || unlinked)
 			be.changed();
+	}
+
+	/**
+	 * Drops links to stations that were broken. Only checks loaded places: an unloaded station may still be there.
+	 * The rules stay; without any station left the speaker keeps them on its own, outside any group.
+	 */
+	private boolean unlinkMissingStations() {
+		if (level == null || level.isClientSide)
+			return false;
+		boolean removed = links.removeIf(link -> level.isLoaded(link.station())
+			&& !(level.getBlockEntity(link.station()) instanceof StationBlockEntity));
+		if (removed)
+			joinGroup();
+		return removed;
 	}
 
 	/** Looks up the names of linked stations; true when any changed (a station was renamed or removed). */
@@ -144,7 +244,9 @@ public class SpeakerBlockEntity extends BlockEntity {
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		range = tag.contains("Range") ? tag.getInt("Range") : RUServerConfig.DEFAULT_RANGE;
-		testSound = tag.getString("TestSound");
+		clientVersion++;
+		rules = Rule.readAll(tag.getList("Rules", Tag.TAG_COMPOUND));
+		rulesRevision = tag.getLong("RulesRevision");
 		links.clear();
 		names.clear();
 		for (Tag t : tag.getList("Stations", Tag.TAG_COMPOUND)) {
@@ -160,8 +262,8 @@ public class SpeakerBlockEntity extends BlockEntity {
 
 	private void writeSettings(CompoundTag tag) {
 		tag.putInt("Range", range);
-		if (!testSound.isEmpty())
-			tag.putString("TestSound", testSound);
+		tag.put("Rules", Rule.writeAll(rules));
+		tag.putLong("RulesRevision", rulesRevision);
 		ListTag list = new ListTag();
 		for (Link link : links) {
 			CompoundTag entry = new CompoundTag();

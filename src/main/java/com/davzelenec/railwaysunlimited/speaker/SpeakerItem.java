@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -99,6 +100,25 @@ public class SpeakerItem extends BlockItem {
 			player.displayClientMessage(Component.translatable("railways_unlimited.speaker.linked", linked)
 				.withStyle(ChatFormatting.GREEN), true);
 		return true;
+	}
+
+	/** Drops picked stations that were broken meanwhile (only where the world is loaded). */
+	@Override
+	public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+		if (level.isClientSide || level.getGameTime() % 20 != slot % 20)
+			return;
+		SpeakerSelection selection = stack.get(RUBlocks.SPEAKER_SELECTION.get());
+		if (selection == null || !selection.dimension().equals(level.dimension().location()))
+			return;
+		List<BlockPos> kept = selection.stations().stream()
+			.filter(pos -> !level.isLoaded(pos) || AllBlocks.TRACK_STATION.has(level.getBlockState(pos)))
+			.toList();
+		if (kept.size() == selection.stations().size())
+			return;
+		if (kept.isEmpty())
+			stack.remove(RUBlocks.SPEAKER_SELECTION.get());
+		else
+			stack.set(RUBlocks.SPEAKER_SELECTION.get(), new SpeakerSelection(selection.dimension(), kept));
 	}
 
 	static String stationName(Level level, BlockPos pos) {

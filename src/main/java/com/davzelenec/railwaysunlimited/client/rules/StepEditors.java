@@ -1,0 +1,426 @@
+package com.davzelenec.railwaysunlimited.client.rules;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Consumer;
+
+import com.davzelenec.railwaysunlimited.client.sound.ClientSoundCache;
+import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
+import com.davzelenec.railwaysunlimited.speaker.rules.Announcer;
+import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
+import com.davzelenec.railwaysunlimited.speaker.rules.Step;
+import com.davzelenec.railwaysunlimited.speaker.rules.ValueRef;
+import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
+import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
+
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** Editors for the single steps. */
+final class StepEditors {
+	private StepEditors() {}
+
+	/**
+	 * "Play the file named like a value": a folder and the value, plus a look into the sound library so nobody has to
+	 * remember the paths.
+	 */
+	static final class PlayByValueScreen extends EditorScreen {
+		private final Step.PlayByValue step;
+		private final List<AnnouncementFunction.Param> params;
+		private final boolean editable;
+		private final Consumer<Step> onDone;
+		/** The library folder shown below (not part of the step). */
+		@Nullable
+		private String browse;
+
+		PlayByValueScreen(Screen parent, Step.PlayByValue step, List<AnnouncementFunction.Param> params,
+			boolean editable, Consumer<Step> onDone) {
+			super(Component.translatable("railways_unlimited.rules.step.play_by_value"), parent);
+			this.step = step;
+			this.params = params;
+			this.editable = editable;
+			this.onDone = onDone;
+		}
+
+		@Override
+		protected void done() {
+			onDone.accept(step);
+			super.done();
+		}
+
+		private int fieldsTop() {
+			return top + 24;
+		}
+
+		private int listTop() {
+			return fieldsTop() + 88;
+		}
+
+		@Override
+		protected void init() {
+			super.init();
+			int y = fieldsTop();
+			if (browse == null)
+				browse = startFolder();
+			EditBox folder = new EditBox(font, left + 70, y + 1, W - 70, 18, Component.empty());
+			folder.setMaxLength(RulesLimits.MAX_TEXT);
+			folder.setHint(Component.literal("stanice/").withStyle(ChatFormatting.DARK_GRAY));
+			folder.setValue(step.folder);
+			folder.setResponder(text -> step.folder = text.trim());
+			folder.setTooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.play_by_value_help")));
+			addRenderableWidget(folder);
+			ValueChoice.add(this::addRenderableWidget, font, left + 70, y + 24, W - 70, step.value, params, true,
+				value -> step.value = value);
+			addRenderableWidget(new LibraryList(this, listTop(), height - 36 - listTop()));
+			addBackDone(editable);
+			lock(editable);
+		}
+
+		/** The step's folder when the library has it, else the top. */
+		private String startFolder() {
+			String prefix = step.folder.isEmpty() || step.folder.endsWith("/") ? step.folder : step.folder + "/";
+			for (SoundEntry entry : ClientSoundCache.index())
+				if (entry.path().startsWith(prefix))
+					return prefix;
+			return "";
+		}
+
+		void openFolder(String folder) {
+			browse = folder;
+			rebuildWidgets();
+		}
+
+		@Override
+		public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+			super.render(graphics, mouseX, mouseY, partialTick);
+			int y = fieldsTop();
+			graphics.drawString(font, Component.translatable("railways_unlimited.rules.folder"), left, y + 6, 0xFFFFFF);
+			graphics.drawString(font, Component.translatable("railways_unlimited.rules.value"), left, y + 30, 0xFFFFFF);
+			graphics.drawString(font, Component.translatable("railways_unlimited.rules.library", "/" + browse), left,
+				listTop() - 11, 0xAAAAAA);
+			renderCheck(graphics, y + 50);
+		}
+
+		/** Which file the value leads to: only for typed text and example values, which are known in advance. */
+		private void renderCheck(GuiGraphics graphics, int y) {
+			String value = switch (step.value.kind()) {
+				case LITERAL -> step.value.text();
+				case VARIABLE -> ClientExamples.get(Variable.byKey(step.value.text()));
+				case PARAMETER -> "";
+			};
+			if (value.isEmpty())
+				return;
+			Set<String> files = new HashSet<>();
+			for (SoundEntry entry : ClientSoundCache.index())
+				files.add(entry.path());
+			List<String> found = Announcer.candidates(step.folder, value, files);
+			Component text;
+			int color;
+			if (found.isEmpty()) {
+				String prefix = step.folder.isEmpty() || step.folder.endsWith("/") ? step.folder : step.folder + "/";
+				text = Component.translatable("railways_unlimited.rules.file_missing_named",
+					prefix + Announcer.fileName(value));
+				color = 0xFF8080;
+			} else if (found.size() > 1) {
+				text = Component.translatable("railways_unlimited.rules.file_ambiguous", String.join(", ", found),
+					found.getFirst());
+				color = 0xF7CB6C;
+			} else {
+				text = Component.translatable("railways_unlimited.rules.file_found", found.getFirst());
+				color = 0x80FF80;
+			}
+			graphics.drawWordWrap(font, text, left, y, W, color);
+		}
+	}
+
+	/** The sound library as folders and files, only to look at: clicking a folder opens it. */
+	private static final class LibraryList extends ObjectSelectionList<LibraryList.Row> {
+		private final PlayByValueScreen screen;
+
+		LibraryList(PlayByValueScreen screen, int y, int height) {
+			super(Minecraft.getInstance(), EditorScreen.W, Math.max(height, 14), y, 12);
+			this.screen = screen;
+			setX(screen.left);
+			String folder = screen.browse == null ? "" : screen.browse;
+			if (!folder.isEmpty())
+				addEntry(new Row("..", folder.substring(0, folder.lastIndexOf('/', folder.length() - 2) + 1), true));
+			TreeSet<String> subfolders = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+			List<String> files = new ArrayList<>();
+			for (SoundEntry entry : ClientSoundCache.index()) {
+				if (!entry.path().startsWith(folder))
+					continue;
+				String rest = entry.path().substring(folder.length());
+				int slash = rest.indexOf('/');
+				if (slash >= 0)
+					subfolders.add(rest.substring(0, slash + 1));
+				else
+					files.add(rest);
+			}
+			for (String sub : subfolders)
+				addEntry(new Row(sub, folder + sub, true));
+			files.sort(String.CASE_INSENSITIVE_ORDER);
+			for (String file : files)
+				addEntry(new Row(file, null, false));
+		}
+
+		@Override
+		public int getRowWidth() {
+			return width - 12;
+		}
+
+		@Override
+		protected int getScrollbarPosition() {
+			return getX() + width - 6;
+		}
+
+		final class Row extends ObjectSelectionList.Entry<Row> {
+			private final String label;
+			@Nullable
+			private final String target;
+			private final boolean isFolder;
+
+			Row(String label, @Nullable String target, boolean isFolder) {
+				this.label = label;
+				this.target = target;
+				this.isFolder = isFolder;
+			}
+
+			@Override
+			public void render(GuiGraphics graphics, int index, int y, int x, int rowWidth, int rowHeight, int mouseX,
+				int mouseY, boolean hovered, float partialTick) {
+				var font = Minecraft.getInstance().font;
+				graphics.drawString(font, font.plainSubstrByWidth(isFolder ? "▸ " + label : label, rowWidth - 4),
+					x + 2, y + 1, isFolder ? 0xF7CB6C : 0xCCCCCC);
+			}
+
+			@Override
+			public boolean mouseClicked(double mouseX, double mouseY, int button) {
+				if (isFolder && target != null) {
+					String folder = target;
+					// not while the list is handling the click
+					Minecraft.getInstance().tell(() -> screen.openFolder(folder));
+				}
+				return true;
+			}
+
+			@Override
+			public Component getNarration() {
+				return Component.literal(label);
+			}
+		}
+	}
+
+	/** A pause: a preset length or a custom one in milliseconds. */
+	static final class PauseScreen extends EditorScreen {
+		private final Step.Pause step;
+		private final boolean editable;
+
+		private final Consumer<Step> onDone;
+
+		PauseScreen(Screen parent, Step.Pause step, boolean editable, Consumer<Step> onDone) {
+			super(Component.translatable("railways_unlimited.rules.step.pause"), parent);
+			this.step = step;
+			this.editable = editable;
+			this.onDone = onDone;
+		}
+
+		@Override
+		protected void done() {
+			onDone.accept(step);
+			super.done();
+		}
+
+		@Override
+		protected void init() {
+			super.init();
+			int y = top + 40;
+			addRenderableWidget(CycleButton.<Step.Pause.Preset>builder(p -> Component.translatable(
+					"railways_unlimited.rules.pause." + p.name().toLowerCase()))
+				.withValues(Step.Pause.Preset.values())
+				.withInitialValue(step.preset)
+				.create(left, y, W, 20, Component.translatable("railways_unlimited.rules.pause_length"), (b, p) -> {
+					step.preset = p;
+					rebuildWidgets();
+				}));
+			if (step.preset == Step.Pause.Preset.CUSTOM) {
+				EditBox ms = new EditBox(font, left + 110, y + 28, 80, 18, Component.empty());
+				ms.setMaxLength(5);
+				ms.setFilter(text -> text.chars().allMatch(Character::isDigit));
+				ms.setValue(String.valueOf(step.millis));
+				ms.setResponder(text -> {
+					try {
+						step.millis = Math.clamp(Integer.parseInt(text), 0, RulesLimits.MAX_PAUSE_MS);
+					} catch (NumberFormatException ignored) {
+						// empty while typing
+					}
+				});
+				addRenderableWidget(ms);
+			}
+			addBackDone(editable);
+			lock(editable);
+		}
+
+		@Override
+		public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+			super.render(graphics, mouseX, mouseY, partialTick);
+			if (step.preset == Step.Pause.Preset.CUSTOM)
+				graphics.drawString(font, Component.translatable("railways_unlimited.rules.milliseconds"), left,
+					top + 73, 0xFFFFFF);
+			graphics.drawWordWrap(font, Component.translatable("railways_unlimited.rules.pause_help"), left, top + 100,
+				W, 0xAAAAAA);
+		}
+	}
+
+	/** "If ... then ... else ...". Conditions and both branches are edited on copies in their own screens. */
+	static final class IfScreen extends EditorScreen {
+		private final Step.If step;
+		private final List<AnnouncementFunction.Param> params;
+		private final boolean editable;
+		private final Consumer<Step> onDone;
+
+		IfScreen(Screen parent, Step.If step, List<AnnouncementFunction.Param> params, boolean editable,
+			Consumer<Step> onDone) {
+			super(Component.translatable("railways_unlimited.rules.step.if"), parent);
+			this.step = step;
+			this.params = params;
+			this.editable = editable;
+			this.onDone = onDone;
+		}
+
+		@Override
+		protected void done() {
+			onDone.accept(step);
+			super.done();
+		}
+
+		@Override
+		protected void init() {
+			super.init();
+			int y = top + 40;
+			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.conditions_button",
+					step.conditions.size()),
+				b -> minecraft.setScreen(new ConditionsScreen(this, step.conditions, params, editable,
+					conditions -> step.conditions = conditions)))
+				.bounds(left, y, W, 20).build());
+			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.then_button",
+					step.then.size()),
+				b -> minecraft.setScreen(new StepListScreen(Component.translatable("railways_unlimited.rules.then"),
+					this, Step.copySteps(step.then), params, editable, steps -> step.then = steps)))
+				.bounds(left, y + 50, W, 20).build());
+			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.else_button",
+					step.otherwise.size()),
+				b -> minecraft.setScreen(new StepListScreen(Component.translatable("railways_unlimited.rules.else"),
+					this, Step.copySteps(step.otherwise), params, editable, steps -> step.otherwise = steps)))
+				.bounds(left, y + 74, W, 20).build());
+			addBackDone(editable);
+		}
+
+		@Override
+		public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+			super.render(graphics, mouseX, mouseY, partialTick);
+			graphics.drawWordWrap(font, RuleText.conditions(step.conditions), left, top + 66, W, 0xF7CB6C);
+		}
+	}
+
+	/**
+	 * Calls a shared function: first the function is picked, then (if it has any) its parameters get values here.
+	 * "Back" here returns to the picking.
+	 */
+	static final class CallScreen extends EditorScreen {
+		private final Screen list;
+		private final Step.Call step;
+		private final AnnouncementFunction function;
+		private final List<AnnouncementFunction.Param> params;
+		private final boolean editable;
+		private final Consumer<Step> onDone;
+
+		/** The picker for a call step; {@code list} is where the editing ends. */
+		static Screen pick(Screen list, Step.Call step, List<AnnouncementFunction.Param> params, boolean editable,
+			Consumer<Step> onDone) {
+			return new FunctionPickerScreen(list, step.function, editable, (picker, f) -> {
+				step.function = f.name;
+				if (f.params.isEmpty() && editable) {
+					step.args = new ArrayList<>();
+					onDone.accept(step);
+					Minecraft.getInstance().setScreen(list);
+				} else
+					Minecraft.getInstance().setScreen(new CallScreen(picker, list, step, f, params, editable, onDone));
+			});
+		}
+
+		private CallScreen(Screen picker, Screen list, Step.Call step, AnnouncementFunction function,
+			List<AnnouncementFunction.Param> params, boolean editable, Consumer<Step> onDone) {
+			super(Component.translatable("railways_unlimited.rules.step.call"), picker);
+			this.list = list;
+			this.step = step;
+			this.function = function;
+			this.params = params;
+			this.editable = editable;
+			this.onDone = onDone;
+			List<ValueRef> args = new ArrayList<>(step.args);
+			while (args.size() < function.params.size())
+				args.add(ValueRef.EMPTY);
+			while (args.size() > function.params.size())
+				args.removeLast();
+			step.args = args;
+		}
+
+		@Override
+		protected void done() {
+			onDone.accept(step);
+			minecraft.setScreen(list);
+		}
+
+		@Override
+		protected void init() {
+			super.init();
+			int argsY = argsTop();
+			for (int i = 0; i < function.params.size(); i++) {
+				int index = i;
+				ValueChoice.add(this::addRenderableWidget, font, left + 110, argsY + i * 24, W - 110,
+					step.args.get(i), params, true, value -> step.args.set(index, value));
+			}
+			addBackDone(editable);
+			lock(editable);
+		}
+
+		/** Arguments start below the name and description. */
+		private int argsTop() {
+			int y = top + 40;
+			if (!function.description.isEmpty())
+				y += font.wordWrapHeight(Component.literal(function.description), W) + 6;
+			return y + 14;
+		}
+
+		@Override
+		public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+			super.render(graphics, mouseX, mouseY, partialTick);
+			graphics.drawString(font, Component.literal("ƒ ").append(RuleText.function(function)), left, top + 24,
+				0x8FD3FF);
+			if (!function.description.isEmpty())
+				graphics.drawWordWrap(font, Component.literal(function.description), left, top + 38, W, 0xAAAAAA);
+			int argsY = argsTop();
+			graphics.drawString(font, Component.translatable("railways_unlimited.rules.arguments"), left, argsY - 12,
+				0xFFFFFF);
+			for (int i = 0; i < function.params.size(); i++) {
+				AnnouncementFunction.Param p = function.params.get(i);
+				graphics.drawString(font, font.plainSubstrByWidth("{" + p.name() + "} (" + Component.translatable(
+					"railways_unlimited.rules.param." + p.type().name().toLowerCase()).getString() + ")", 106), left,
+					argsY + i * 24 + 6, 0xAAAAAA);
+			}
+		}
+	}
+}
