@@ -106,7 +106,7 @@ public final class StationTriggers {
 				for (Train train : Create.RAILWAYS.trains.values()) {
 					if (train.invalid || !TrainInfo.stopsAhead(train, station))
 						continue;
-					long seconds = TrainDelays.seconds(train);
+					long seconds = TrainDelays.secondsAt(train, station);
 					for (int r = 0; r < rules.size(); r++) {
 						Rule rule = rules.get(r);
 						if (!rule.enabled || rule.trigger.type != Trigger.Type.STATION_TRAIN_DELAYED)
@@ -192,7 +192,7 @@ public final class StationTriggers {
 		values.put(Variable.TRAIN_NAME, TrainInfo.name(train));
 		values.put(Variable.DESTINATION, TrainInfo.destination(train));
 		values.put(Variable.NEXT_STATION, TrainInfo.nextStation(train));
-		TrainDelays.putValues(values, TrainDelays.seconds(train));
+		TrainDelays.putValues(values, TrainDelays.secondsAt(train, station));
 		return values;
 	}
 

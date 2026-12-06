@@ -35,6 +35,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   train's physics allows), the delay adds up over the stops and goes back to zero at a time-of-day wait or a
   terminus; kept in the world. New trigger "Train late, each further N s" at stations the train will stop at
   before its next terminus and on trains, and the values [delay min] / [delay s] in every train announcement.
+- Optional Create Railways Navigator support: with it installed, announcements take its delays (at a station its
+  forecast for that stop, so time made up at earlier stops by its "Dynamic Delay" is counted in).
 - Jingles for a speaker group or train: an intro before the first announcement of a run, a separator between
   queued ones and an outro once the queue is empty; each is a list of steps like an announcement, empty ones are
   skipped. "Try" plays a rule with its jingles; each jingle can be tried alone.

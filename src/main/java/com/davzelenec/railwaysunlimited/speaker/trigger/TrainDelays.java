@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.davzelenec.railwaysunlimited.compat.Navigator;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.trains.entity.Train;
 import com.simibubi.create.content.trains.schedule.Schedule;
@@ -151,10 +152,25 @@ public class TrainDelays extends SavedData {
 		return next >= 0 && entries.get(next).instruction instanceof TerminusInstruction;
 	}
 
-	/** The train's delay now in whole seconds, from any thread of the server (0 without one). */
+	/**
+	 * The train's delay now in whole seconds: Create Railways Navigator's when it is installed and follows the
+	 * train (so announcements and its boards agree), otherwise our own (0 without a server).
+	 */
 	public static long seconds(Train train) {
+		long navigator = Navigator.delay(train.id);
+		if (navigator >= 0)
+			return navigator / 20;
 		MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
 		return server == null ? 0 : get(server).delayTicks(train) / 20;
+	}
+
+	/**
+	 * How late the train will be at {@code station}, in whole seconds. With Navigator its forecast for that stop
+	 * (time made up at the stops before it included); otherwise the delay now, carried on.
+	 */
+	public static long secondsAt(Train train, GlobalStation station) {
+		long navigator = Navigator.delayAt(train.id, station.name);
+		return navigator >= 0 ? navigator / 20 : seconds(train);
 	}
 
 	/** [delay min] and [delay s]; minutes rounded, at least 1 once there is any delay. */
