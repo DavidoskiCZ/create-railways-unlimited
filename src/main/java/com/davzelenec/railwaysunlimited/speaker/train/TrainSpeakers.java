@@ -327,7 +327,7 @@ public final class TrainSpeakers {
 							due.add(rule);
 							delays.put(due.size() - 1, TrainDelays.stepped(delay, t.amount));
 						}
-						delaySteps.put(r, steps); // falls back when the train catches up, so it can play again
+						delaySteps.put(r, TrainDelays.announcedSteps(announced, steps, delay, t.amount));
 						continue;
 					}
 					case TRAIN_PERIODIC -> {

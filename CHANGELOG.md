@@ -42,6 +42,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   time then no longer jumps when players sleep or /time set is used, so its timetables stay intact. Day numbers
   stay the world's vanilla days. A client option shows Navigator's times with seconds (hh:mm:ss) while the real
   clock is on.
+- Delay announcements tell each step once while the train stays late; a delay that shrinks at a stop and grows
+  again, or wavers at a step's edge, no longer repeats it. A new delay is told once the train was about on time.
 - Jingles for a speaker group or train: an intro before the first announcement of a run, a separator between
   queued ones and an outro once the queue is empty; each is a list of steps like an announcement, empty ones are
   skipped. "Try" plays a rule with its jingles; each jingle can be tried alone.

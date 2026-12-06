@@ -113,9 +113,9 @@ public final class StationTriggers {
 							continue;
 						String key = key(r, train, link.station(), "late");
 						long steps = seconds / Math.max(1, rule.trigger.amount);
-						Long announced = delaySteps.get(key);
-						keptSteps.put(key, steps); // falls back when the train catches up, so it can play again
-						if (steps >= 1 && (announced == null || steps > announced)) {
+						long announced = delaySteps.getOrDefault(key, 0L);
+						keptSteps.put(key, TrainDelays.announcedSteps(announced, steps, seconds, rule.trigger.amount));
+						if (steps > announced) {
 							dueRules.add(rule);
 							Map<Variable, String> values = trainValues(station, link, train);
 							TrainDelays.putValues(values, TrainDelays.stepped(seconds, rule.trigger.amount));

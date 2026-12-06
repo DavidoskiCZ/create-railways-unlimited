@@ -182,6 +182,17 @@ public class TrainDelays extends SavedData {
 			String.valueOf(Math.max(0, seconds)));
 	}
 
+	/**
+	 * The step a delay announcement remembers as told, after this check. It only goes up while the train stays
+	 * late, so a delay that shrinks (time made up at a stop) and grows again, or wavers at a step's edge, is not
+	 * told again; it goes back to 0 once the train is about on time (under half a step), so a new delay is told.
+	 */
+	public static long announcedSteps(long announced, long steps, long seconds, int step) {
+		if (steps == 0 && seconds * 2 < Math.max(1, step))
+			return 0;
+		return Math.max(announced, steps);
+	}
+
 	/** Delay counted in whole steps of {@code step} seconds (what a delay announcement says), in seconds. */
 	public static long stepped(long seconds, int step) {
 		return step <= 0 ? seconds : seconds / step * step;

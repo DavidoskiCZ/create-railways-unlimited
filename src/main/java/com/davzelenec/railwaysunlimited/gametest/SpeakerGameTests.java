@@ -217,6 +217,15 @@ public final class SpeakerGameTests {
 		helper.assertTrue("1".equals(values.get(Variable.DELAY_MINUTES)), "any delay is at least 1 min");
 		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 0);
 		helper.assertTrue("0".equals(values.get(Variable.DELAY_MINUTES)), "on time is 0 min");
+		// steps of 60 s: 130 s told as step 2; made up to 70 s and late again at 130 s: not told twice
+		long told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(0, 2, 130, 60);
+		helper.assertTrue(told == 2, "step 2 is remembered");
+		told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(told, 1, 70, 60);
+		helper.assertTrue(told == 2, "a shrinking delay keeps step 2 as told, got " + told);
+		told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(told, 0, 40, 60);
+		helper.assertTrue(told == 2, "still 40 s late (over half a step) keeps it, got " + told);
+		told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(told, 0, 10, 60);
+		helper.assertTrue(told == 0, "about on time forgets it, so a new delay is told, got " + told);
 		helper.succeed();
 	}
 
