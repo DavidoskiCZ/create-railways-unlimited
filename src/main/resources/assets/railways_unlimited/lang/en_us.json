@@ -258,5 +258,7 @@
   "railways_unlimited.rules.trigger.station_train_delayed": "Train late, each further",
   "railways_unlimited.rules.trigger.train_delayed": "Train late, each further",
   "railways_unlimited.rules.variable.delay_minutes": "delay min",
-  "railways_unlimited.rules.variable.delay_seconds": "delay s"
+  "railways_unlimited.rules.variable.delay_seconds": "delay s",
+  "railways_unlimited.configuration.realClock": "Navigator: real clock",
+  "railways_unlimited.configuration.navigator": "Create Railways Navigator"
 }

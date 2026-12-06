@@ -13,6 +13,7 @@ public final class RUServerConfig {
 	public static final ModConfigSpec.IntValue PAUSE_MEDIUM_MS;
 	public static final ModConfigSpec.IntValue PAUSE_LONG_MS;
 	public static final ModConfigSpec.EnumValue<Editing> SPEAKER_EDITING;
+	public static final ModConfigSpec.BooleanValue REAL_CLOCK;
 
 	/** Who may change speakers. */
 	public enum Editing { ANYONE, ADMINS }
@@ -58,6 +59,13 @@ public final class RUServerConfig {
 			.comment("Most sound data shared with players in total, in megabytes. Files past this are skipped.")
 			.translation("railways_unlimited.configuration.soundMaxTotalMb")
 			.defineInRange("maxTotalMb", 100, 1, 2048);
+		builder.pop();
+		builder.push("navigator");
+		REAL_CLOCK = builder
+			.comment("With Create Railways Navigator installed: its clock shows the server's real time of day and runs",
+				"one real second per second. Day and night in the world go on as always.")
+			.translation("railways_unlimited.configuration.realClock")
+			.define("realClock", false);
 		builder.pop();
 		SPEC = builder.build();
 	}

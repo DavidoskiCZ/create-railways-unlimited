@@ -1,0 +1,19 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.davzelenec.railwaysunlimited.compat.mixin",
+  "plugin": "com.davzelenec.railwaysunlimited.compat.mixin.CompatMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "DLTimeMixin",
+    "DragonLibWorldTimeMixin",
+    "DLTimeWorldTimeMixin",
+    "GameTimeWorldTimeMixin"
+  ],
+  "client": [
+    "client.PassengerInfoDayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

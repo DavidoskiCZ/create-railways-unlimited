@@ -220,6 +220,40 @@ public final class SpeakerGameTests {
 		helper.succeed();
 	}
 
+	@GameTest(template = TEMPLATE)
+	public static void realClockTakesOverNavigatorsTime(GameTestHelper helper) {
+		if (!net.neoforged.fml.ModList.get().isLoaded("dragonlib")) {
+			helper.succeed();
+			return;
+		}
+		var level = helper.getLevel().getServer().overworld();
+		long dayTime = level.getDayTime();
+		// as after sleeping a few nights: day time days ahead of game time
+		level.setDayTime(level.getGameTime() + 3 * 24000 + 5000);
+		long before = de.mrjulsen.mcdragonlib.DragonLib.getCurrentWorldTime();
+		helper.assertTrue(before == level.getDayTime(), "off: DragonLib's time is the day time");
+		com.davzelenec.railwaysunlimited.compat.RealClock.set(true, 1234);
+		try {
+			helper.assertTrue(de.mrjulsen.mcdragonlib.DragonLib.getCurrentWorldTime() == level.getGameTime(),
+				"on: DragonLib's time is the game time (sleeping does not move it)");
+			helper.assertTrue(de.mrjulsen.mcdragonlib.time.v1.GameTime.of(level).ticks() == level.getGameTime(),
+				"on: DragonLib's newer GameTime uses the game time too");
+			var system = de.mrjulsen.mcdragonlib.util.time.DLTime.defaultTimeSystem();
+			double phone = new de.mrjulsen.mcdragonlib.util.time.DLTime(level, system).toTicks(system);
+			helper.assertTrue(Math.abs(phone - level.getGameTime()) < 1,
+				"on: \"now\" made from a level (Navigator's phone) uses the game time, got " + phone);
+			long day = (long) new de.mrjulsen.mcdragonlib.util.time.DLTime(level, system).toGameDays(system);
+			helper.assertTrue(day == level.getDayTime() / 24000,
+				"on: the day of now is the vanilla day (" + level.getDayTime() / 24000 + "), got " + day);
+			helper.assertTrue(system.getTicksPerDay() == 24L * 60 * 60 * 20 && system.getDaytimeOffset() == 1234,
+				"on: a real-length day with our offset, got " + system.getTicksPerDay() + " / " + system.getDaytimeOffset());
+		} finally {
+			com.davzelenec.railwaysunlimited.compat.RealClock.reset();
+			level.setDayTime(dayTime);
+		}
+		helper.succeed();
+	}
+
 	private static Jingles sampleJingles() {
 		Jingles jingles = new Jingles();
 		Step.PlayFile intro = new Step.PlayFile();

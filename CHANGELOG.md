@@ -37,6 +37,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   before its next terminus and on trains, and the values [delay min] / [delay s] in every train announcement.
 - Optional Create Railways Navigator support: with it installed, announcements take its delays (at a station its
   forecast for that stop, so time made up at earlier stops by its "Dynamic Delay" is counted in).
+- Server option "Navigator: real clock": with Create Railways Navigator installed, its clock shows the server's
+  real time of day (one real second per second) while day and night in the world go on as always. Navigator's
+  time then no longer jumps when players sleep or /time set is used, so its timetables stay intact. Day numbers
+  stay the world's vanilla days.
 - Jingles for a speaker group or train: an intro before the first announcement of a run, a separator between
   queued ones and an outro once the queue is empty; each is a list of steps like an announcement, empty ones are
   skipped. "Try" plays a rule with its jingles; each jingle can be tried alone.

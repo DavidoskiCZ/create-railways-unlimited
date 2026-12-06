@@ -19,6 +19,8 @@ import com.davzelenec.railwaysunlimited.network.TrainSpeakerPayload;
 import com.davzelenec.railwaysunlimited.speaker.train.SpeakerInteraction;
 import com.davzelenec.railwaysunlimited.speaker.train.TrainSpeakers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays;
+import com.davzelenec.railwaysunlimited.compat.RealClock;
+import com.davzelenec.railwaysunlimited.network.RealClockPayload;
 import com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TerminusInstruction;
 import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
@@ -71,6 +73,7 @@ public class RailwaysUnlimited {
 					new PlayerSettingsPayload(WorldSettings.get(player.server).get(player.getUUID())));
 				SoundTransfer.sendIndex(player);
 				FunctionLibrary.get(player.server).sendTo(player);
+				RealClock.sendTo(player);
 			}
 		});
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
@@ -85,6 +88,7 @@ public class RailwaysUnlimited {
 		});
 		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
 			SoundTransfer.tick(event.getServer());
+			RealClock.tick(event.getServer());
 			if (event.getServer().overworld().getGameTime() % StationTriggers.INTERVAL == 0)
 				TrainDelays.get(event.getServer()).tick(event.getServer());
 			TrainSpeakers.tick(event.getServer());
@@ -116,6 +120,7 @@ public class RailwaysUnlimited {
 			.playToClient(SoundChunkPayload.TYPE, SoundChunkPayload.STREAM_CODEC, SoundChunkPayload::handleOnClient)
 			.playBidirectional(FunctionsPayload.TYPE, FunctionsPayload.STREAM_CODEC,
 				new DirectionalPayloadHandler<>(FunctionsPayload::handleOnClient, FunctionsPayload::handleOnServer))
+			.playToClient(RealClockPayload.TYPE, RealClockPayload.STREAM_CODEC, RealClockPayload::handleOnClient)
 			.playToClient(EditorMessagePayload.TYPE, EditorMessagePayload.STREAM_CODEC,
 				EditorMessagePayload::handleOnClient)
 			.playToServer(SpeakerPastePayload.TYPE, SpeakerPastePayload.STREAM_CODEC, SpeakerPastePayload::handle)
