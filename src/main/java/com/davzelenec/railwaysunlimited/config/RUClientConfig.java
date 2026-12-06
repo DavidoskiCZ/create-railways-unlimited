@@ -11,6 +11,7 @@ public final class RUClientConfig {
 	public static final ModConfigSpec.BooleanValue SHOW_OVERLAY;
 	public static final ModConfigSpec.BooleanValue SPEAKER_DIRECTION;
 	public static final ModConfigSpec.IntValue SPEAKER_VOLUME;
+	public static final ModConfigSpec.IntValue SPEAKER_DUCK_VOLUME;
 	/** Below 256 steps NeoForge's config screen shows a slider. */
 	public static final int MAX_SPEAKER_VOLUME = 250;
 
@@ -29,12 +30,21 @@ public final class RUClientConfig {
 				"(very loud recordings may then distort). Also scaled by the Voice/Speech slider.")
 			.translation("railways_unlimited.configuration.speakerVolume")
 			.defineInRange("speakerVolume", 100, 0, MAX_SPEAKER_VOLUME);
+		SPEAKER_DUCK_VOLUME = builder
+			.comment("Volume of announcements that are not yours, in percent of normal: on a train the station's and",
+				"other trains', elsewhere the trains' and those of farther stations playing at the same time.")
+			.translation("railways_unlimited.configuration.speakerDuckVolume")
+			.defineInRange("speakerDuckVolume", 20, 0, 100);
 		SPEC = builder.build();
 	}
 
 	/** 1 = as recorded. */
 	public static float speakerGain() {
 		return SPEC.isLoaded() ? SPEAKER_VOLUME.get() / 100f : 1;
+	}
+
+	public static float duckGain() {
+		return SPEC.isLoaded() ? SPEAKER_DUCK_VOLUME.get() / 100f : 0.2f;
 	}
 
 	private RUClientConfig() {}

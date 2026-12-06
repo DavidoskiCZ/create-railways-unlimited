@@ -90,6 +90,44 @@ public final class StationTriggers {
 					}
 				}
 			}
+			// trains that will run through this station block without stopping
+			if (hasPassingRules(rules)) {
+				long time = level.getGameTime();
+				for (Train train : Create.RAILWAYS.trains.values()) {
+					if (train.invalid || train.graph == null || train.navigation.destination == station)
+						continue;
+					TrainLookahead.Passing passing = null;
+					for (TrainLookahead.Passing p : TrainLookahead.passing(train, time))
+						if (p.station() == station) {
+							passing = p;
+							break;
+						}
+					if (passing == null)
+						continue;
+					int ticks = -2;
+					for (int r = 0; r < rules.size(); r++) {
+						Rule rule = rules.get(r);
+						if (!rule.enabled || rule.trigger.type != Trigger.Type.STATION_TRAIN_PASSING)
+							continue;
+						String key = key(r, train, link.station(), "p");
+						boolean close;
+						if (rule.trigger.unit == Trigger.Unit.BLOCKS)
+							close = passing.distance() <= rule.trigger.amount;
+						else {
+							if (ticks == -2)
+								ticks = TrainLookahead.ticksFor(train, passing.distance());
+							close = ticks != TrainInfo.UNKNOWN && ticks <= rule.trigger.amount * 20;
+						}
+						if (fired.contains(key)) {
+							stillGoing.add(key);
+						} else if (close) {
+							stillGoing.add(key);
+							dueRules.add(rule);
+							due.add(trainValues(station, link, train));
+						}
+					}
+				}
+			}
 			// a train standing here, waiting for its departure time
 			Train present = station.getPresentTrain();
 			if (present != null) {
@@ -133,6 +171,13 @@ public final class StationTriggers {
 
 		if (!dueRules.isEmpty())
 			play(level, dueRules, due);
+	}
+
+	private static boolean hasPassingRules(List<Rule> rules) {
+		for (Rule rule : rules)
+			if (rule.enabled && rule.trigger.type == Trigger.Type.STATION_TRAIN_PASSING)
+				return true;
+		return false;
 	}
 
 	private static String key(int rule, Train train, BlockPos station, String event) {

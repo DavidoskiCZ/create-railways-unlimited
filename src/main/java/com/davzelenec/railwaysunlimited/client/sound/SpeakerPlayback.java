@@ -20,11 +20,11 @@ public final class SpeakerPlayback {
 
 	/** Starts the file at the speakers; null when it is not cached (yet). */
 	@Nullable
-	public static SpeakerSoundInstance play(String path, List<Emitter> emitters) {
+	public static SpeakerSoundInstance play(String path, String channel, List<Emitter> emitters) {
 		Path file = cachedFile(path);
 		if (file == null)
 			return null;
-		SpeakerSoundInstance sound = SpeakerSoundInstance.from(file, emitters);
+		SpeakerSoundInstance sound = SpeakerSoundInstance.from(file, channel, emitters);
 		Minecraft.getInstance().getSoundManager().play(sound);
 		return sound;
 	}

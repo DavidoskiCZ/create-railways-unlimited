@@ -26,6 +26,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Each player hears an announcement once, from the nearest speaker of the station group or train, at full volume
   up to 60 % of the range and fading out beyond. Client options: hear it from the speaker's direction or as if in
   your ears, and a speaker volume of up to 250 %.
+- Announcements that are not yours are turned down (20 % by default, adjustable): on a train everything but its
+  own announcements, elsewhere train announcements and those of farther stations playing at the same time.
+- Passing triggers: "Train passes through" for stations (also trains driven by hand, looked ahead up to the first
+  junction) and "Passing a station" for trains, seconds or blocks before. A station named like the train's
+  destination does not count as passed.
 - Server option for who may change speakers (anyone by default, or only operators); others get read-only screens.
 - Shared sound library for speakers: `.ogg`, `.wav` and `.mp3` files in `config/railways_unlimited/sounds` (with
   subfolders) are sent to players when they join and can be browsed and previewed in game.

@@ -26,6 +26,7 @@ import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 import com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TrainInfo;
+import com.davzelenec.railwaysunlimited.speaker.trigger.TrainLookahead;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.trains.entity.Carriage;
@@ -245,6 +246,8 @@ public final class TrainSpeakers {
 			List<Rule> due = new ArrayList<>();
 			Set<String> stillGoing = new HashSet<>();
 			GlobalStation destination = train.navigation.destination;
+			List<TrainLookahead.Passing> passing = null;
+			Map<Integer, GlobalStation> passed = new HashMap<>();
 			int arrival = -2;
 			int departure = -2;
 			for (int r = 0; r < rules.size(); r++) {
@@ -282,6 +285,29 @@ public final class TrainSpeakers {
 						now_ = t.unit == Trigger.Unit.BLOCKS ? travelled >= t.amount
 							: now - departedAt >= t.amount * 20L;
 					}
+					case TRAIN_PASSING_STATION -> {
+						// may pass several stations: one key per station, checked here directly
+						if (passing == null)
+							passing = TrainLookahead.passing(train, now);
+						for (TrainLookahead.Passing p : passing) {
+							String k = r + "|p|" + p.station().id;
+							boolean close;
+							if (t.unit == Trigger.Unit.BLOCKS)
+								close = p.distance() <= t.amount;
+							else {
+								int ticks = TrainLookahead.ticksFor(train, p.distance());
+								close = ticks != TrainInfo.UNKNOWN && ticks <= t.amount * 20;
+							}
+							if (fired.contains(k))
+								stillGoing.add(k);
+							else if (close) {
+								stillGoing.add(k);
+								due.add(rule);
+								passed.put(due.size() - 1, p.station());
+							}
+						}
+						continue;
+					}
 					case TRAIN_PERIODIC -> {
 						long slot = now / (t.amount * 20L);
 						Long last = periodicSlots.put(r, slot);
@@ -304,21 +330,34 @@ public final class TrainSpeakers {
 			periodicSlots.keySet().removeIf(r -> r >= rules.size()
 				|| rules.get(r).trigger.type != Trigger.Type.TRAIN_PERIODIC);
 			if (!due.isEmpty())
-				play(server, train, speakers, due);
+				play(server, train, speakers, due, passed);
 		}
 
-		private void play(MinecraftServer server, Train train, List<Speaker> speakers, List<Rule> due) {
+		/** {@code passed}: for passing announcements, the station passed, by position in {@code due}. */
+		private void play(MinecraftServer server, Train train, List<Speaker> speakers, List<Rule> due,
+			Map<Integer, GlobalStation> passed) {
 			List<Broadcast.Source> sources = sources(speakers);
 			if (!Broadcast.anyoneListening(sources))
 				return;
 			Set<String> files = new HashSet<>();
 			for (SoundEntry entry : ServerSoundLibrary.entries())
 				files.add(entry.path());
-			Announcer announcer = new Announcer(values(train), FunctionLibrary.get(server).functions(), files,
-				RUServerConfig.pausePresets());
-			for (Rule rule : due)
+			var functions = FunctionLibrary.get(server).functions();
+			Map<Variable, String> values = values(train);
+			for (int i = 0; i < due.size(); i++) {
+				Rule rule = due.get(i);
+				Map<Variable, String> ruleValues = values;
+				GlobalStation station = passed.get(i);
+				if (station != null) {
+					ruleValues = new EnumMap<>(values);
+					ruleValues.put(Variable.STATION_NAME, station.name);
+					ruleValues.remove(Variable.PLATFORM);
+					putPlatform(ruleValues, station);
+				}
+				Announcer announcer = new Announcer(ruleValues, functions, files, RUServerConfig.pausePresets());
 				if (announcer.matches(rule))
 					Broadcast.send(channel(train), sources, announcer.announce(rule), true);
+			}
 		}
 	}
 }

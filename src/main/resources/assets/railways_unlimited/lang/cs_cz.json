@@ -243,5 +243,9 @@
   "railways_unlimited.configuration.speakerEditing": "Kdo smí měnit reproduktory",
   "railways_unlimited.configuration.speakerEditing.tooltip": "Nastavení, hlášení, napojení stanic a zkoušení hlášení. ANYONE (kdokoliv) nebo ADMINS (operátoři). V singleplayeru smí majitel vždy.",
   "railways_unlimited.configuration.speakerVolume": "Hlasitost reproduktorů (%)",
-  "railways_unlimited.configuration.speakerVolume.tooltip": "Hlasitost jen hlášení z reproduktorů. Nad 100 % hrají hlasitěji než nahrávka (velmi hlasité nahrávky se pak můžou zkreslit). Násobí se ještě posuvníkem Hlas/řeč."
+  "railways_unlimited.configuration.speakerVolume.tooltip": "Hlasitost jen hlášení z reproduktorů. Nad 100 % hrají hlasitěji než nahrávka (velmi hlasité nahrávky se pak můžou zkreslit). Násobí se ještě posuvníkem Hlas/řeč.",
+  "railways_unlimited.rules.trigger.station_train_passing": "Vlak projede",
+  "railways_unlimited.rules.trigger.train_passing_station": "Projíždí stanicí",
+  "railways_unlimited.configuration.speakerDuckVolume": "Ostatní hlášení (%)",
+  "railways_unlimited.configuration.speakerDuckVolume.tooltip": "Hlasitost hlášení, která nejsou tvoje, v procentech normální: ve vlaku staniční a z jiných vlaků, jinde vlaková a ze vzdálenějších stanic, které hrají zároveň."
 }

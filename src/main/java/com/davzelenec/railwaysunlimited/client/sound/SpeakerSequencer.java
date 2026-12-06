@@ -14,13 +14,15 @@ import net.minecraft.client.Minecraft;
 
 /**
  * Plays announcements: the files of one announcement one after another, with the pauses between them. Announcements
- * arriving while one plays on the same channel (speaker group or train) wait in a short queue; the editor's "Try" replaces everything.
+ * arriving while one plays on the same channel (speaker group or train) wait in a short queue; the editor's "Try"
+ * replaces them.
  */
 public final class SpeakerSequencer {
 	/** Announcements waiting at one speaker; past this the oldest waiting one is dropped. */
 	private static final int MAX_WAITING = 8;
 
 	private static final class Sequence {
+		final String channel;
 		final List<Emitter> emitters;
 		final List<String> paths;
 		final List<Integer> pauses;
@@ -30,7 +32,8 @@ public final class SpeakerSequencer {
 		/** Milliseconds of pause left. */
 		long pauseUntil;
 
-		Sequence(List<Emitter> emitters, List<String> paths, List<Integer> pauses) {
+		Sequence(String channel, List<Emitter> emitters, List<String> paths, List<Integer> pauses) {
+			this.channel = channel;
 			this.emitters = emitters;
 			this.paths = paths;
 			this.pauses = pauses;
@@ -47,7 +50,7 @@ public final class SpeakerSequencer {
 		if (!queue)
 			stop(channel);
 		Deque<Sequence> line = speakers.computeIfAbsent(channel, c -> new ArrayDeque<>());
-		line.addLast(new Sequence(emitters, paths, pauses));
+		line.addLast(new Sequence(channel, emitters, paths, pauses));
 		while (line.size() > MAX_WAITING + 1) {
 			// keep the playing one, drop the oldest waiting
 			Sequence current = line.pollFirst();
@@ -55,6 +58,16 @@ public final class SpeakerSequencer {
 			line.addFirst(current);
 		}
 		tick();
+	}
+
+	/** Channels with an announcement going on (playing or between two files), with its speakers. */
+	static Map<String, List<Emitter>> active() {
+		Map<String, List<Emitter>> active = new HashMap<>();
+		speakers.forEach((channel, line) -> {
+			if (!line.isEmpty())
+				active.put(channel, line.peekFirst().emitters);
+		});
+		return active;
 	}
 
 	public static void stop(String channel) {
@@ -98,7 +111,7 @@ public final class SpeakerSequencer {
 			if (path.isEmpty())
 				s.pauseUntil = now + (i < s.pauses.size() ? s.pauses.get(i) : 0);
 			else
-				s.playing = SpeakerPlayback.play(path, s.emitters);
+				s.playing = SpeakerPlayback.play(path, s.channel, s.emitters);
 			if (s.playing != null)
 				return true;
 		}

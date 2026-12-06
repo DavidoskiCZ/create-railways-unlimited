@@ -8,11 +8,13 @@ public final class Trigger {
 		// speakers linked to stations
 		STATION_TRAIN_APPROACHING("station_train_approaching", true, true),
 		STATION_DEPARTURE_SOON("station_departure_soon", true, false),
+		STATION_TRAIN_PASSING("station_train_passing", true, true),
 		STATION_PERIODIC("station_periodic", true, false),
 		// speakers on trains
 		TRAIN_APPROACHING_STATION("train_approaching_station", false, true),
 		TRAIN_DEPARTURE_SOON("train_departure_soon", false, false),
 		TRAIN_DEPARTED("train_departed", false, true),
+		TRAIN_PASSING_STATION("train_passing_station", false, true),
 		TRAIN_PERIODIC("train_periodic", false, false);
 
 		public final String key;
@@ -34,9 +36,9 @@ public final class Trigger {
 			return true;
 		}
 
-		/** "Departed" may play right away (0); the others need at least 1. */
+		/** "Departed" and passing may play right away / at the moment (0); the others need at least 1. */
 		public int minAmount() {
-			return this == TRAIN_DEPARTED ? 0 : 1;
+			return this == TRAIN_DEPARTED || this == STATION_TRAIN_PASSING || this == TRAIN_PASSING_STATION ? 0 : 1;
 		}
 	}
 

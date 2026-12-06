@@ -243,5 +243,9 @@
   "railways_unlimited.configuration.speakerEditing": "Who may change speakers",
   "railways_unlimited.configuration.speakerEditing.tooltip": "Settings, announcements, linked stations and trying announcements out. ANYONE or ADMINS (operators). In single player the owner always may.",
   "railways_unlimited.configuration.speakerVolume": "Speaker volume (%)",
-  "railways_unlimited.configuration.speakerVolume.tooltip": "Volume of speaker announcements only. Above 100 % they get louder than recorded (very loud recordings may distort). Also scaled by the Voice/Speech slider."
+  "railways_unlimited.configuration.speakerVolume.tooltip": "Volume of speaker announcements only. Above 100 % they get louder than recorded (very loud recordings may distort). Also scaled by the Voice/Speech slider.",
+  "railways_unlimited.rules.trigger.station_train_passing": "Train passes through",
+  "railways_unlimited.rules.trigger.train_passing_station": "Passing a station",
+  "railways_unlimited.configuration.speakerDuckVolume": "Other announcements (%)",
+  "railways_unlimited.configuration.speakerDuckVolume.tooltip": "Volume of announcements that are not yours, in percent of normal: on a train the station's and other trains', elsewhere the trains' and those of farther stations playing at the same time."
 }

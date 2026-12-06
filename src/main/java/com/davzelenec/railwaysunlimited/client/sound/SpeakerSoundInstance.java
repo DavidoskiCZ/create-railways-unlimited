@@ -55,14 +55,16 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 	private final Path file;
 	private final int range;
 	private List<Emitter> emitters = List.of();
+	private String channel = "";
 
 	/** A sound heard from the given speakers. */
-	public static SpeakerSoundInstance from(Path file, List<Emitter> emitters) {
+	public static SpeakerSoundInstance from(Path file, String channel, List<Emitter> emitters) {
 		int range = 4;
 		for (Emitter e : emitters)
 			range = Math.max(range, e.range());
 		SpeakerSoundInstance sound = new SpeakerSoundInstance(file, range);
 		sound.emitters = List.copyOf(emitters);
+		sound.channel = channel;
 		sound.attenuation = Attenuation.NONE;
 		sound.place();
 		return sound;
@@ -135,7 +137,7 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 				where = at;
 			}
 		}
-		volume = best;
+		volume = best * SpeakerDucking.factor(channel);
 		if (where == null)
 			return;
 		boolean direction = RUClientConfig.SPEAKER_DIRECTION.get();
@@ -150,7 +152,7 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 	}
 
 	@Nullable
-	private static Vec3 position(ClientLevel level, Emitter emitter) {
+	static Vec3 position(ClientLevel level, Emitter emitter) {
 		Vec3 center = Vec3.atCenterOf(emitter.pos());
 		if (emitter.entity() == Emitter.WORLD)
 			return center;
