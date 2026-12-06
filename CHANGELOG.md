@@ -13,6 +13,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   file named like a value such as the next station, pauses, if/otherwise, function calls), shared by all speakers
   linked to the same stations and tried out right in the editor. Shared functions with parameters and a
   description; on servers only operators can change them. Rules are plain data and never run code.
+- Speakers linked to stations announce on their own: a train approaching this very platform (seconds or blocks
+  before it arrives), the departure of a standing train coming close (for timed waits) and periodically. Every
+  matching announcement plays, queued one after another.
 - Shared sound library for speakers: `.ogg`, `.wav` and `.mp3` files in `config/railways_unlimited/sounds` (with
   subfolders) are sent to players when they join and can be browsed and previewed in game.
   `/railways_unlimited sounds reload` picks up changed files. MP3 decoding uses JavaMP3 (MIT).

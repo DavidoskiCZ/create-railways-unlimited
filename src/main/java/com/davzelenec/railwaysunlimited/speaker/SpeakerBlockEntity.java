@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
+import com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers;
 import com.simibubi.create.content.trains.station.GlobalStation;
 import com.simibubi.create.content.trains.station.StationBlockEntity;
 
@@ -44,6 +45,8 @@ public class SpeakerBlockEntity extends BlockEntity {
 	/** Station names, looked up on the server and sent along for the screen. */
 	private final Map<BlockPos, String> names = new HashMap<>();
 	private int nameCheckCooldown;
+	/** Server only: watches the linked stations for announcements. */
+	private final StationTriggers triggers = new StationTriggers(this);
 	private int clientVersion;
 	/** Announcements of this speaker's group (a copy; see {@link SpeakerGroups}). */
 	private List<Rule> rules = new ArrayList<>();
@@ -181,6 +184,8 @@ public class SpeakerBlockEntity extends BlockEntity {
 	}
 
 	public static void serverTick(Level level, BlockPos pos, BlockState state, SpeakerBlockEntity be) {
+		if (level instanceof ServerLevel serverLevel && level.getGameTime() % StationTriggers.INTERVAL == 0)
+			be.triggers.tick(serverLevel);
 		if (--be.nameCheckCooldown > 0)
 			return;
 		be.nameCheckCooldown = 40;

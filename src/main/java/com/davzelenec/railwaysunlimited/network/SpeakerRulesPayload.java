@@ -72,7 +72,7 @@ public record SpeakerRulesPayload(BlockPos pos, CompoundTag rules, CompoundTag e
 				PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.rules.nothing_to_play"));
 				return;
 			}
-			SpeakerSequencePayload sequence = SpeakerSequencePayload.of(payload.pos(), speaker.range(), items);
+			SpeakerSequencePayload sequence = SpeakerSequencePayload.of(payload.pos(), speaker.range(), items, false);
 			double range = speaker.range();
 			for (ServerPlayer listener : player.serverLevel().players())
 				if (listener.distanceToSqr(payload.pos().getCenter()) <= range * range)

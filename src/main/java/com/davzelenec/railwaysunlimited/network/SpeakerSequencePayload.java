@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * Server to client: an announcement to play at a speaker, one file after another. {@code paths} and {@code pauses}
  * run in parallel: an empty path is a pause of that many milliseconds.
  */
-public record SpeakerSequencePayload(BlockPos pos, int range, List<String> paths, List<Integer> pauses)
+public record SpeakerSequencePayload(BlockPos pos, int range, List<String> paths, List<Integer> pauses, boolean queue)
 	implements CustomPacketPayload {
 	public static final Type<SpeakerSequencePayload> TYPE = new Type<>(RailwaysUnlimited.asResource("speaker_sequence"));
 	public static final StreamCodec<ByteBuf, SpeakerSequencePayload> STREAM_CODEC = StreamCodec.composite(
@@ -29,16 +29,18 @@ public record SpeakerSequencePayload(BlockPos pos, int range, List<String> paths
 		ByteBufCodecs.stringUtf8(SoundEntry.MAX_PATH_LENGTH).apply(ByteBufCodecs.list(RulesLimits.MAX_OUTPUT)),
 		SpeakerSequencePayload::paths,
 		ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(RulesLimits.MAX_OUTPUT)), SpeakerSequencePayload::pauses,
+		ByteBufCodecs.BOOL, SpeakerSequencePayload::queue,
 		SpeakerSequencePayload::new);
 
-	public static SpeakerSequencePayload of(BlockPos pos, int range, List<Announcer.Item> items) {
+	/** With {@code queue} the announcement waits for the one playing at the speaker, else it replaces it. */
+	public static SpeakerSequencePayload of(BlockPos pos, int range, List<Announcer.Item> items, boolean queue) {
 		List<String> paths = new ArrayList<>();
 		List<Integer> pauses = new ArrayList<>();
 		for (Announcer.Item item : items) {
 			paths.add(item.path() == null ? "" : item.path());
 			pauses.add(item.pauseMillis());
 		}
-		return new SpeakerSequencePayload(pos, range, paths, pauses);
+		return new SpeakerSequencePayload(pos, range, paths, pauses, queue);
 	}
 
 	@Override
@@ -48,6 +50,6 @@ public record SpeakerSequencePayload(BlockPos pos, int range, List<String> paths
 
 	public static void handleOnClient(SpeakerSequencePayload payload, IPayloadContext context) {
 		context.enqueueWork(() -> SpeakerSequencer.play(payload.pos(), payload.range(), payload.paths(),
-			payload.pauses()));
+			payload.pauses(), payload.queue()));
 	}
 }
