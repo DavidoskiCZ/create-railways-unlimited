@@ -56,6 +56,47 @@ public final class TrainInfo {
 		return instruction.supportsConditions();
 	}
 
+	/**
+	 * The train will stop at {@code station} before (or at) its next terminus: it travels there now, or a later stop
+	 * of its schedule names it. Without a terminus ahead: within one round of the schedule.
+	 */
+	public static boolean stopsAhead(Train train, GlobalStation station) {
+		ScheduleRuntime runtime = train.runtime;
+		Schedule schedule = runtime.getSchedule();
+		if (schedule == null || runtime.paused || schedule.entries.isEmpty())
+			return false;
+		boolean standing = runtime.state == ScheduleRuntime.State.POST_TRANSIT;
+		if (!standing && train.navigation.destination == station)
+			return waypoint(train) == null;
+		List<ScheduleEntry> entries = schedule.entries;
+		int size = entries.size();
+		int current = Math.clamp(runtime.currentEntry, 0, size - 1);
+		// in transit, the current entry is where it heads (checked above); standing, it is where it stands
+		for (int offset = 1; offset < size; offset++) {
+			int index = current + offset;
+			if (index >= size) {
+				if (!schedule.cyclic)
+					return false;
+				index %= size;
+			}
+			ScheduleEntry entry = entries.get(index);
+			if (entry.instruction instanceof TerminusInstruction)
+				return false; // the stop before it was the terminus, already looked at
+			if (entry.instruction instanceof DestinationInstruction destination && isStop(destination)
+				&& matches(destination, station))
+				return true;
+		}
+		return false;
+	}
+
+	private static boolean matches(DestinationInstruction destination, GlobalStation station) {
+		try {
+			return station.name.matches(destination.getFilterForRegex());
+		} catch (java.util.regex.PatternSyntaxException e) {
+			return false;
+		}
+	}
+
 	/** The station the train is passing through now (its current schedule entry is a waypoint), or null. */
 	@Nullable
 	public static GlobalStation waypoint(Train train) {
@@ -85,6 +126,27 @@ public final class TrainInfo {
 		int ticks = 0;
 		while (distance > 0 && ticks < MAX_ESTIMATE_TICKS) {
 			speed = Math.min(speed + acceleration, top);
+			distance -= speed;
+			ticks++;
+		}
+		return ticks;
+	}
+
+	/**
+	 * Ticks a train needs at best for {@code distance} blocks from a standstill to a stop: speeding up to its top
+	 * speed and braking in time, with nothing in the way.
+	 */
+	public static int idealTicks(Train train, double distance) {
+		double acceleration = Math.max(train.acceleration(), 1e-4);
+		double top = Math.max(train.maxSpeed(), acceleration);
+		double speed = 0;
+		int ticks = 0;
+		while (distance > 0 && ticks < MAX_ESTIMATE_TICKS) {
+			double braking = speed * speed / (2 * acceleration);
+			if (distance <= braking + speed)
+				speed = Math.max(speed - acceleration, acceleration);
+			else
+				speed = Math.min(speed + acceleration, top);
 			distance -= speed;
 			ticks++;
 		}

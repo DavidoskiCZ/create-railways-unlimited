@@ -254,5 +254,9 @@
   "railways_unlimited.rules.jingle.separator.help": "Hraje mezi dvěma hlášeními čekajícími ve frontě. Prázdné: nic.",
   "railways_unlimited.rules.jingle.outro": "Závěr",
   "railways_unlimited.rules.jingle.outro.help": "Hraje po posledním hlášení, když je fronta prázdná. Prázdné: nic.",
-  "railways_unlimited.rules.jingle.try_tooltip": "Přehraje jen tuto znělku všem okolo, i s neuloženými změnami."
+  "railways_unlimited.rules.jingle.try_tooltip": "Přehraje jen tuto znělku všem okolo, i s neuloženými změnami.",
+  "railways_unlimited.rules.trigger.station_train_delayed": "Vlak má zpoždění, po každých",
+  "railways_unlimited.rules.trigger.train_delayed": "Vlak má zpoždění, po každých",
+  "railways_unlimited.rules.variable.delay_minutes": "zpoždění min",
+  "railways_unlimited.rules.variable.delay_seconds": "zpoždění s"
 }

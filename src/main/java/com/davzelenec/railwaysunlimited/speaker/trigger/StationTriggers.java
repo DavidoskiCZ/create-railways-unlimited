@@ -39,6 +39,8 @@ public final class StationTriggers {
 	private final SpeakerBlockEntity speaker;
 	/** Events already announced, still going on ("rule|train|station"). */
 	private Set<String> fired = new HashSet<>();
+	/** Delay steps already announced ("rule|train|station" -> steps); dropped once the train is no longer coming. */
+	private Map<String, Long> delaySteps = new HashMap<>();
 	/** Last periodic slot seen per rule; the first look only remembers it, so loading does not announce. */
 	private final Map<Integer, Long> periodicSlots = new HashMap<>();
 
@@ -50,11 +52,13 @@ public final class StationTriggers {
 		List<Rule> rules = speaker.rules();
 		if (rules.isEmpty() || speaker.links().isEmpty()) {
 			fired.clear();
+			delaySteps.clear();
 			return;
 		}
 		List<Map<Variable, String>> due = new ArrayList<>();
 		List<Rule> dueRules = new ArrayList<>();
 		Set<String> stillGoing = new HashSet<>();
+		Map<String, Long> keptSteps = new HashMap<>();
 
 		for (SpeakerBlockEntity.Link link : speaker.links()) {
 			if (!level.isLoaded(link.station())
@@ -94,6 +98,31 @@ public final class StationTriggers {
 					}
 				}
 			}
+			// trains late on their way here (this or a later stop before their terminus)
+			boolean anyDelayRule = false;
+			for (Rule rule : rules)
+				anyDelayRule |= rule.enabled && rule.trigger.type == Trigger.Type.STATION_TRAIN_DELAYED;
+			if (anyDelayRule)
+				for (Train train : Create.RAILWAYS.trains.values()) {
+					if (train.invalid || !TrainInfo.stopsAhead(train, station))
+						continue;
+					long seconds = TrainDelays.seconds(train);
+					for (int r = 0; r < rules.size(); r++) {
+						Rule rule = rules.get(r);
+						if (!rule.enabled || rule.trigger.type != Trigger.Type.STATION_TRAIN_DELAYED)
+							continue;
+						String key = key(r, train, link.station(), "late");
+						long steps = seconds / Math.max(1, rule.trigger.amount);
+						Long announced = delaySteps.get(key);
+						keptSteps.put(key, steps); // falls back when the train catches up, so it can play again
+						if (steps >= 1 && (announced == null || steps > announced)) {
+							dueRules.add(rule);
+							Map<Variable, String> values = trainValues(station, link, train);
+							TrainDelays.putValues(values, TrainDelays.stepped(seconds, rule.trigger.amount));
+							due.add(values);
+						}
+					}
+				}
 			// a train standing here, waiting for its departure time
 			Train present = station.getPresentTrain();
 			if (present != null) {
@@ -118,6 +147,7 @@ public final class StationTriggers {
 			}
 		}
 		fired = stillGoing;
+		delaySteps = keptSteps;
 
 		// periodic: once per speaker, with its first station
 		long time = level.getGameTime();
@@ -162,6 +192,7 @@ public final class StationTriggers {
 		values.put(Variable.TRAIN_NAME, TrainInfo.name(train));
 		values.put(Variable.DESTINATION, TrainInfo.destination(train));
 		values.put(Variable.NEXT_STATION, TrainInfo.nextStation(train));
+		TrainDelays.putValues(values, TrainDelays.seconds(train));
 		return values;
 	}
 

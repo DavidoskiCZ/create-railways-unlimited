@@ -254,5 +254,9 @@
   "railways_unlimited.rules.jingle.separator.help": "Plays between two announcements waiting in the queue. Empty: nothing.",
   "railways_unlimited.rules.jingle.outro": "Outro",
   "railways_unlimited.rules.jingle.outro.help": "Plays after the last announcement, when the queue is empty. Empty: nothing.",
-  "railways_unlimited.rules.jingle.try_tooltip": "Plays this jingle alone to everyone around, unsaved changes included."
+  "railways_unlimited.rules.jingle.try_tooltip": "Plays this jingle alone to everyone around, unsaved changes included.",
+  "railways_unlimited.rules.trigger.station_train_delayed": "Train late, each further",
+  "railways_unlimited.rules.trigger.train_delayed": "Train late, each further",
+  "railways_unlimited.rules.variable.delay_minutes": "delay min",
+  "railways_unlimited.rules.variable.delay_seconds": "delay s"
 }

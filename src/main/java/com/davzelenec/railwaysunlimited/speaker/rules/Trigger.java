@@ -10,12 +10,14 @@ public final class Trigger {
 		STATION_DEPARTURE_SOON("station_departure_soon", true, false),
 		STATION_TRAIN_PASSING("station_train_passing", true, true),
 		STATION_PERIODIC("station_periodic", true, false),
+		STATION_TRAIN_DELAYED("station_train_delayed", true, false),
 		// speakers on trains
 		TRAIN_APPROACHING_STATION("train_approaching_station", false, true),
 		TRAIN_DEPARTURE_SOON("train_departure_soon", false, false),
 		TRAIN_DEPARTED("train_departed", false, true),
 		TRAIN_PASSING_STATION("train_passing_station", false, true),
-		TRAIN_PERIODIC("train_periodic", false, false);
+		TRAIN_PERIODIC("train_periodic", false, false),
+		TRAIN_DELAYED("train_delayed", false, false);
 
 		public final String key;
 		public final boolean station;
@@ -40,6 +42,11 @@ public final class Trigger {
 			if (this == STATION_TRAIN_PASSING || this == TRAIN_PASSING_STATION)
 				return net.neoforged.fml.ModList.get().isLoaded("railways");
 			return true;
+		}
+
+		/** Plays each time the delay grows by another {@code amount} seconds. */
+		public boolean delay() {
+			return this == STATION_TRAIN_DELAYED || this == TRAIN_DELAYED;
 		}
 
 		public boolean hasAmount() {

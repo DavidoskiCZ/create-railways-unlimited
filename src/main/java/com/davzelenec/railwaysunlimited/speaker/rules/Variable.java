@@ -13,7 +13,10 @@ public enum Variable {
 	PLATFORM("platform", true),
 	TRAIN_NAME("train_name", false),
 	DESTINATION("destination", false),
-	NEXT_STATION("next_station", false);
+	NEXT_STATION("next_station", false),
+	/** The train's delay: whole minutes (rounded) and seconds. 0 when on time. */
+	DELAY_MINUTES("delay_minutes", true),
+	DELAY_SECONDS("delay_seconds", true);
 
 	public final String key;
 	public final boolean number;

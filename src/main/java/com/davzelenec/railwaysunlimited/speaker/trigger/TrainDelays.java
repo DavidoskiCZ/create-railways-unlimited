@@ -1,0 +1,248 @@
+package com.davzelenec.railwaysunlimited.speaker.trigger;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.simibubi.create.Create;
+import com.simibubi.create.content.trains.entity.Train;
+import com.simibubi.create.content.trains.schedule.Schedule;
+import com.simibubi.create.content.trains.schedule.ScheduleEntry;
+import com.simibubi.create.content.trains.schedule.ScheduleRuntime;
+import com.simibubi.create.content.trains.schedule.condition.ScheduleWaitCondition;
+import com.simibubi.create.content.trains.schedule.condition.TimeOfDayCondition;
+import com.simibubi.create.content.trains.station.GlobalStation;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+/**
+ * How late trains driving by schedule are, in real time (ticks). Each trip between two stops is compared with the
+ * cleanest time it has ever taken (curves and all; the first trip with the time the train's physics allows), and
+ * the delay adds up over the stops. It goes back to zero where the train waits for a time of day (it leaves on time
+ * again) and when it leaves a terminus (a new trip). Kept in the world, so it survives restarts.
+ */
+public class TrainDelays extends SavedData {
+	private static final String NAME = "railways_unlimited_train_delays";
+	private static final Factory<TrainDelays> FACTORY = new Factory<>(TrainDelays::new, TrainDelays::load, null);
+
+	/** One train's journey so far. */
+	private static final class Journey {
+		/** Delay collected on earlier trips, in ticks. */
+		long carried;
+		/** The trip under way: where from and since when; null while standing or not by schedule. */
+		@Nullable
+		UUID from;
+		/** Where the leg leads (a stop or a waypoint), once known. */
+		@Nullable
+		UUID to;
+		long since;
+		/** Plan of the trip under way, fixed when it was first known (ticks). */
+		long plan = -1;
+		/** Stop the train stands in, and whether leaving it starts afresh (terminus, time-of-day wait). */
+		@Nullable
+		UUID standing;
+		boolean resetOnLeaving;
+	}
+
+	/** Fastest time of each trip, by train and both stations. */
+	private final Map<String, Long> best = new HashMap<>();
+	private final Map<UUID, Journey> journeys = new HashMap<>();
+	/** Game time of the last look, for the trip under way. */
+	private long lastNow = -1;
+
+	public static TrainDelays get(MinecraftServer server) {
+		return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+	}
+
+	/** Follows all trains; call every few ticks. */
+	public void tick(MinecraftServer server) {
+		long now = server.overworld().getGameTime();
+		lastNow = now;
+		Set<UUID> seen = new HashSet<>();
+		for (Train train : Create.RAILWAYS.trains.values()) {
+			if (train.invalid)
+				continue;
+			seen.add(train.id);
+			follow(train, journeys.computeIfAbsent(train.id, id -> new Journey()), now);
+		}
+		if (journeys.keySet().retainAll(seen))
+			setDirty();
+	}
+
+	private void follow(Train train, Journey j, long now) {
+		ScheduleRuntime runtime = train.runtime;
+		Schedule schedule = runtime.getSchedule();
+		if (schedule == null || runtime.paused) {
+			j.from = null; // driven by hand: no trip to measure
+			j.standing = null;
+			return;
+		}
+		GlobalStation current = train.getCurrentStation();
+		if (current != null) {
+			if (j.from != null) {
+				finishLeg(train, j, now, current.id);
+				j.from = null;
+			}
+			if (runtime.state == ScheduleRuntime.State.POST_TRANSIT && !current.id.equals(j.standing)) {
+				j.standing = current.id;
+				j.resetOnLeaving = resetsHere(schedule, runtime.currentEntry);
+			}
+			return;
+		}
+		if (j.standing != null) {
+			// just left a stop
+			if (j.resetOnLeaving)
+				j.carried = 0;
+			startLeg(j, j.standing, now);
+			j.standing = null;
+			setDirty();
+		}
+		GlobalStation destination = train.navigation.destination;
+		if (j.from == null || destination == null)
+			return;
+		if (j.to != null && !j.to.equals(destination.id)) {
+			// ran through a waypoint: one leg over, the next begins there
+			UUID waypoint = j.to;
+			finishLeg(train, j, now, waypoint);
+			startLeg(j, waypoint, now);
+		}
+		if (j.to == null) {
+			j.to = destination.id;
+			Long fastest = best.get(key(train, j.from, j.to));
+			j.plan = fastest != null ? fastest : TrainInfo.idealTicks(train, Math.abs(train.navigation.distanceStartedAt));
+		}
+	}
+
+	private static void startLeg(Journey j, UUID from, long now) {
+		j.from = from;
+		j.to = null;
+		j.since = now;
+		j.plan = -1;
+	}
+
+	/** The leg is measured: its lateness carries on, and a cleaner run than ever before becomes the plan. */
+	private void finishLeg(Train train, Journey j, long now, UUID at) {
+		long took = now - j.since;
+		if (j.plan >= 0)
+			j.carried += Math.max(0, took - j.plan);
+		if (at.equals(j.to))
+			best.merge(key(train, j.from, at), took, Math::min);
+		setDirty();
+	}
+
+	/** Leaving this stop starts afresh: it waits for a time of day, or it is a terminus. */
+	private static boolean resetsHere(Schedule schedule, int entry) {
+		List<ScheduleEntry> entries = schedule.entries;
+		if (entry < 0 || entry >= entries.size())
+			return false;
+		for (List<ScheduleWaitCondition> group : entries.get(entry).conditions)
+			for (ScheduleWaitCondition condition : group)
+				if (condition instanceof TimeOfDayCondition)
+					return true;
+		int next = entry + 1 < entries.size() ? entry + 1 : schedule.cyclic ? 0 : -1;
+		return next >= 0 && entries.get(next).instruction instanceof TerminusInstruction;
+	}
+
+	/** The train's delay now in whole seconds, from any thread of the server (0 without one). */
+	public static long seconds(Train train) {
+		MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+		return server == null ? 0 : get(server).delayTicks(train) / 20;
+	}
+
+	/** [delay min] and [delay s]; minutes rounded, at least 1 once there is any delay. */
+	public static void putValues(Map<com.davzelenec.railwaysunlimited.speaker.rules.Variable, String> values,
+		long seconds) {
+		long minutes = seconds <= 0 ? 0 : Math.max(1, Math.round(seconds / 60.0));
+		values.put(com.davzelenec.railwaysunlimited.speaker.rules.Variable.DELAY_MINUTES, String.valueOf(minutes));
+		values.put(com.davzelenec.railwaysunlimited.speaker.rules.Variable.DELAY_SECONDS,
+			String.valueOf(Math.max(0, seconds)));
+	}
+
+	/** Delay counted in whole steps of {@code step} seconds (what a delay announcement says), in seconds. */
+	public static long stepped(long seconds, int step) {
+		return step <= 0 ? seconds : seconds / step * step;
+	}
+
+	/** The train's delay now, in ticks (0 when on time or unknown). */
+	public long delayTicks(Train train) {
+		Journey j = journeys.get(train.id);
+		if (j == null)
+			return 0;
+		return j.carried + tripDelay(train, j);
+	}
+
+	/** Lateness of the trip under way: time so far plus what is still needed at best, against the plan. */
+	private long tripDelay(Train train, Journey j) {
+		if (j.from == null || j.to == null || j.plan < 0 || train.navigation.destination == null || lastNow < 0)
+			return 0;
+		long elapsed = lastNow - j.since;
+		int remaining = TrainInfo.ticksUntilArrival(train, train.navigation.destination);
+		if (remaining == TrainInfo.UNKNOWN) // waiting at a signal: from a standstill
+			remaining = TrainInfo.idealTicks(train, train.navigation.distanceToDestination);
+		return Math.max(0, elapsed + remaining - j.plan);
+	}
+
+	private static String key(Train train, UUID from, UUID to) {
+		return train.id + "|" + from + "|" + to;
+	}
+
+	private static TrainDelays load(CompoundTag tag, HolderLookup.Provider registries) {
+		TrainDelays d = new TrainDelays();
+		CompoundTag best = tag.getCompound("Best");
+		for (String key : best.getAllKeys())
+			d.best.put(key, best.getLong(key));
+		CompoundTag trains = tag.getCompound("Trains");
+		for (String key : trains.getAllKeys()) {
+			CompoundTag t = trains.getCompound(key);
+			Journey j = new Journey();
+			j.carried = t.getLong("Carried");
+			if (t.hasUUID("From"))
+				j.from = t.getUUID("From");
+			if (t.hasUUID("To"))
+				j.to = t.getUUID("To");
+			j.since = t.getLong("Since");
+			j.plan = t.contains("Plan") ? t.getLong("Plan") : -1;
+			if (t.hasUUID("Standing"))
+				j.standing = t.getUUID("Standing");
+			j.resetOnLeaving = t.getBoolean("Reset");
+			try {
+				d.journeys.put(UUID.fromString(key), j);
+			} catch (IllegalArgumentException ignored) {
+				// not a train id
+			}
+		}
+		return d;
+	}
+
+	@Override
+	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		CompoundTag best = new CompoundTag();
+		this.best.forEach(best::putLong);
+		tag.put("Best", best);
+		CompoundTag trains = new CompoundTag();
+		journeys.forEach((id, j) -> {
+			CompoundTag t = new CompoundTag();
+			t.putLong("Carried", j.carried);
+			if (j.from != null)
+				t.putUUID("From", j.from);
+			if (j.to != null)
+				t.putUUID("To", j.to);
+			t.putLong("Since", j.since);
+			t.putLong("Plan", j.plan);
+			if (j.standing != null)
+				t.putUUID("Standing", j.standing);
+			t.putBoolean("Reset", j.resetOnLeaving);
+			trains.put(id.toString(), t);
+		});
+		tag.put("Trains", trains);
+		return tag;
+	}
+}

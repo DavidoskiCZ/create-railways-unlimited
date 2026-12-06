@@ -31,6 +31,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Passing triggers: "Train passes through" for stations and "Passing a station" for trains, seconds or blocks
   before a train runs through a waypoint of its schedule (Steam 'n' Rails' "Waypoint through Station"; any "travel
   to" without wait conditions). Waypoints never count as arrivals or as the next stop.
+- Train delays: each trip between two schedule points is compared with its cleanest run (at first with what the
+  train's physics allows), the delay adds up over the stops and goes back to zero at a time-of-day wait or a
+  terminus; kept in the world. New trigger "Train late, each further N s" at stations the train will stop at
+  before its next terminus and on trains, and the values [delay min] / [delay s] in every train announcement.
 - Jingles for a speaker group or train: an intro before the first announcement of a run, a separator between
   queued ones and an outro once the queue is empty; each is a list of steps like an announcement, empty ones are
   skipped. "Try" plays a rule with its jingles; each jingle can be tried alone.

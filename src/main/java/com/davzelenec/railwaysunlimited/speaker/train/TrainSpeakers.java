@@ -26,6 +26,7 @@ import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
 import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 import com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers;
+import com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TrainInfo;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.contraptions.Contraption;
@@ -201,6 +202,7 @@ public final class TrainSpeakers {
 			putPlatform(values, next);
 		}
 		values.values().removeIf(String::isEmpty);
+		TrainDelays.putValues(values, TrainDelays.seconds(train));
 		return values;
 	}
 
@@ -214,6 +216,8 @@ public final class TrainSpeakers {
 	private static final class State {
 		private Set<String> fired = new HashSet<>();
 		private final Map<Integer, Long> periodicSlots = new HashMap<>();
+		/** Delay steps already announced, per rule. */
+		private final Map<Integer, Long> delaySteps = new HashMap<>();
 		private long rulesRevision = -1;
 		private List<Rule> rules = List.of();
 		@Nullable
@@ -245,6 +249,7 @@ public final class TrainSpeakers {
 			if (rules.isEmpty() || !scheduled) {
 				fired.clear();
 				periodicSlots.clear();
+				delaySteps.clear();
 				return;
 			}
 
@@ -254,6 +259,8 @@ public final class TrainSpeakers {
 			// running through a waypoint ("Waypoint through Station"): passing, not arriving
 			GlobalStation waypoint = TrainInfo.waypoint(train);
 			Map<Integer, GlobalStation> passed = new HashMap<>();
+			Map<Integer, Long> delays = new HashMap<>();
+			long delay = -1;
 			int arrival = -2;
 			int departure = -2;
 			for (int r = 0; r < rules.size(); r++) {
@@ -311,6 +318,18 @@ public final class TrainSpeakers {
 						}
 						continue;
 					}
+					case TRAIN_DELAYED -> {
+						if (delay < 0)
+							delay = TrainDelays.seconds(train);
+						long steps = delay / Math.max(1, t.amount);
+						long announced = delaySteps.getOrDefault(r, 0L);
+						if (steps > announced) {
+							due.add(rule);
+							delays.put(due.size() - 1, TrainDelays.stepped(delay, t.amount));
+						}
+						delaySteps.put(r, steps); // falls back when the train catches up, so it can play again
+						continue;
+					}
 					case TRAIN_PERIODIC -> {
 						long slot = now / (t.amount * 20L);
 						Long last = periodicSlots.put(r, slot);
@@ -332,13 +351,18 @@ public final class TrainSpeakers {
 			fired = stillGoing;
 			periodicSlots.keySet().removeIf(r -> r >= rules.size()
 				|| rules.get(r).trigger.type != Trigger.Type.TRAIN_PERIODIC);
+			delaySteps.keySet().removeIf(r -> r >= rules.size()
+				|| rules.get(r).trigger.type != Trigger.Type.TRAIN_DELAYED);
 			if (!due.isEmpty())
-				play(server, train, speakers, due, passed);
+				play(server, train, speakers, due, passed, delays);
 		}
 
-		/** {@code passed}: for passing announcements, the station passed, by position in {@code due}. */
+		/**
+		 * By position in {@code due}: {@code passed}, the station of a passing announcement; {@code delays}, the delay
+		 * (in whole steps) a delay announcement tells.
+		 */
 		private void play(MinecraftServer server, Train train, List<Speaker> speakers, List<Rule> due,
-			Map<Integer, GlobalStation> passed) {
+			Map<Integer, GlobalStation> passed, Map<Integer, Long> delays) {
 			List<Broadcast.Source> sources = sources(speakers);
 			if (!Broadcast.anyoneListening(sources))
 				return;
@@ -359,6 +383,11 @@ public final class TrainSpeakers {
 					ruleValues.put(Variable.STATION_NAME, station.name);
 					ruleValues.remove(Variable.PLATFORM);
 					putPlatform(ruleValues, station);
+				}
+				Long delay = delays.get(i);
+				if (delay != null) {
+					ruleValues = new EnumMap<>(ruleValues);
+					TrainDelays.putValues(ruleValues, delay);
 				}
 				Announcer announcer = new Announcer(ruleValues, functions, files, RUServerConfig.pausePresets());
 				if (announcer.matches(rule))

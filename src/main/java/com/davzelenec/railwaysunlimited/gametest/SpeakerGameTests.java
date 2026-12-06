@@ -205,6 +205,21 @@ public final class SpeakerGameTests {
 		helper.succeed();
 	}
 
+	@GameTest(template = TEMPLATE)
+	public static void delayIsToldInSteps(GameTestHelper helper) {
+		helper.assertTrue(com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.stepped(170, 60) == 120,
+			"170 s in steps of 60 s is 120 s");
+		Map<Variable, String> values = new java.util.EnumMap<>(Variable.class);
+		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 150);
+		helper.assertTrue("3".equals(values.get(Variable.DELAY_MINUTES)) && "150".equals(values.get(Variable.DELAY_SECONDS)),
+			"150 s is told as 3 min and 150 s, got " + values);
+		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 20);
+		helper.assertTrue("1".equals(values.get(Variable.DELAY_MINUTES)), "any delay is at least 1 min");
+		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 0);
+		helper.assertTrue("0".equals(values.get(Variable.DELAY_MINUTES)), "on time is 0 min");
+		helper.succeed();
+	}
+
 	private static Jingles sampleJingles() {
 		Jingles jingles = new Jingles();
 		Step.PlayFile intro = new Step.PlayFile();
