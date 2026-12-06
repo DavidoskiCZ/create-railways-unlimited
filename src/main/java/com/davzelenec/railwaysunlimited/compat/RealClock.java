@@ -84,6 +84,41 @@ public final class RealClock {
 		offset = 0;
 	}
 
+	/**
+	 * The player leaves a world. On a remote server forget its clock. In single player the world runs in this
+	 * game and shares this state; it is still running (Navigator saves while it stops), and switching off here
+	 * would show Navigator a time jump of hours, shifting all its timetables. That world switches it off itself
+	 * once stopped ({@link #worldStopped}).
+	 */
+	public static void leaveServer() {
+		if (!worldHere)
+			reset();
+	}
+
+	/** The world run by this game has stopped. */
+	public static void worldStopped() {
+		worldHere = false;
+		reset();
+	}
+
+	/** A world runs in this game (single player, or this is the server): it owns the clock state. */
+	private static volatile boolean worldHere;
+
+	/**
+	 * The world is starting: decide now whether the real clock is on. Navigator starts reading the time as soon as
+	 * the server has started, before its first tick; seeing the day time there and the game time later would put
+	 * its timetables hours off (trains waiting until a time far ahead).
+	 */
+	public static void start(MinecraftServer server) {
+		worldHere = true;
+		lastTickMillis = System.currentTimeMillis();
+		set(RUServerConfig.REAL_CLOCK.get() && Navigator.loaded(), wantedOffset(server));
+	}
+
+	private static long wantedOffset(MinecraftServer server) {
+		return Math.floorMod(LocalTime.now().toSecondOfDay() * 20L - server.overworld().getGameTime(), TICKS_PER_DAY);
+	}
+
 	/** Every second on the server: keeps the clock on the wall clock and tells players about corrections. */
 	public static void tick(MinecraftServer server) {
 		// right after a pause (leaving the menu in single player) catch up at once, otherwise once a second
@@ -93,8 +128,7 @@ public final class RealClock {
 		if (!resumed && server.getTickCount() % 20 != 0)
 			return;
 		boolean on = RUServerConfig.REAL_CLOCK.get() && Navigator.loaded();
-		long wanted = Math.floorMod(LocalTime.now().toSecondOfDay() * 20L - server.overworld().getGameTime(),
-			TICKS_PER_DAY);
+		long wanted = wantedOffset(server);
 		long diff = Math.abs(wanted - offset);
 		diff = Math.min(diff, TICKS_PER_DAY - diff);
 		if (on == active && (!on || diff < TOLERANCE))

@@ -86,7 +86,7 @@ public class RailwaysUnlimitedClient {
 			SpeakerSequencer.reset();
 			ClientSoundCache.reset();
 			ClientFunctions.reset();
-			com.davzelenec.railwaysunlimited.compat.RealClock.reset();
+			com.davzelenec.railwaysunlimited.compat.RealClock.leaveServer();
 			EditorMessages.reset();
 			straightHeld = false;
 			keepHeightHeld = false;

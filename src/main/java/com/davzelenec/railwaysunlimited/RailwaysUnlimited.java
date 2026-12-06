@@ -81,8 +81,13 @@ public class RailwaysUnlimited {
 			SoundTransfer.forget(event.getEntity().getUUID());
 		});
 		// speaker sounds: scan the shared folder when a world starts, send files a few chunks per tick
-		NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> ServerSoundLibrary.scan());
+		NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> {
+			ServerSoundLibrary.scan();
+			// before Navigator starts reading the time (on "server started"), not on the first tick
+			RealClock.start(event.getServer());
+		});
 		NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
+			RealClock.worldStopped();
 			SpeakerGroups.clearLoaded();
 			TrainSpeakers.clear();
 		});
