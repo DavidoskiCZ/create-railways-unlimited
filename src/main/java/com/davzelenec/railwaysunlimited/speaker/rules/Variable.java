@@ -16,7 +16,17 @@ public enum Variable {
 	NEXT_STATION("next_station", false),
 	/** The train's delay: whole minutes (rounded) and seconds. 0 when on time. */
 	DELAY_MINUTES("delay_minutes", true),
-	DELAY_SECONDS("delay_seconds", true);
+	DELAY_SECONDS("delay_seconds", true),
+	/**
+	 * Timetable times at the stop (Create Railways Navigator's), as its clock shows them: hour, minute, second
+	 * (the second is 0 unless the real clock is on).
+	 */
+	ARRIVAL_HOUR("arrival_hour", true),
+	ARRIVAL_MINUTE("arrival_minute", true),
+	ARRIVAL_SECOND("arrival_second", true),
+	DEPARTURE_HOUR("departure_hour", true),
+	DEPARTURE_MINUTE("departure_minute", true),
+	DEPARTURE_SECOND("departure_second", true);
 
 	public final String key;
 	public final boolean number;

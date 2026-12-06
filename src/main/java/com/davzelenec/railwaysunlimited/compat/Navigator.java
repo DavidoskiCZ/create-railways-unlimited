@@ -1,12 +1,14 @@
 package com.davzelenec.railwaysunlimited.compat;
 
+import java.util.Map;
 import java.util.UUID;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
 
 import net.neoforged.fml.ModList;
 
-/** Optional Create Railways Navigator: its delays when it is installed, nothing otherwise. */
+/** Optional Create Railways Navigator: its delays and timetable times when it is installed, nothing otherwise. */
 public final class Navigator {
 	public static final String MOD_ID = "createrailwaysnavigator";
 	private static Boolean loaded;
@@ -44,8 +46,32 @@ public final class Navigator {
 		}
 	}
 
+	/**
+	 * [arrival h/min/s] and [departure h/min/s] from Navigator's timetable for the train's next stop at {@code station}
+	 * (its current or next stop when null); left out when Navigator is not installed or does not know them.
+	 */
+	public static void putTimes(Map<Variable, String> values, UUID train, String station) {
+		if (!loaded())
+			return;
+		int[] times;
+		try {
+			times = NavigatorDelays.times(train, station);
+		} catch (LinkageError | RuntimeException e) {
+			fail(e);
+			return;
+		}
+		if (times == null)
+			return;
+		values.put(Variable.ARRIVAL_HOUR, String.valueOf(times[0]));
+		values.put(Variable.ARRIVAL_MINUTE, String.valueOf(times[1]));
+		values.put(Variable.ARRIVAL_SECOND, String.valueOf(times[2]));
+		values.put(Variable.DEPARTURE_HOUR, String.valueOf(times[3]));
+		values.put(Variable.DEPARTURE_MINUTE, String.valueOf(times[4]));
+		values.put(Variable.DEPARTURE_SECOND, String.valueOf(times[5]));
+	}
+
 	private static void fail(Throwable e) {
 		failed = true;
-		RailwaysUnlimited.LOGGER.warn("Create Railways Navigator's delays could not be read; using our own", e);
+		RailwaysUnlimited.LOGGER.warn("Create Railways Navigator could not be read (has it changed?); using our own delays, no timetable times", e);
 	}
 }

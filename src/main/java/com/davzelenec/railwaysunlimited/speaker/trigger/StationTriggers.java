@@ -193,6 +193,7 @@ public final class StationTriggers {
 		values.put(Variable.DESTINATION, TrainInfo.destination(train));
 		values.put(Variable.NEXT_STATION, TrainInfo.nextStation(train));
 		TrainDelays.putValues(values, TrainDelays.secondsAt(train, station));
+		com.davzelenec.railwaysunlimited.compat.Navigator.putTimes(values, train.id, station.name);
 		return values;
 	}
 

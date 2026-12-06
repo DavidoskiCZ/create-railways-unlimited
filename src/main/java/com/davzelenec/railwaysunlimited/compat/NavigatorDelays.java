@@ -7,7 +7,12 @@ import de.mrjulsen.crn.api.core.RailwayBackendApi;
 import de.mrjulsen.crn.api.core.snapshot.DelayReport;
 import de.mrjulsen.crn.core.schedule.JourneyStop;
 import de.mrjulsen.crn.core.timing.StopTimings;
+import de.mrjulsen.crn.core.timing.StopTimes;
 import de.mrjulsen.crn.core.train.TrackedTrain;
+import de.mrjulsen.mcdragonlib.util.time.DLTime;
+import de.mrjulsen.mcdragonlib.util.time.TimeContext;
+import de.mrjulsen.mcdragonlib.util.time.VanillaTimeSystem;
+import de.mrjulsen.mcdragonlib.util.time.format.TimeFormat24Hours;
 
 /**
  * Delays as Create Railways Navigator sees them (against its timetable, with the time trains make up at stops
@@ -41,5 +46,50 @@ final class NavigatorDelays {
 			return Math.max(0, timings.getArrivalDeviation() - t.getDelayOffset());
 		}
 		return -1;
+	}
+
+	/**
+	 * Timetable arrival and departure at the train's next stop at {@code station} (its current or next stop when
+	 * null) as Navigator's clock shows them: {arrival hour, minute, second, departure hour, minute, second}; null
+	 * when unknown.
+	 */
+	static int[] times(UUID train, String station) {
+		if (!RailwayBackendApi.isActive())
+			return null;
+		Optional<TrackedTrain> tracked = RailwayBackendApi.getTrackedTrain(train);
+		if (tracked.isEmpty())
+			return null;
+		TrackedTrain t = tracked.get();
+		for (JourneyStop stop : t.getUpcomingStops()) {
+			if (station != null && !station.equals(stop.getStationName()))
+				continue;
+			StopTimings timings = t.getTimings(stop);
+			if (timings == null)
+				return null;
+			StopTimes times = timings.getPublishedScheduled(); // what Navigator's displays show as scheduled
+			if (!times.isKnown())
+				return null;
+			int[] arrival = clock(times.arrival());
+			int[] departure = clock(times.departure());
+			return new int[] { arrival[0], arrival[1], arrival[2], departure[0], departure[1], departure[2] };
+		}
+		return null;
+	}
+
+	/**
+	 * Hour, minute and second of a timetable time. On the real clock counted like its seconds are shown; otherwise
+	 * read off Navigator's own clock text (an in-game minute has no seconds worth telling).
+	 */
+	private static int[] clock(long ticks) {
+		if (RealClock.active()) {
+			var system = DLTime.defaultTimeSystem();
+			long second = RealClock.secondOfDay(
+				new DLTime(ticks, VanillaTimeSystem.INSTANCE).toTicks(system) + system.getDaytimeOffset());
+			return new int[] { (int) (second / 3600), (int) (second / 60 % 60), (int) (second % 60) };
+		}
+		String text = TimeFormat24Hours.INSTANCE.format(new DLTime(ticks, VanillaTimeSystem.INSTANCE),
+			TimeContext.INGAME, DLTime.defaultTimeSystem());
+		String[] parts = text.trim().split(":");
+		return new int[] { Integer.parseInt(parts[0].trim()), Integer.parseInt(parts[1].trim()), 0 };
 	}
 }

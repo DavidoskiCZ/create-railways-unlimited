@@ -261,5 +261,15 @@
   "railways_unlimited.rules.variable.delay_seconds": "delay s",
   "railways_unlimited.configuration.realClock": "Navigator: real clock",
   "railways_unlimited.configuration.navigator": "Create Railways Navigator",
-  "railways_unlimited.configuration.navigatorSeconds": "Navigator: seconds (real clock)"
+  "railways_unlimited.configuration.navigatorSeconds": "Navigator: seconds (real clock)",
+  "railways_unlimited.configuration.navigatorBothTimes": "Navigator: arrival and departure",
+  "railways_unlimited.rules.variable.arrival_hour": "arrival h",
+  "railways_unlimited.rules.variable.arrival_minute": "arrival min",
+  "railways_unlimited.rules.variable.departure_hour": "departure h",
+  "railways_unlimited.rules.variable.departure_minute": "departure min",
+  "railways_unlimited.configuration.navigatorSeconds.tooltip": "With Create Railways Navigator and the server's real clock on: show times with seconds (hh:mm:ss).",
+  "railways_unlimited.configuration.navigatorBothTimes.tooltip": "With Create Railways Navigator: show both arrival and departure of a stop where it shows only one of them.",
+  "railways_unlimited.configuration.realClock.tooltip": "With Create Railways Navigator: its clock shows the server's real time; day and night in the world go on as always.",
+  "railways_unlimited.rules.variable.arrival_second": "arrival s",
+  "railways_unlimited.rules.variable.departure_second": "departure s"
 }

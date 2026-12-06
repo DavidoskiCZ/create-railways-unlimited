@@ -203,6 +203,9 @@ public final class TrainSpeakers {
 		}
 		values.values().removeIf(String::isEmpty);
 		TrainDelays.putValues(values, TrainDelays.seconds(train));
+		// timetable times of the stop it stands in, else of the next one
+		com.davzelenec.railwaysunlimited.compat.Navigator.putTimes(values, train.id,
+			current != null ? current.name : values.get(Variable.NEXT_STATION));
 		return values;
 	}
 

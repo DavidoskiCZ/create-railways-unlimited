@@ -13,6 +13,7 @@ public final class RUClientConfig {
 	public static final ModConfigSpec.IntValue SPEAKER_VOLUME;
 	public static final ModConfigSpec.IntValue SPEAKER_DUCK_VOLUME;
 	public static final ModConfigSpec.BooleanValue NAVIGATOR_SECONDS;
+	public static final ModConfigSpec.BooleanValue NAVIGATOR_BOTH_TIMES;
 	/** Below 256 steps NeoForge's config screen shows a slider. */
 	public static final int MAX_SPEAKER_VOLUME = 250;
 
@@ -41,6 +42,11 @@ public final class RUClientConfig {
 				"(hh:mm:ss instead of hh:mm).")
 			.translation("railways_unlimited.configuration.navigatorSeconds")
 			.define("navigatorSeconds", false);
+		NAVIGATOR_BOTH_TIMES = builder
+			.comment("With Create Railways Navigator: show both the arrival and the departure time of a stop where",
+				"Navigator shows only one of them.")
+			.translation("railways_unlimited.configuration.navigatorBothTimes")
+			.define("navigatorArrivalDeparture", false);
 		SPEC = builder.build();
 	}
 

@@ -14,7 +14,13 @@
   "client": [
     "client.PassengerInfoDayMixin",
     "client.RouteOverviewSecondsMixin",
-    "client.RoutePartSecondsMixin"
+    "client.RoutePartTimesMixin",
+    "client.RouteOverviewBothTimesMixin",
+    "client.BothTimesTextMixin",
+    "client.StationDeparturesBothTimesMixin",
+    "client.BoardTimeWidthMixin",
+    "client.BoardRowsFocusMixin",
+    "client.BoardRowsTableMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -270,6 +270,25 @@ public final class SpeakerGameTests {
 		helper.succeed();
 	}
 
+	@GameTest(template = TEMPLATE)
+	public static void navigatorTextGetsBothTimes(GameTestHelper helper) {
+		if (!net.neoforged.fml.ModList.get().isLoaded("createrailwaysnavigator")) {
+			helper.succeed();
+			return;
+		}
+		java.util.function.LongFunction<String> f = t -> "T" + t;
+		var times = new de.mrjulsen.crn.core.timing.StopTimes(100, 260, 260);
+		com.davzelenec.railwaysunlimited.compat.client.BothTimesText.read(times, 260);
+		String text = com.davzelenec.railwaysunlimited.compat.client.BothTimesText.format(260, f);
+		helper.assertTrue(text.equals("T100 – T260"), "the time just read becomes arrival – departure, got " + text);
+		text = com.davzelenec.railwaysunlimited.compat.client.BothTimesText.format(260, f);
+		helper.assertTrue(text.equals("T260"), "only once, got " + text);
+		com.davzelenec.railwaysunlimited.compat.client.BothTimesText.read(times, 100);
+		text = com.davzelenec.railwaysunlimited.compat.client.BothTimesText.format(5000, f);
+		helper.assertTrue(text.equals("T5000"), "another time (the clock) stays single, got " + text);
+		helper.succeed();
+	}
+
 	private static Jingles sampleJingles() {
 		Jingles jingles = new Jingles();
 		Step.PlayFile intro = new Step.PlayFile();

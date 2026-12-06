@@ -44,6 +44,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   clock is on.
 - Delay announcements tell each step once while the train stays late; a delay that shrinks at a stop and grows
   again, or wavers at a step's edge, no longer repeats it. A new delay is told once the train was about on time.
+- Client option "Navigator: arrival and departure": Create Railways Navigator shows both times of a stop where it
+  shows only one (Travel Companion, Route Details, station boards, passenger information, station departures,
+  journey notifications). New announcement values [arrival h/min/s] and [departure h/min/s] (seconds with the real
+  clock): the timetable times from Navigator at the station, on a train for the stop it stands in or heads to.
 - Jingles for a speaker group or train: an intro before the first announcement of a run, a separator between
   queued ones and an outro once the queue is empty; each is a list of steps like an announcement, empty ones are
   skipped. "Try" plays a rule with its jingles; each jingle can be tried alone.
