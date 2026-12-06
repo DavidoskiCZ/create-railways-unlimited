@@ -57,6 +57,22 @@ public final class RealClock {
 		return level.getDayTime() / 24000 + (whole - today) + (clockDays - whole);
 	}
 
+	/** Times shown with seconds: the real clock is on and this player chose so (client setting). */
+	public static boolean showSeconds() {
+		if (!active || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+			return false;
+		try {
+			return com.davzelenec.railwaysunlimited.config.RUClientConfig.NAVIGATOR_SECONDS.get();
+		} catch (IllegalStateException notLoaded) {
+			return false;
+		}
+	}
+
+	/** Second of the (real) day a clock time is at. */
+	public static long secondOfDay(double clockTicks) {
+		return (long) Math.floor(Math.floorMod((long) Math.floor(clockTicks), TICKS_PER_DAY) / 20.0);
+	}
+
 	/** On the client, from the server. */
 	public static void set(boolean on, long newOffset) {
 		offset = newOffset;

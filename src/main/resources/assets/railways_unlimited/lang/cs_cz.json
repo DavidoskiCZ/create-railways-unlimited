@@ -260,5 +260,6 @@
   "railways_unlimited.rules.variable.delay_minutes": "zpoždění min",
   "railways_unlimited.rules.variable.delay_seconds": "zpoždění s",
   "railways_unlimited.configuration.realClock": "Navigator: reálný čas",
-  "railways_unlimited.configuration.navigator": "Create Railways Navigator"
+  "railways_unlimited.configuration.navigator": "Create Railways Navigator",
+  "railways_unlimited.configuration.navigatorSeconds": "Navigator: sekundy (reálný čas)"
 }

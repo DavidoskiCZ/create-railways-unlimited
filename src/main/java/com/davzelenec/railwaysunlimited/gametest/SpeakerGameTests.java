@@ -242,6 +242,13 @@ public final class SpeakerGameTests {
 			double phone = new de.mrjulsen.mcdragonlib.util.time.DLTime(level, system).toTicks(system);
 			helper.assertTrue(Math.abs(phone - level.getGameTime()) < 1,
 				"on: \"now\" made from a level (Navigator's phone) uses the game time, got " + phone);
+			var now = new de.mrjulsen.mcdragonlib.util.time.DLTime(level, system);
+			String shown = de.mrjulsen.mcdragonlib.util.time.format.TimeFormat24Hours.INSTANCE.format(now,
+				de.mrjulsen.mcdragonlib.util.time.TimeContext.INGAME, system);
+			long second = com.davzelenec.railwaysunlimited.compat.RealClock.secondOfDay(
+				now.toTicks(system) + system.getDaytimeOffset());
+			helper.assertTrue(shown.equals(String.format("%02d:%02d", second / 3600, second / 60 % 60)),
+				"seconds are counted like DragonLib's clock: " + shown + " vs second " + second);
 			long day = (long) new de.mrjulsen.mcdragonlib.util.time.DLTime(level, system).toGameDays(system);
 			helper.assertTrue(day == level.getDayTime() / 24000,
 				"on: the day of now is the vanilla day (" + level.getDayTime() / 24000 + "), got " + day);

@@ -260,5 +260,6 @@
   "railways_unlimited.rules.variable.delay_minutes": "delay min",
   "railways_unlimited.rules.variable.delay_seconds": "delay s",
   "railways_unlimited.configuration.realClock": "Navigator: real clock",
-  "railways_unlimited.configuration.navigator": "Create Railways Navigator"
+  "railways_unlimited.configuration.navigator": "Create Railways Navigator",
+  "railways_unlimited.configuration.navigatorSeconds": "Navigator: seconds (real clock)"
 }

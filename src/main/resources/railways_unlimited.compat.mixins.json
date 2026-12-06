@@ -8,10 +8,13 @@
     "DLTimeMixin",
     "DragonLibWorldTimeMixin",
     "DLTimeWorldTimeMixin",
-    "GameTimeWorldTimeMixin"
+    "GameTimeWorldTimeMixin",
+    "TimeFormatSecondsMixin"
   ],
   "client": [
-    "client.PassengerInfoDayMixin"
+    "client.PassengerInfoDayMixin",
+    "client.RouteOverviewSecondsMixin",
+    "client.RoutePartSecondsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

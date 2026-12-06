@@ -12,6 +12,7 @@ public final class RUClientConfig {
 	public static final ModConfigSpec.BooleanValue SPEAKER_DIRECTION;
 	public static final ModConfigSpec.IntValue SPEAKER_VOLUME;
 	public static final ModConfigSpec.IntValue SPEAKER_DUCK_VOLUME;
+	public static final ModConfigSpec.BooleanValue NAVIGATOR_SECONDS;
 	/** Below 256 steps NeoForge's config screen shows a slider. */
 	public static final int MAX_SPEAKER_VOLUME = 250;
 
@@ -35,6 +36,11 @@ public final class RUClientConfig {
 				"other trains', elsewhere the trains' and those of farther stations playing at the same time.")
 			.translation("railways_unlimited.configuration.speakerDuckVolume")
 			.defineInRange("speakerDuckVolume", 20, 0, 100);
+		NAVIGATOR_SECONDS = builder
+			.comment("With Create Railways Navigator and the server's real clock on: show times with seconds",
+				"(hh:mm:ss instead of hh:mm).")
+			.translation("railways_unlimited.configuration.navigatorSeconds")
+			.define("navigatorSeconds", false);
 		SPEC = builder.build();
 	}
 
