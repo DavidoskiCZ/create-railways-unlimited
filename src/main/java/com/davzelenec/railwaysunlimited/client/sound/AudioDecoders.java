@@ -16,6 +16,7 @@ import javax.sound.sampled.UnsupportedAudioFileException;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.BufferUtils;
 
+import com.davzelenec.railwaysunlimited.config.RUClientConfig;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 
 import net.minecraft.client.sounds.AudioStream;
@@ -37,7 +38,7 @@ public final class AudioDecoders {
 				case "mp3" -> mp3(in);
 				default -> throw new IOException("Unsupported sound file " + file.getFileName());
 			};
-			return stream.getFormat().getChannels() == 1 ? stream : new MonoStream(stream);
+			return new GainStream(stream.getFormat().getChannels() == 1 ? stream : new MonoStream(stream));
 		} catch (IOException | RuntimeException e) {
 			in.close();
 			throw e;
@@ -117,6 +118,42 @@ public final class AudioDecoders {
 	}
 
 	/** Averages the channels of 16-bit little-endian PCM into one. */
+	/**
+	 * Applies the player's speaker volume to 16-bit mono PCM, read anew for each chunk so changes apply while
+	 * playing. Minecraft caps a sound's own volume at 100 %, so louder than recorded has to happen here.
+	 */
+	private static final class GainStream implements AudioStream {
+		private final AudioStream inner;
+
+		GainStream(AudioStream inner) {
+			this.inner = inner;
+		}
+
+		@Override
+		public AudioFormat getFormat() {
+			return inner.getFormat();
+		}
+
+		@Nullable
+		@Override
+		public ByteBuffer read(int size) throws IOException {
+			ByteBuffer in = inner.read(size);
+			float gain = RUClientConfig.speakerGain();
+			if (in == null || gain == 1)
+				return in;
+			in.order(ByteOrder.LITTLE_ENDIAN);
+			ByteBuffer out = BufferUtils.createByteBuffer(in.remaining() & ~1).order(ByteOrder.LITTLE_ENDIAN);
+			while (in.remaining() >= 2)
+				out.putShort((short) Math.clamp(Math.round(in.getShort() * gain), Short.MIN_VALUE, Short.MAX_VALUE));
+			return out.flip();
+		}
+
+		@Override
+		public void close() throws IOException {
+			inner.close();
+		}
+	}
+
 	private static final class MonoStream implements AudioStream {
 		private final AudioStream inner;
 		private final int channels;

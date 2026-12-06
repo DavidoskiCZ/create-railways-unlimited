@@ -3,6 +3,7 @@ package com.davzelenec.railwaysunlimited.client.rules;
 import java.util.List;
 
 import com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 import com.davzelenec.railwaysunlimited.speaker.rules.Trigger;
@@ -13,7 +14,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -23,9 +23,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * the group, "Cancel" drops the changes.
  */
 public class RulesScreen extends EditorScreen {
-	final BlockPos pos;
+	final SpeakerRef ref;
 	/** Linked to stations (station triggers) or not (train triggers). */
 	final boolean stationMode;
+	/** False: the player may only look. */
+	final boolean editable;
 	private final List<Rule> rules;
 	private int selected = -1;
 	private Button editButton;
@@ -34,10 +36,11 @@ public class RulesScreen extends EditorScreen {
 	private Button deleteButton;
 	private Button toggleButton;
 
-	public RulesScreen(Screen parent, BlockPos pos, boolean stationMode, List<Rule> rules) {
+	public RulesScreen(Screen parent, SpeakerRef ref, boolean stationMode, boolean editable, List<Rule> rules) {
 		super(Component.translatable("railways_unlimited.rules.title"), parent);
-		this.pos = pos;
+		this.ref = ref;
 		this.stationMode = stationMode;
+		this.editable = editable;
 		this.rules = Rule.copyAll(rules);
 	}
 
@@ -59,7 +62,7 @@ public class RulesScreen extends EditorScreen {
 					selected = rules.size() - 1;
 				}));
 			}).bounds(left, by, fifth, 20).build());
-		add.active = rules.size() < RulesLimits.MAX_RULES;
+		add.active = editable && rules.size() < RulesLimits.MAX_RULES;
 		editButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.edit"),
 			b -> edit()).bounds(left + fifth + 4, by, fifth, 20).build());
 		toggleButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.toggle"),
@@ -84,7 +87,7 @@ public class RulesScreen extends EditorScreen {
 			b -> minecraft.setScreen(new ExamplesScreen(this))).bounds(left + W / 2 + 2, by + 24, W / 2 - 2, 20)
 			.build());
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.save"), b -> save())
-			.bounds(left, by + 48, W / 2 - 2, 20).build());
+			.bounds(left, by + 48, W / 2 - 2, 20).build()).active = editable;
 		addRenderableWidget(Button.builder(back(), b -> onClose())
 			.bounds(left + W / 2 + 2, by + 48, W / 2 - 2, 20).build());
 		updateButtons();
@@ -93,13 +96,15 @@ public class RulesScreen extends EditorScreen {
 	private void updateButtons() {
 		boolean has = selected >= 0 && selected < rules.size();
 		editButton.active = has;
-		toggleButton.active = has;
+		editButton.setMessage(Component.translatable(editable ? "railways_unlimited.rules.edit"
+			: "railways_unlimited.rules.view"));
+		toggleButton.active = editable && has;
 		if (has)
 			toggleButton.setMessage(Component.translatable(rules.get(selected).enabled
 				? "railways_unlimited.rules.disable" : "railways_unlimited.rules.enable"));
-		upButton.active = has && selected > 0;
-		downButton.active = has && selected < rules.size() - 1;
-		deleteButton.active = has;
+		upButton.active = editable && has && selected > 0;
+		downButton.active = editable && has && selected < rules.size() - 1;
+		deleteButton.active = editable && has;
 	}
 
 	private void edit() {
@@ -120,7 +125,7 @@ public class RulesScreen extends EditorScreen {
 	private void save() {
 		CompoundTag tag = new CompoundTag();
 		tag.put("Rules", Rule.writeAll(rules));
-		PacketDistributor.sendToServer(new SpeakerRulesPayload(pos, tag, new CompoundTag(), false));
+		PacketDistributor.sendToServer(new SpeakerRulesPayload(ref, tag, new CompoundTag(), false));
 		onClose();
 	}
 
@@ -128,7 +133,7 @@ public class RulesScreen extends EditorScreen {
 	void tryRule(Rule rule) {
 		CompoundTag tag = new CompoundTag();
 		tag.put("Rules", Rule.writeAll(List.of(rule)));
-		PacketDistributor.sendToServer(new SpeakerRulesPayload(pos, tag, ClientExamples.write(), true));
+		PacketDistributor.sendToServer(new SpeakerRulesPayload(ref, tag, ClientExamples.write(), true));
 	}
 
 	@Override

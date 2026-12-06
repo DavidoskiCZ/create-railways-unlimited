@@ -12,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -53,6 +54,11 @@ public class SpeakerItem extends BlockItem {
 		if (AllBlocks.TRACK_STATION.has(level.getBlockState(pos))) {
 			if (level.isClientSide)
 				return InteractionResult.SUCCESS;
+			if (player instanceof ServerPlayer serverPlayer && !SpeakerPermissions.canEdit(serverPlayer)) {
+				player.displayClientMessage(Component.translatable("railways_unlimited.speaker.no_permission")
+					.withStyle(ChatFormatting.RED), true);
+				return InteractionResult.SUCCESS;
+			}
 			ResourceLocation dimension = level.dimension().location();
 			SpeakerSelection selection = stack.get(RUBlocks.SPEAKER_SELECTION.get());
 			if (selection == null || !selection.dimension().equals(dimension))
@@ -91,6 +97,11 @@ public class SpeakerItem extends BlockItem {
 			|| !selection.dimension().equals(level.dimension().location())
 			|| !(level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker))
 			return result;
+		if (player instanceof ServerPlayer serverPlayer && !SpeakerPermissions.canEdit(serverPlayer)) {
+			player.displayClientMessage(Component.translatable("railways_unlimited.speaker.no_permission")
+				.withStyle(ChatFormatting.RED), true);
+			return result;
+		}
 		int rejected = speaker.linkStations(selection.stations());
 		int linked = selection.stations().size() - rejected;
 		if (rejected > 0)

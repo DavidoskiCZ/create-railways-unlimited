@@ -1,5 +1,7 @@
 package com.davzelenec.railwaysunlimited.speaker;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -10,11 +12,15 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
@@ -67,11 +73,58 @@ public class SpeakerGroups extends SavedData {
 		}
 	}
 
+	/** A new revision number, newer than any rules saved so far (also used for trains). */
+	public static long nextRevision(MinecraftServer server) {
+		SpeakerGroups store = get(server);
+		store.setDirty();
+		return ++store.lastRevision;
+	}
+
+	/** The loaded speakers of this speaker's group (itself included), in a stable order. */
+	public static List<SpeakerBlockEntity> members(SpeakerBlockEntity speaker) {
+		String key = speaker.groupKey();
+		List<SpeakerBlockEntity> members = new ArrayList<>();
+		if (key != null)
+			for (SpeakerBlockEntity member : loaded.getOrDefault(key, Set.of()))
+				if (!member.isRemoved() && member.getLevel() == speaker.getLevel())
+					members.add(member);
+		if (!members.contains(speaker))
+			members.add(speaker);
+		members.sort(Comparator.comparingLong(member -> member.getBlockPos().asLong()));
+		return members;
+	}
+
+	/** Where the group's announcements are heard from: each of its loaded speakers. */
+	public static List<Broadcast.Source> sources(SpeakerBlockEntity speaker) {
+		List<Broadcast.Source> sources = new ArrayList<>();
+		for (SpeakerBlockEntity member : members(speaker))
+			if (member.getLevel() instanceof ServerLevel level)
+				sources.add(new Broadcast.Source(level, member.getBlockPos().getCenter(),
+					Emitter.block(member.getBlockPos(), member.range())));
+		return sources;
+	}
+
+	/** Channel name of a group: announcements on one channel wait for each other. */
+	public static String channel(SpeakerBlockEntity speaker) {
+		String key = speaker.groupKey();
+		return key != null ? "group|" + key : "speaker|" + speaker.getBlockPos().asLong();
+	}
+
+	/** The platform number a loaded station speaker gives this station block; 0 when none does. */
+	public static int platform(ResourceKey<Level> dimension, BlockPos station) {
+		for (Set<SpeakerBlockEntity> members : loaded.values())
+			for (SpeakerBlockEntity member : members)
+				if (member.getLevel() != null && member.getLevel().dimension() == dimension)
+					for (SpeakerBlockEntity.Link link : member.links())
+						if (link.station().equals(station) && link.platform() > 0)
+							return link.platform();
+		return 0;
+	}
+
 	/** Saves rules edited on one speaker for its whole group. */
 	public static void save(MinecraftServer server, SpeakerBlockEntity speaker, List<Rule> rules) {
 		SpeakerGroups store = get(server);
-		long revision = ++store.lastRevision;
-		store.setDirty();
+		long revision = nextRevision(server);
 		String key = speaker.groupKey();
 		if (key == null) {
 			speaker.adoptRules(Rule.copyAll(rules), revision, true);

@@ -65,7 +65,7 @@
   "railways_unlimited.speaker.screen.platform": "Nástupiště",
   "railways_unlimited.speaker.screen.missing": "(stanice chybí)",
   "railways_unlimited.speaker.screen.more": "…a další: %s",
-  "railways_unlimited.speaker.screen.no_stations": "Nenapojeno na stanici. Před položením klikni s reproduktorem v ruce na stanice. Reproduktory ve vlaku budou fungovat bez stanic (přijde později).",
+  "railways_unlimited.speaker.screen.no_stations": "Nenapojeno na stanici. Před položením klikni s reproduktorem v ruce na stanice. Na vlaku reproduktor stanice nepotřebuje: hraje vlaková hlášení.",
   "railways_unlimited.configuration.section.railways.unlimited.server.toml": "Nastavení serveru",
   "railways_unlimited.configuration.section.railways.unlimited.server.toml.title": "Nastavení serveru",
   "railways_unlimited.configuration.speaker": "Reproduktor",
@@ -233,5 +233,15 @@
   "railways_unlimited.speaker.paste.other_dimension": "Zkopírováno v jiné dimenzi: stanice sem vložit nejde.",
   "railways_unlimited.rules.back": "Zpět",
   "railways_unlimited.schedule.instruction.terminus": "Konečná",
-  "railways_unlimited.schedule.instruction.terminus.summary": "Konečná"
+  "railways_unlimited.schedule.instruction.terminus.summary": "Konečná",
+  "railways_unlimited.speaker.screen.on_train": "Na vlaku: hraje vlaková hlášení, společná pro všechny reproduktory tohoto vlaku.",
+  "railways_unlimited.speaker.screen.title_train": "Reproduktor ve vlaku",
+  "railways_unlimited.speaker.screen.read_only": "Jen pro čtení: reproduktory tu smí měnit jen admini",
+  "railways_unlimited.speaker.no_permission": "Reproduktory smí na tomto serveru měnit jen admini",
+  "railways_unlimited.configuration.speakerDirection": "Hlášení ze směru reproduktoru",
+  "railways_unlimited.configuration.speakerDirection.tooltip": "Hlášení zní ze směru nejbližšího reproduktoru. Vypnuto: jako ve sluchátkách.",
+  "railways_unlimited.configuration.speakerEditing": "Kdo smí měnit reproduktory",
+  "railways_unlimited.configuration.speakerEditing.tooltip": "Nastavení, hlášení, napojení stanic a zkoušení hlášení. ANYONE (kdokoliv) nebo ADMINS (operátoři). V singleplayeru smí majitel vždy.",
+  "railways_unlimited.configuration.speakerVolume": "Hlasitost reproduktorů (%)",
+  "railways_unlimited.configuration.speakerVolume.tooltip": "Hlasitost jen hlášení z reproduktorů. Nad 100 % hrají hlasitěji než nahrávka (velmi hlasité nahrávky se pak můžou zkreslit). Násobí se ještě posuvníkem Hlas/řeč."
 }

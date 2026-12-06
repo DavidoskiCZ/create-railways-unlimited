@@ -28,7 +28,7 @@ class RuleEditScreen extends StepListScreen {
 	}
 
 	private RuleEditScreen(RulesScreen parent, Rule rule, Consumer<Rule> onDone, boolean copied) {
-		super(Component.translatable("railways_unlimited.rules.rule"), parent, rule.steps, List.of(), true, null);
+		super(Component.translatable("railways_unlimited.rules.rule"), parent, rule.steps, List.of(), parent.editable, null);
 		this.rules = parent;
 		this.rule = rule;
 		this.onDone = onDone;
@@ -48,6 +48,7 @@ class RuleEditScreen extends StepListScreen {
 	@Override
 	protected void initHeader(int y) {
 		Trigger t = rule.trigger;
+		int before = children().size();
 		List<Trigger.Type> types = new ArrayList<>(Arrays.stream(Trigger.Type.values())
 			.filter(type -> type.station == rules.stationMode).toList());
 		// a trigger of the other kind (e.g. the speaker lost its stations) is kept, never silently changed
@@ -59,6 +60,7 @@ class RuleEditScreen extends StepListScreen {
 			.displayOnlyValue()
 			.create(left, y, W - 128, 20, Component.empty(), (b, type) -> {
 				t.type = type;
+				t.amount = Math.max(t.amount, type.minAmount());
 				if (!type.distance)
 					t.unit = Trigger.Unit.SECONDS;
 				rebuildWidgets();
@@ -70,7 +72,7 @@ class RuleEditScreen extends StepListScreen {
 			amount.setValue(String.valueOf(t.amount));
 			amount.setResponder(text -> {
 				try {
-					t.amount = Math.clamp(Integer.parseInt(text), 1, 3600);
+					t.amount = Math.clamp(Integer.parseInt(text), t.type.minAmount(), 3600);
 				} catch (NumberFormatException ignored) {
 					// empty while typing
 				}
@@ -84,16 +86,21 @@ class RuleEditScreen extends StepListScreen {
 				.create(left + W - 70, y, 70, 20, Component.empty(), (b, u) -> t.unit = u);
 			addRenderableWidget(unit);
 		}
+		// read-only: the trigger stays as it is (the conditions can still be looked at)
+		if (!editable)
+			for (int i = before; i < children().size(); i++)
+				if (children().get(i) instanceof net.minecraft.client.gui.components.AbstractWidget w)
+					w.active = false;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.conditions_button",
 				rule.conditions.size()),
-			b -> minecraft.setScreen(new ConditionsScreen(this, rule.conditions, List.of(), true,
+			b -> minecraft.setScreen(new ConditionsScreen(this, rule.conditions, List.of(), editable,
 				conditions -> rule.conditions = conditions)))
 			.bounds(left, y + 26, W / 2 - 2, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.try"),
 				b -> rules.tryRule(rule))
 			.bounds(left + W / 2 + 2, y + 26, W / 2 - 2, 20)
 			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.try_tooltip")))
-			.build());
+			.build()).active = editable;
 	}
 
 	@Override

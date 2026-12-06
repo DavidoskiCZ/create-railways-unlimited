@@ -8,8 +8,10 @@ import java.util.Set;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
-import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
-import com.davzelenec.railwaysunlimited.speaker.SpeakerGroups;
+import com.davzelenec.railwaysunlimited.speaker.Broadcast;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerTarget;
 import com.davzelenec.railwaysunlimited.speaker.rules.Announcer;
 import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
@@ -18,7 +20,6 @@ import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -33,11 +34,11 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * {@code play}: plays the first rule in the tag right away (unsaved edits included), with example values for what
  * only a train would know.
  */
-public record SpeakerRulesPayload(BlockPos pos, CompoundTag rules, CompoundTag examples, boolean play)
+public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag examples, boolean play)
 	implements CustomPacketPayload {
 	public static final Type<SpeakerRulesPayload> TYPE = new Type<>(RailwaysUnlimited.asResource("speaker_rules"));
 	public static final StreamCodec<ByteBuf, SpeakerRulesPayload> STREAM_CODEC = StreamCodec.composite(
-		BlockPos.STREAM_CODEC, SpeakerRulesPayload::pos,
+		SpeakerRef.STREAM_CODEC, SpeakerRulesPayload::ref,
 		ByteBufCodecs.COMPOUND_TAG, SpeakerRulesPayload::rules,
 		ByteBufCodecs.COMPOUND_TAG, SpeakerRulesPayload::examples,
 		ByteBufCodecs.BOOL, SpeakerRulesPayload::play,
@@ -50,13 +51,19 @@ public record SpeakerRulesPayload(BlockPos pos, CompoundTag rules, CompoundTag e
 
 	public static void handle(SpeakerRulesPayload payload, IPayloadContext context) {
 		context.enqueueWork(() -> {
-			if (!(context.player() instanceof ServerPlayer player)
-				|| !player.canInteractWithBlock(payload.pos(), 8)
-				|| !(player.level().getBlockEntity(payload.pos()) instanceof SpeakerBlockEntity speaker))
+			if (!(context.player() instanceof ServerPlayer player))
+				return;
+			if (!SpeakerPermissions.canEdit(player)) {
+				PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.speaker.no_permission"));
+				return;
+			}
+			SpeakerTarget speaker = SpeakerTarget.find(player, payload.ref());
+			if (speaker == null)
 				return;
 			List<Rule> rules = Rule.readAll(payload.rules().getList("Rules", Tag.TAG_COMPOUND));
 			if (!payload.play()) {
-				SpeakerGroups.save(player.server, speaker, rules);
+				speaker.saveRules(player, rules);
+				SpeakerTarget.changed(player, speaker);
 				PacketDistributor.sendToPlayer(player, new EditorMessagePayload("railways_unlimited.rules.saved",
 					String.valueOf(rules.size()), false));
 				return;
@@ -72,18 +79,15 @@ public record SpeakerRulesPayload(BlockPos pos, CompoundTag rules, CompoundTag e
 				PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.rules.nothing_to_play"));
 				return;
 			}
-			SpeakerSequencePayload sequence = SpeakerSequencePayload.of(payload.pos(), speaker.range(), items, false);
-			double range = speaker.range();
-			for (ServerPlayer listener : player.serverLevel().players())
-				if (listener.distanceToSqr(payload.pos().getCenter()) <= range * range)
-					PacketDistributor.sendToPlayer(listener, sequence);
+			Broadcast.send(speaker.channel(), speaker.sources(), items, false);
 			long sounds = items.stream().filter(item -> item.path() != null).count();
 			PacketDistributor.sendToPlayer(player, new EditorMessagePayload("railways_unlimited.rules.playing",
 				String.valueOf(sounds), false));
 		});
 	}
 
-	private static List<Announcer.Item> announce(ServerPlayer player, SpeakerBlockEntity speaker, Rule rule,
+	/** Example values typed in the editor win over what the speaker (or its train) knows right now. */
+	private static List<Announcer.Item> announce(ServerPlayer player, SpeakerTarget speaker, Rule rule,
 		CompoundTag examples) {
 		Map<Variable, String> values = new HashMap<>();
 		for (Variable v : Variable.values()) {
@@ -91,14 +95,7 @@ public record SpeakerRulesPayload(BlockPos pos, CompoundTag rules, CompoundTag e
 			if (!example.isEmpty())
 				values.put(v, example.length() > 256 ? example.substring(0, 256) : example);
 		}
-		if (!speaker.links().isEmpty()) {
-			SpeakerBlockEntity.Link first = speaker.links().getFirst();
-			String name = speaker.stationName(first.station());
-			if (name != null)
-				values.putIfAbsent(Variable.STATION_NAME, name);
-			if (first.platform() > 0)
-				values.putIfAbsent(Variable.PLATFORM, String.valueOf(first.platform()));
-		}
+		speaker.values().forEach(values::putIfAbsent);
 		Set<String> files = new HashSet<>();
 		for (SoundEntry entry : ServerSoundLibrary.entries())
 			files.add(entry.path());

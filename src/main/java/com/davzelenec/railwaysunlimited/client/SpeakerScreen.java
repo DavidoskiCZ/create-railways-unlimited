@@ -8,6 +8,7 @@ import com.davzelenec.railwaysunlimited.client.rules.RulesScreen;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
 import com.davzelenec.railwaysunlimited.network.SpeakerSettingsPayload;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.gui.widget.IconButton;
@@ -36,7 +37,8 @@ public class SpeakerScreen extends Screen {
 	private static final int HIGHLIGHT_SECONDS = 10;
 	private static final int STATIONS_Y = 84;
 
-	private final BlockPos pos;
+	private final SpeakerRef ref;
+	private final boolean editable;
 	private final List<SpeakerBlockEntity.Link> links;
 	private final List<String> names = new ArrayList<>();
 	private final int[] platforms;
@@ -47,15 +49,22 @@ public class SpeakerScreen extends Screen {
 	private int left;
 	private int top;
 
+	/** A speaker block in the world. */
 	public static void open(BlockPos pos) {
-		Minecraft mc = Minecraft.getInstance();
-		if (mc.level != null && mc.level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker)
-			mc.setScreen(new SpeakerScreen(speaker));
+		open(SpeakerRef.block(pos), ClientSpeakers.canEdit());
 	}
 
-	private SpeakerScreen(SpeakerBlockEntity speaker) {
-		super(Component.translatable("block.railways_unlimited.speaker"));
-		pos = speaker.getBlockPos();
+	public static void open(SpeakerRef ref, boolean editable) {
+		SpeakerBlockEntity speaker = ClientSpeakers.get(ref);
+		if (speaker != null)
+			Minecraft.getInstance().setScreen(new SpeakerScreen(ref, speaker, editable));
+	}
+
+	private SpeakerScreen(SpeakerRef ref, SpeakerBlockEntity speaker, boolean editable) {
+		super(Component.translatable(ref.onTrain() ? "railways_unlimited.speaker.screen.title_train"
+			: "block.railways_unlimited.speaker"));
+		this.ref = ref;
+		this.editable = editable;
 		links = speaker.links();
 		platforms = new int[links.size()];
 		for (int i = 0; i < links.size(); i++) {
@@ -72,15 +81,28 @@ public class SpeakerScreen extends Screen {
 		return Math.max(1, Math.min(VISIBLE_STATIONS, links.size()));
 	}
 
+	/** Without stations a note is shown instead of the list; it may wrap to several lines. */
+	private Component note() {
+		return Component.translatable(ref.onTrain() ? "railways_unlimited.speaker.screen.on_train"
+			: "railways_unlimited.speaker.screen.no_stations");
+	}
+
+	/** Height of the stations part: the rows, or the wrapped note. */
+	private int stationsHeight() {
+		if (links.isEmpty())
+			return Math.max(ROW, font.split(note(), WIDTH).size() * font.lineHeight + 4);
+		return stationRows() * ROW + (links.size() > VISIBLE_STATIONS ? 12 : 0);
+	}
+
 	@Override
 	protected void init() {
-		int height = 130 + stationRows() * ROW + (links.size() > VISIBLE_STATIONS ? 12 : 0);
+		int height = 130 + stationsHeight();
 		left = width / 2 - WIDTH / 2;
 		top = this.height / 2 - height / 2;
 
 		int min = RUServerConfig.MIN_RANGE;
 		int max = RUServerConfig.maxRange();
-		addRenderableWidget(new AbstractSliderButton(left, top + 30, WIDTH, 20, Component.empty(),
+		AbstractSliderButton slider = addRenderableWidget(new AbstractSliderButton(left, top + 30, WIDTH, 20, Component.empty(),
 			max == min ? 1 : (range - min) / (double) (max - min)) {
 			{
 				updateMessage();
@@ -98,6 +120,7 @@ public class SpeakerScreen extends Screen {
 				range = (int) Math.round(min + value * (max - min));
 			}
 		});
+		slider.active = editable;
 
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speaker.screen.rules"),
 				b -> openRules())
@@ -113,12 +136,12 @@ public class SpeakerScreen extends Screen {
 			highlight.withCallback(() -> highlight(index));
 			addRenderableWidget(highlight);
 			addRenderableWidget(Button.builder(Component.literal("-"), b -> changePlatform(index, -1))
-				.bounds(left + WIDTH - 66, y + i * ROW, 20, 20).build());
+				.bounds(left + WIDTH - 66, y + i * ROW, 20, 20).build()).active = editable;
 			addRenderableWidget(Button.builder(Component.literal("+"), b -> changePlatform(index, 1))
-				.bounds(left + WIDTH - 20, y + i * ROW, 20, 20).build());
+				.bounds(left + WIDTH - 20, y + i * ROW, 20, 20).build()).active = editable;
 		}
 
-		int bottom = y + stationRows() * ROW + (links.size() > VISIBLE_STATIONS ? 12 : 0) + 8;
+		int bottom = y + stationsHeight() + 8;
 		int third = (WIDTH - 8) / 3;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speaker.copy"), b -> copy())
 			.bounds(left, bottom, third, 20)
@@ -129,7 +152,7 @@ public class SpeakerScreen extends Screen {
 			.bounds(left + third + 4, bottom, third, 20)
 			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speaker.paste_tooltip")))
 			.build());
-		paste.active = SpeakerClipboard.get() != null && !reloadWhenUpdated;
+		paste.active = editable && SpeakerClipboard.get() != null && !reloadWhenUpdated;
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
 			.bounds(left + 2 * (third + 4), bottom, third, 20)
 			.build());
@@ -149,13 +172,15 @@ public class SpeakerScreen extends Screen {
 	/** The announcement editor; settings typed here so far are sent first so nothing is lost. */
 	private void openRules() {
 		send();
-		if (minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker)
-			minecraft.setScreen(new RulesScreen(this, pos, !links.isEmpty(), speaker.rules()));
+		SpeakerBlockEntity speaker = ClientSpeakers.get(ref);
+		if (speaker != null)
+			minecraft.setScreen(new RulesScreen(this, ref, !links.isEmpty(), editable, speaker.rules()));
 	}
 
 	/** Copies what this screen shows (unsaved range and platforms included) and the announcements. */
 	private void copy() {
-		if (minecraft.level == null || !(minecraft.level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker))
+		SpeakerBlockEntity speaker = ClientSpeakers.get(ref);
+		if (minecraft.level == null || speaker == null)
 			return;
 		List<BlockPos> stations = new ArrayList<>();
 		List<Integer> numbers = new ArrayList<>();
@@ -174,7 +199,7 @@ public class SpeakerScreen extends Screen {
 		if (copy == null || minecraft.level == null)
 			return;
 		send();
-		minecraft.setScreen(new SpeakerPasteScreen(this, pos, copy,
+		minecraft.setScreen(new SpeakerPasteScreen(this, ref, copy,
 			copy.dimension().equals(minecraft.level.dimension().location())));
 	}
 
@@ -184,10 +209,9 @@ public class SpeakerScreen extends Screen {
 
 	@Override
 	public void tick() {
-		if (reloadWhenUpdated && minecraft.level != null
-			&& minecraft.level.getBlockEntity(pos) instanceof SpeakerBlockEntity speaker
-			&& speaker.clientVersion() != version)
-			minecraft.setScreen(new SpeakerScreen(speaker));
+		SpeakerBlockEntity speaker = ClientSpeakers.get(ref);
+		if (reloadWhenUpdated && speaker != null && speaker.clientVersion() != version)
+			minecraft.setScreen(new SpeakerScreen(ref, speaker, editable));
 	}
 
 	private void changePlatform(int index, int delta) {
@@ -196,13 +220,15 @@ public class SpeakerScreen extends Screen {
 	}
 
 	private void send() {
+		if (!editable)
+			return;
 		List<BlockPos> stations = new ArrayList<>();
 		List<Integer> numbers = new ArrayList<>();
 		for (int i = 0; i < links.size(); i++) {
 			stations.add(links.get(i).station());
 			numbers.add(platforms[i]);
 		}
-		PacketDistributor.sendToServer(new SpeakerSettingsPayload(pos, range, stations, numbers));
+		PacketDistributor.sendToServer(new SpeakerSettingsPayload(ref, range, stations, numbers));
 	}
 
 	@Override
@@ -223,9 +249,11 @@ public class SpeakerScreen extends Screen {
 		section(graphics, "railways_unlimited.speaker.screen.section.stations", top + STATIONS_Y);
 
 		int y = top + STATIONS_Y + 14;
+		if (!editable)
+			graphics.drawCenteredString(font, Component.translatable("railways_unlimited.speaker.screen.read_only"),
+				width / 2, top + 9, 0xFF8080);
 		if (links.isEmpty()) {
-			graphics.drawWordWrap(font, Component.translatable("railways_unlimited.speaker.screen.no_stations"),
-				left, y + 2, WIDTH, 0xAAAAAA);
+			graphics.drawWordWrap(font, note(), left, y + 2, WIDTH, 0xAAAAAA);
 			return;
 		}
 		for (int i = 0; i < Math.min(VISIBLE_STATIONS, links.size()); i++) {

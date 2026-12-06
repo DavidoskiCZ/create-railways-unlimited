@@ -12,7 +12,7 @@ public final class Trigger {
 		// speakers on trains
 		TRAIN_APPROACHING_STATION("train_approaching_station", false, true),
 		TRAIN_DEPARTURE_SOON("train_departure_soon", false, false),
-		TRAIN_DEPARTED("train_departed", false, false),
+		TRAIN_DEPARTED("train_departed", false, true),
 		TRAIN_PERIODIC("train_periodic", false, false);
 
 		public final String key;
@@ -31,7 +31,12 @@ public final class Trigger {
 		}
 
 		public boolean hasAmount() {
-			return this != TRAIN_DEPARTED;
+			return true;
+		}
+
+		/** "Departed" may play right away (0); the others need at least 1. */
+		public int minAmount() {
+			return this == TRAIN_DEPARTED ? 0 : 1;
 		}
 	}
 
@@ -64,7 +69,7 @@ public final class Trigger {
 		} catch (IllegalArgumentException ignored) {
 			// keep the default
 		}
-		t.amount = Math.clamp(tag.getInt("Amount"), 1, 3600);
+		t.amount = Math.clamp(tag.getInt("Amount"), t.type.minAmount(), 3600);
 		t.unit = "BLOCKS".equals(tag.getString("Unit")) && t.type.distance ? Unit.BLOCKS : Unit.SECONDS;
 		return t;
 	}

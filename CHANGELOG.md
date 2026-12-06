@@ -19,6 +19,14 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - "Terminus" instruction for Create train schedules: marks the end stations of a line, so announcements know a
   train's destination (the next terminus; in a terminus already the way back). It only informs, the train drives
   as before. Without it the destination is the schedule title, else the last station.
+- Speakers on trains: click them on an assembled train to edit. All speakers of a train share their
+  announcements (the newest win when a train is assembled): approaching the next stop (seconds or blocks), departure
+  coming close, some time or distance after departing, and periodically; only trains driving by schedule announce.
+  The sound travels with the carriage.
+- Each player hears an announcement once, from the nearest speaker of the station group or train, at full volume
+  up to 60 % of the range and fading out beyond. Client options: hear it from the speaker's direction or as if in
+  your ears, and a speaker volume of up to 250 %.
+- Server option for who may change speakers (anyone by default, or only operators); others get read-only screens.
 - Shared sound library for speakers: `.ogg`, `.wav` and `.mp3` files in `config/railways_unlimited/sounds` (with
   subfolders) are sent to players when they join and can be browsed and previewed in game.
   `/railways_unlimited sounds reload` picks up changed files. MP3 decoding uses JavaMP3 (MIT).

@@ -65,7 +65,7 @@
   "railways_unlimited.speaker.screen.platform": "Platform",
   "railways_unlimited.speaker.screen.missing": "(station missing)",
   "railways_unlimited.speaker.screen.more": "…and %s more",
-  "railways_unlimited.speaker.screen.no_stations": "Not linked to a station. Click stations with the speaker in hand before placing it. Speakers on trains will work without stations (coming later).",
+  "railways_unlimited.speaker.screen.no_stations": "Not linked to a station. Click stations with the speaker in hand before placing it. On a train a speaker needs no stations: it plays the train's announcements.",
   "railways_unlimited.configuration.section.railways.unlimited.server.toml": "Server settings",
   "railways_unlimited.configuration.section.railways.unlimited.server.toml.title": "Server settings",
   "railways_unlimited.configuration.speaker": "Speaker",
@@ -233,5 +233,15 @@
   "railways_unlimited.speaker.paste.other_dimension": "Copied in another dimension: the stations cannot be pasted here.",
   "railways_unlimited.rules.back": "Back",
   "railways_unlimited.schedule.instruction.terminus": "Terminus",
-  "railways_unlimited.schedule.instruction.terminus.summary": "Terminus"
+  "railways_unlimited.schedule.instruction.terminus.summary": "Terminus",
+  "railways_unlimited.speaker.screen.on_train": "On a train: plays the train's announcements, shared by all speakers of this train.",
+  "railways_unlimited.speaker.screen.title_train": "Speaker on a train",
+  "railways_unlimited.speaker.screen.read_only": "Read only: only admins may change speakers here",
+  "railways_unlimited.speaker.no_permission": "Only admins may change speakers on this server",
+  "railways_unlimited.configuration.speakerDirection": "Announcements from the speaker's direction",
+  "railways_unlimited.configuration.speakerDirection.tooltip": "Hear announcements from the direction of the nearest speaker. Off: as if in your ears.",
+  "railways_unlimited.configuration.speakerEditing": "Who may change speakers",
+  "railways_unlimited.configuration.speakerEditing.tooltip": "Settings, announcements, linked stations and trying announcements out. ANYONE or ADMINS (operators). In single player the owner always may.",
+  "railways_unlimited.configuration.speakerVolume": "Speaker volume (%)",
+  "railways_unlimited.configuration.speakerVolume.tooltip": "Volume of speaker announcements only. Above 100 % they get louder than recorded (very loud recordings may distort). Also scaled by the Voice/Speech slider."
 }

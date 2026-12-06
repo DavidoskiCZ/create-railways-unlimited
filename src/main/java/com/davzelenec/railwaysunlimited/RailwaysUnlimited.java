@@ -15,7 +15,11 @@ import com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerGroups;
 import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
+import com.davzelenec.railwaysunlimited.network.TrainSpeakerPayload;
+import com.davzelenec.railwaysunlimited.speaker.train.SpeakerInteraction;
+import com.davzelenec.railwaysunlimited.speaker.train.TrainSpeakers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TerminusInstruction;
+import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
 import com.davzelenec.railwaysunlimited.network.SoundIndexPayload;
 import com.davzelenec.railwaysunlimited.network.SoundRequestPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerSettingsPayload;
@@ -54,7 +58,10 @@ public class RailwaysUnlimited {
 		container.registerConfig(ModConfig.Type.CLIENT, RUClientConfig.SPEC);
 		container.registerConfig(ModConfig.Type.SERVER, RUServerConfig.SPEC);
 		modBus.addListener(RegisterPayloadHandlersEvent.class, RailwaysUnlimited::registerPayloads);
-		modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(TerminusInstruction::register));
+		modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(() -> {
+			TerminusInstruction.register();
+			MovingInteractionBehaviour.REGISTRY.register(RUBlocks.SPEAKER.get(), new SpeakerInteraction());
+		}));
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
 			// settings live in the save: tell the joining player what they chose in this world
 			if (event.getEntity() instanceof ServerPlayer player) {
@@ -70,8 +77,14 @@ public class RailwaysUnlimited {
 		});
 		// speaker sounds: scan the shared folder when a world starts, send files a few chunks per tick
 		NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> ServerSoundLibrary.scan());
-		NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> SpeakerGroups.clearLoaded());
-		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> SoundTransfer.tick(event.getServer()));
+		NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
+			SpeakerGroups.clearLoaded();
+			TrainSpeakers.clear();
+		});
+		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
+			SoundTransfer.tick(event.getServer());
+			TrainSpeakers.tick(event.getServer());
+		});
 		NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> RUCommands.register(event.getDispatcher()));
 		NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, event -> {
 			// debug setting: keep the track graph around this player free of nodes without track
@@ -104,7 +117,9 @@ public class RailwaysUnlimited {
 			.playToServer(SpeakerPastePayload.TYPE, SpeakerPastePayload.STREAM_CODEC, SpeakerPastePayload::handle)
 			.playToServer(SpeakerRulesPayload.TYPE, SpeakerRulesPayload.STREAM_CODEC, SpeakerRulesPayload::handle)
 			.playToClient(SpeakerSequencePayload.TYPE, SpeakerSequencePayload.STREAM_CODEC,
-				SpeakerSequencePayload::handleOnClient);
+				SpeakerSequencePayload::handleOnClient)
+			.playToClient(TrainSpeakerPayload.TYPE, TrainSpeakerPayload.STREAM_CODEC,
+				TrainSpeakerPayload::handleOnClient);
 	}
 
 	public static ResourceLocation asResource(String path) {

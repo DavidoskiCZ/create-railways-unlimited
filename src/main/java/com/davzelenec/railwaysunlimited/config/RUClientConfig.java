@@ -9,6 +9,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class RUClientConfig {
 	public static final ModConfigSpec SPEC;
 	public static final ModConfigSpec.BooleanValue SHOW_OVERLAY;
+	public static final ModConfigSpec.BooleanValue SPEAKER_DIRECTION;
+	public static final ModConfigSpec.IntValue SPEAKER_VOLUME;
+	/** Below 256 steps NeoForge's config screen shows a slider. */
+	public static final int MAX_SPEAKER_VOLUME = 250;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -16,7 +20,21 @@ public final class RUClientConfig {
 			.comment("Show the placement angle next to the crosshair while wearing Engineer's Goggles and holding track.")
 			.translation("railways_unlimited.configuration.showOverlay")
 			.define("showOverlay", true);
+		SPEAKER_DIRECTION = builder
+			.comment("Hear announcements from the direction of the nearest speaker. Off: as if in your ears.")
+			.translation("railways_unlimited.configuration.speakerDirection")
+			.define("speakerDirection", true);
+		SPEAKER_VOLUME = builder
+			.comment("Volume of speaker announcements only, in percent; above 100 they get louder than recorded",
+				"(very loud recordings may then distort). Also scaled by the Voice/Speech slider.")
+			.translation("railways_unlimited.configuration.speakerVolume")
+			.defineInRange("speakerVolume", 100, 0, MAX_SPEAKER_VOLUME);
 		SPEC = builder.build();
+	}
+
+	/** 1 = as recorded. */
+	public static float speakerGain() {
+		return SPEC.isLoaded() ? SPEAKER_VOLUME.get() / 100f : 1;
 	}
 
 	private RUClientConfig() {}

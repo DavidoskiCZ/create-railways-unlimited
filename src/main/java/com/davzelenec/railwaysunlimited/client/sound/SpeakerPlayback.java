@@ -1,14 +1,15 @@
 package com.davzelenec.railwaysunlimited.client.sound;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.speaker.Emitter;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 
 /** Starts sounds of the server's library on this client. */
 public final class SpeakerPlayback {
@@ -17,14 +18,13 @@ public final class SpeakerPlayback {
 
 	private SpeakerPlayback() {}
 
-	/** Starts the file at the speaker; null when it is not cached (yet). */
+	/** Starts the file at the speakers; null when it is not cached (yet). */
 	@Nullable
-	public static SpeakerSoundInstance playAt(BlockPos pos, String path, int range) {
+	public static SpeakerSoundInstance play(String path, List<Emitter> emitters) {
 		Path file = cachedFile(path);
 		if (file == null)
 			return null;
-		SpeakerSoundInstance sound = SpeakerSoundInstance.at(file, pos.getX() + 0.5, pos.getY() + 0.5,
-			pos.getZ() + 0.5, range);
+		SpeakerSoundInstance sound = SpeakerSoundInstance.from(file, emitters);
 		Minecraft.getInstance().getSoundManager().play(sound);
 		return sound;
 	}

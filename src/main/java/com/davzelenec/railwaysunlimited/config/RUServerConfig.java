@@ -12,6 +12,10 @@ public final class RUServerConfig {
 	public static final ModConfigSpec.IntValue PAUSE_SHORT_MS;
 	public static final ModConfigSpec.IntValue PAUSE_MEDIUM_MS;
 	public static final ModConfigSpec.IntValue PAUSE_LONG_MS;
+	public static final ModConfigSpec.EnumValue<Editing> SPEAKER_EDITING;
+
+	/** Who may change speakers. */
+	public enum Editing { ANYONE, ADMINS }
 
 	public static final int MIN_RANGE = 4;
 	public static final int DEFAULT_RANGE = 16;
@@ -23,6 +27,11 @@ public final class RUServerConfig {
 			.comment("The farthest a speaker can be set to be heard, in blocks.")
 			.translation("railways_unlimited.configuration.speakerMaxRange")
 			.defineInRange("maxRange", 32, MIN_RANGE, 128);
+		SPEAKER_EDITING = builder
+			.comment("Who may change speakers: their settings, announcements and linked stations, and trying",
+				"announcements out. ANYONE, or ADMINS (operators). In single player the owner always may.")
+			.translation("railways_unlimited.configuration.speakerEditing")
+			.defineEnum("editing", Editing.ANYONE);
 		SPEAKER_MAX_STATION_DISTANCE = builder
 			.comment("How far a speaker may be from each station it is linked to, in blocks.")
 			.translation("railways_unlimited.configuration.speakerMaxStationDistance")
@@ -56,6 +65,10 @@ public final class RUServerConfig {
 	/** Safe before the config is loaded (e.g. in the main menu). */
 	public static int maxRange() {
 		return SPEC.isLoaded() ? SPEAKER_MAX_RANGE.get() : 32;
+	}
+
+	public static Editing speakerEditing() {
+		return SPEC.isLoaded() ? SPEAKER_EDITING.get() : Editing.ANYONE;
 	}
 
 	public static int maxStationDistance() {

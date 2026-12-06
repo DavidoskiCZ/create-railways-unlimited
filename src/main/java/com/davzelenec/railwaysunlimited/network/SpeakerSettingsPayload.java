@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Map;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
-import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerTarget;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -16,11 +18,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Client to server: settings from the speaker screen (range, platform number of each linked station). */
-public record SpeakerSettingsPayload(BlockPos pos, int range, List<BlockPos> stations, List<Integer> platforms)
+public record SpeakerSettingsPayload(SpeakerRef ref, int range, List<BlockPos> stations, List<Integer> platforms)
 	implements CustomPacketPayload {
 	public static final Type<SpeakerSettingsPayload> TYPE = new Type<>(RailwaysUnlimited.asResource("speaker_settings"));
 	public static final StreamCodec<ByteBuf, SpeakerSettingsPayload> STREAM_CODEC = StreamCodec.composite(
-		BlockPos.STREAM_CODEC, SpeakerSettingsPayload::pos,
+		SpeakerRef.STREAM_CODEC, SpeakerSettingsPayload::ref,
 		ByteBufCodecs.VAR_INT, SpeakerSettingsPayload::range,
 		BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(64)), SpeakerSettingsPayload::stations,
 		ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(64)), SpeakerSettingsPayload::platforms,
@@ -33,11 +35,13 @@ public record SpeakerSettingsPayload(BlockPos pos, int range, List<BlockPos> sta
 
 	public static void handle(SpeakerSettingsPayload payload, IPayloadContext context) {
 		context.enqueueWork(() -> {
-			if (!(context.player() instanceof ServerPlayer player)
-				|| !player.canInteractWithBlock(payload.pos(), 4)
-				|| !(player.level().getBlockEntity(payload.pos()) instanceof SpeakerBlockEntity speaker))
+			if (!(context.player() instanceof ServerPlayer player) || !SpeakerPermissions.canEdit(player))
 				return;
-			speaker.applySettings(payload.range(), platforms(payload.stations(), payload.platforms()));
+			SpeakerTarget target = SpeakerTarget.find(player, payload.ref());
+			if (target == null)
+				return;
+			target.applySettings(payload.range(), platforms(payload.stations(), payload.platforms()));
+			SpeakerTarget.changed(player, target);
 		});
 	}
 

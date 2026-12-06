@@ -8,20 +8,20 @@ import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.davzelenec.railwaysunlimited.speaker.Emitter;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 
 /**
  * Plays announcements: the files of one announcement one after another, with the pauses between them. Announcements
- * arriving while one plays at the same speaker wait in a short queue; the editor's "Try" replaces everything.
+ * arriving while one plays on the same channel (speaker group or train) wait in a short queue; the editor's "Try" replaces everything.
  */
 public final class SpeakerSequencer {
 	/** Announcements waiting at one speaker; past this the oldest waiting one is dropped. */
 	private static final int MAX_WAITING = 8;
 
 	private static final class Sequence {
-		final BlockPos pos;
-		final int range;
+		final List<Emitter> emitters;
 		final List<String> paths;
 		final List<Integer> pauses;
 		int next;
@@ -30,24 +30,24 @@ public final class SpeakerSequencer {
 		/** Milliseconds of pause left. */
 		long pauseUntil;
 
-		Sequence(BlockPos pos, int range, List<String> paths, List<Integer> pauses) {
-			this.pos = pos;
-			this.range = range;
+		Sequence(List<Emitter> emitters, List<String> paths, List<Integer> pauses) {
+			this.emitters = emitters;
 			this.paths = paths;
 			this.pauses = pauses;
 		}
 	}
 
-	/** Per speaker: the playing announcement first, then the waiting ones. */
-	private static final Map<BlockPos, Deque<Sequence>> speakers = new HashMap<>();
+	/** Per channel (speaker group or train): the playing announcement first, then the waiting ones. */
+	private static final Map<String, Deque<Sequence>> speakers = new HashMap<>();
 
 	private SpeakerSequencer() {}
 
-	public static void play(BlockPos pos, int range, List<String> paths, List<Integer> pauses, boolean queue) {
+	public static void play(String channel, List<Emitter> emitters, List<String> paths, List<Integer> pauses,
+		boolean queue) {
 		if (!queue)
-			stop(pos);
-		Deque<Sequence> line = speakers.computeIfAbsent(pos, p -> new ArrayDeque<>());
-		line.addLast(new Sequence(pos, range, paths, pauses));
+			stop(channel);
+		Deque<Sequence> line = speakers.computeIfAbsent(channel, c -> new ArrayDeque<>());
+		line.addLast(new Sequence(emitters, paths, pauses));
 		while (line.size() > MAX_WAITING + 1) {
 			// keep the playing one, drop the oldest waiting
 			Sequence current = line.pollFirst();
@@ -57,15 +57,15 @@ public final class SpeakerSequencer {
 		tick();
 	}
 
-	public static void stop(BlockPos pos) {
-		Deque<Sequence> line = speakers.remove(pos);
+	public static void stop(String channel) {
+		Deque<Sequence> line = speakers.remove(channel);
 		if (line != null && !line.isEmpty() && line.peekFirst().playing != null)
 			Minecraft.getInstance().getSoundManager().stop(line.peekFirst().playing);
 	}
 
 	public static void reset() {
-		for (BlockPos pos : List.copyOf(speakers.keySet()))
-			stop(pos);
+		for (String channel : List.copyOf(speakers.keySet()))
+			stop(channel);
 	}
 
 	public static void tick() {
@@ -98,7 +98,7 @@ public final class SpeakerSequencer {
 			if (path.isEmpty())
 				s.pauseUntil = now + (i < s.pauses.size() ? s.pauses.get(i) : 0);
 			else
-				s.playing = SpeakerPlayback.playAt(s.pos, path, s.range);
+				s.playing = SpeakerPlayback.play(path, s.emitters);
 			if (s.playing != null)
 				return true;
 		}

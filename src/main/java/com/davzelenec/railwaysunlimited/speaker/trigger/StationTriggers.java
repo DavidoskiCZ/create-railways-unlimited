@@ -9,7 +9,8 @@ import java.util.Map;
 import java.util.Set;
 
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
-import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload;
+import com.davzelenec.railwaysunlimited.speaker.Broadcast;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerGroups;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
 import com.davzelenec.railwaysunlimited.speaker.rules.Announcer;
 import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
@@ -25,8 +26,6 @@ import com.simibubi.create.content.trains.station.StationBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Watches the stations of one speaker and plays its announcements: a train approaching (seconds or blocks before
@@ -162,31 +161,26 @@ public final class StationTriggers {
 		return values;
 	}
 
-	/** Plays every due rule whose conditions hold, queued one after another at the speaker. */
+	/**
+	 * Plays every due rule whose conditions hold, queued one after another. Every speaker of a group watches (so
+	 * any of them can take over), but only the first loaded one sends: heard once, from the nearest speaker.
+	 */
 	private void play(ServerLevel level, List<Rule> rules, List<Map<Variable, String>> values) {
+		if (SpeakerGroups.members(speaker).getFirst() != speaker)
+			return;
+		List<Broadcast.Source> sources = SpeakerGroups.sources(speaker);
+		if (!Broadcast.anyoneListening(sources))
+			return;
 		Set<String> files = new HashSet<>();
 		for (SoundEntry entry : ServerSoundLibrary.entries())
 			files.add(entry.path());
 		var functions = FunctionLibrary.get(level.getServer()).functions();
 		var pauses = RUServerConfig.pausePresets();
-		BlockPos pos = speaker.getBlockPos();
-		double range = speaker.range();
-		List<ServerPlayer> listeners = new ArrayList<>();
-		for (ServerPlayer player : level.players())
-			if (player.distanceToSqr(pos.getCenter()) <= range * range)
-				listeners.add(player);
-		if (listeners.isEmpty())
-			return;
+		String channel = SpeakerGroups.channel(speaker);
 		for (int i = 0; i < rules.size(); i++) {
 			Announcer announcer = new Announcer(values.get(i), functions, files, pauses);
-			if (!announcer.matches(rules.get(i)))
-				continue;
-			List<Announcer.Item> items = announcer.announce(rules.get(i));
-			if (items.isEmpty())
-				continue;
-			SpeakerSequencePayload payload = SpeakerSequencePayload.of(pos, speaker.range(), items, true);
-			for (ServerPlayer player : listeners)
-				PacketDistributor.sendToPlayer(player, payload);
+			if (announcer.matches(rules.get(i)))
+				Broadcast.send(channel, sources, announcer.announce(rules.get(i)), true);
 		}
 	}
 }

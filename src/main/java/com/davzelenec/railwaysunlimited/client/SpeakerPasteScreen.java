@@ -1,13 +1,13 @@
 package com.davzelenec.railwaysunlimited.client;
 
 import com.davzelenec.railwaysunlimited.network.SpeakerPastePayload;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Checkbox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 class SpeakerPasteScreen extends Screen {
 	private static final int WIDTH = 260;
 	private final SpeakerScreen parent;
-	private final BlockPos pos;
+	private final SpeakerRef ref;
 	private final SpeakerClipboard.Copy copy;
 	private final boolean sameDimension;
 	private boolean rules = true;
@@ -26,14 +26,19 @@ class SpeakerPasteScreen extends Screen {
 	private boolean platforms;
 	private Checkbox platformsBox;
 
-	SpeakerPasteScreen(SpeakerScreen parent, BlockPos pos, SpeakerClipboard.Copy copy, boolean sameDimension) {
+	SpeakerPasteScreen(SpeakerScreen parent, SpeakerRef ref, SpeakerClipboard.Copy copy, boolean sameDimension) {
 		super(Component.translatable("railways_unlimited.speaker.paste.title"));
 		this.parent = parent;
-		this.pos = pos;
+		this.ref = ref;
 		this.copy = copy;
 		this.sameDimension = sameDimension;
-		stations = sameDimension && !copy.stations().isEmpty();
+		stations = canTakeStations();
 		platforms = stations;
+	}
+
+	/** Speakers on trains have no stations. */
+	private boolean canTakeStations() {
+		return sameDimension && !copy.stations().isEmpty() && !ref.onTrain();
 	}
 
 	@Override
@@ -54,7 +59,7 @@ class SpeakerPasteScreen extends Screen {
 				stations = value;
 				platformsBox.active = value;
 			}).build());
-		stationsBox.active = sameDimension && !copy.stations().isEmpty();
+		stationsBox.active = canTakeStations();
 		platformsBox = addRenderableWidget(Checkbox.builder(Component.translatable(
 				"railways_unlimited.speaker.paste.platforms"), font)
 			.pos(left + 20, y + 72).selected(platforms).onValueChange((box, value) -> platforms = value).build());
@@ -70,7 +75,7 @@ class SpeakerPasteScreen extends Screen {
 		CompoundTag tag = new CompoundTag();
 		if (rules)
 			tag.put("Rules", Rule.writeAll(copy.rules()));
-		PacketDistributor.sendToServer(new SpeakerPastePayload(pos, rules, range, stations, stations && platforms,
+		PacketDistributor.sendToServer(new SpeakerPastePayload(ref, rules, range, stations, stations && platforms,
 			copy.range(), copy.stations(), copy.platforms(), tag));
 		parent.reloadWhenUpdated();
 		minecraft.setScreen(parent);
