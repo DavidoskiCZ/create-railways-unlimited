@@ -41,7 +41,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   real time of day (one real second per second) while day and night in the world go on as always. Navigator's
   time then no longer jumps when players sleep or /time set is used, so its timetables stay intact. Day numbers
   stay the world's vanilla days. A client option shows Navigator's times with seconds (hh:mm:ss) while the real
-  clock is on.
+  clock is on. On the real clock Navigator's durations (departure in, transfer, journey) read in real time,
+  e.g. "12m 30s" or "02h 24m 12s".
 - Delay announcements tell each step once while the train stays late; a delay that shrinks at a stop and grows
   again, or wavers at a step's edge, no longer repeats it. A new delay is told once the train was about on time.
 - Client option "Navigator: arrival and departure": Create Railways Navigator shows both times of a stop where it

@@ -20,7 +20,8 @@
     "client.StationDeparturesBothTimesMixin",
     "client.BoardTimeWidthMixin",
     "client.BoardRowsFocusMixin",
-    "client.BoardRowsTableMixin"
+    "client.BoardRowsTableMixin",
+    "client.DurationSecondsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

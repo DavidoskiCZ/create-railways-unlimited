@@ -16,11 +16,13 @@ import de.mrjulsen.crn.client.gui.widgets.routedetails.RoutePartEntryWidget;
 import de.mrjulsen.crn.core.navigator.route.RouteCall;
 import de.mrjulsen.crn.core.navigator.route.RouteLeg;
 import de.mrjulsen.mcdragonlib.client.util.DLGuiGraphics;
+import net.minecraft.client.Minecraft;
 
 /**
  * Route Details. Each stop's scheduled and real time stand side by side, made for hh:mm.
  * <ul>
- * <li>With seconds they would run into the station's frame: the real time goes under the scheduled one.</li>
+ * <li>With seconds the times are drawn smaller and the real time moves right, past the longer scheduled one, so
+ * both still fit before the station's frame.</li>
  * <li>With "arrival and departure" the first stop of a leg gets its arrival too and the last its departure, laid
  * out like a stop in between (arrival above departure).</li>
  * </ul>
@@ -35,8 +37,10 @@ public abstract class RoutePartTimesMixin {
 		+ "Lde/mrjulsen/mcdragonlib/data/ETextAlignment;Z)V";
 	/** Where Navigator puts a real time beside the scheduled one. */
 	private static final int BESIDE = 30;
-	/** Line spacing of four lines fitted into a row. */
-	private static final int TIGHT = 7;
+	/** Times with seconds are drawn this much smaller again (0.75 × 0.75 ≈ 0.56 of normal). */
+	private static final float SECONDS_SCALE = 0.75f;
+	/** First and last stop with both times: the two lines around where Navigator draws its single one. */
+	private static final int HALF_LINE = 6;
 
 	@Shadow
 	@Final
@@ -50,46 +54,39 @@ public abstract class RoutePartTimesMixin {
 	@Shadow
 	private boolean valid;
 
-	// stops in between: with seconds four lines, arrival, its real time, departure, its real time
-	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 1), index = 3)
-	private int railwaysUnlimited$departureY(int y) {
-		return seconds() ? 2 * TIGHT : y;
+	/** With seconds: smaller times, right after Navigator moved to where the times go. */
+	@Inject(method = "renderData", at = @At(value = "INVOKE",
+		target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V", shift = At.Shift.AFTER))
+	private void railwaysUnlimited$smaller(DLGuiGraphics graphics, int y, CallbackInfo ci) {
+		if (seconds())
+			graphics.poseStack().scale(SECONDS_SCALE, SECONDS_SCALE, 1);
 	}
 
+	// the real times: beside the scheduled ones, past their longer text with seconds
 	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 2), index = 2)
 	private int railwaysUnlimited$realArrivalX(int x) {
-		return seconds() ? 0 : x;
-	}
-
-	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 2), index = 3)
-	private int railwaysUnlimited$realArrivalY(int y) {
-		return seconds() ? TIGHT : y;
+		return realX();
 	}
 
 	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 3), index = 2)
 	private int railwaysUnlimited$realDepartureX(int x) {
-		return seconds() ? 0 : x;
-	}
-
-	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 3), index = 3)
-	private int railwaysUnlimited$realDepartureY(int y) {
-		return seconds() ? 3 * TIGHT : y;
-	}
-
-	// first and last stops: Navigator's one time (departure at the first, arrival at the last)
-	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 4), index = 3)
-	private int railwaysUnlimited$singleY(int y) {
-		return y + line(scheduledLine(shownTime()));
+		return realX();
 	}
 
 	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 5), index = 2)
 	private int railwaysUnlimited$realSingleX(int x) {
-		return seconds() ? 0 : x;
+		return realX();
+	}
+
+	// first and last stops: Navigator's one time (departure at the first, arrival at the last) on its line
+	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 4), index = 3)
+	private int railwaysUnlimited$singleY(int y) {
+		return y + line(shownTime());
 	}
 
 	@ModifyArg(method = "renderData", at = @At(value = "INVOKE", target = DRAW, ordinal = 5), index = 3)
 	private int railwaysUnlimited$realSingleY(int y) {
-		return y + line(realLine(shownTime()));
+		return y + line(shownTime());
 	}
 
 	/** First and last stops with both times: the one Navigator leaves out, before the space is scaled back. */
@@ -99,34 +96,21 @@ public abstract class RoutePartTimesMixin {
 			return;
 		int other = 1 - shownTime();
 		NavigatorTimesDrawing.routePartTime(graphics, stop, other == 0, stop.hasTimes() && !part.cancelled() && valid,
-			valid, line(scheduledLine(other)), seconds() ? 0 : BESIDE, line(realLine(other)));
+			valid, line(other), realX(), line(other));
 	}
 
-	/** Lines of a first or last stop: times (1 or 2) × lines per time (scheduled and real under each other with seconds). */
-	private int lines() {
-		return (NavigatorDisplay.bothTimes() ? 2 : 1) * (seconds() ? 2 : 1);
-	}
-
-	/** Which of arrival (0) and departure (1) Navigator draws: its line when both are shown. */
+	/** Which of arrival (0) and departure (1) Navigator draws at a first or last stop. */
 	private int shownTime() {
-		return NavigatorDisplay.bothTimes() && type == RoutePartEntryWidget.TrainStopType.START ? 1 : 0;
+		return type == RoutePartEntryWidget.TrainStopType.START ? 1 : 0;
 	}
 
-	private int scheduledLine(int time) {
-		return NavigatorDisplay.bothTimes() ? time * (seconds() ? 2 : 1) : 0;
+	/** Offset of a time's line from where Navigator draws its single one (0 unless both times are shown). */
+	private int line(int time) {
+		return NavigatorDisplay.bothTimes() ? (time == 0 ? -HALF_LINE : HALF_LINE) : 0;
 	}
 
-	private int realLine(int time) {
-		return scheduledLine(time) + (seconds() ? 1 : 0);
-	}
-
-	/** Offset of a line from where Navigator draws its single one. */
-	private int line(int index) {
-		return switch (lines()) {
-			case 1 -> 0;
-			case 2 -> (index == 0 ? -1 : 1) * (seconds() ? 5 : 6);
-			default -> -10 + index * TIGHT;
-		};
+	private static int realX() {
+		return seconds() ? Minecraft.getInstance().font.width("00:00:00") + 4 : BESIDE;
 	}
 
 	private static boolean seconds() {
