@@ -231,5 +231,7 @@
   "railways_unlimited.speaker.paste.platforms": "Platform numbers",
   "railways_unlimited.speaker.paste.stations_help": "The speaker joins the group of these stations. Stations too far from it are left out.",
   "railways_unlimited.speaker.paste.other_dimension": "Copied in another dimension: the stations cannot be pasted here.",
-  "railways_unlimited.rules.back": "Back"
+  "railways_unlimited.rules.back": "Back",
+  "railways_unlimited.schedule.instruction.terminus": "Terminus",
+  "railways_unlimited.schedule.instruction.terminus.summary": "Terminus"
 }

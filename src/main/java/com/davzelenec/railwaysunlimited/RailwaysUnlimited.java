@@ -15,6 +15,7 @@ import com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerGroups;
 import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
+import com.davzelenec.railwaysunlimited.speaker.trigger.TerminusInstruction;
 import com.davzelenec.railwaysunlimited.network.SoundIndexPayload;
 import com.davzelenec.railwaysunlimited.network.SoundRequestPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerSettingsPayload;
@@ -34,6 +35,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -52,6 +54,7 @@ public class RailwaysUnlimited {
 		container.registerConfig(ModConfig.Type.CLIENT, RUClientConfig.SPEC);
 		container.registerConfig(ModConfig.Type.SERVER, RUServerConfig.SPEC);
 		modBus.addListener(RegisterPayloadHandlersEvent.class, RailwaysUnlimited::registerPayloads);
+		modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(TerminusInstruction::register));
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
 			// settings live in the save: tell the joining player what they chose in this world
 			if (event.getEntity() instanceof ServerPlayer player) {

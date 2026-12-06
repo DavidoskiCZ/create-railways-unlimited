@@ -1,11 +1,9 @@
 package com.davzelenec.railwaysunlimited.speaker.trigger;
 
-import java.util.Collection;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.simibubi.create.content.trains.display.GlobalTrainDisplayData;
 import com.simibubi.create.content.trains.entity.Train;
 import com.simibubi.create.content.trains.schedule.Schedule;
 import com.simibubi.create.content.trains.schedule.ScheduleEntry;
@@ -29,10 +27,59 @@ public final class TrainInfo {
 		return train.name == null ? "" : train.name.getString();
 	}
 
-	/** The train's title as set by the schedule's "Change title" instruction (what departure boards show). */
+	/**
+	 * Where the train goes: the next station marked "Terminus" in its schedule. While it stands in a terminus, the
+	 * one after (its way back). Without any terminus the schedule's title ("Update schedule title"), else the last
+	 * station of the schedule.
+	 */
 	public static String destination(Train train) {
-		String title = train.runtime.currentTitle;
-		return title == null ? "" : title.trim();
+		ScheduleRuntime runtime = train.runtime;
+		Schedule schedule = runtime.getSchedule();
+		String terminus = schedule == null ? null : nextTerminus(runtime, schedule);
+		if (terminus != null)
+			return terminus;
+		String title = runtime.currentTitle == null ? "" : runtime.currentTitle.trim();
+		if (!title.isEmpty() || schedule == null)
+			return title;
+		for (int i = schedule.entries.size() - 1; i >= 0; i--)
+			if (schedule.entries.get(i).instruction instanceof DestinationInstruction destination)
+				return filterName(destination);
+		return "";
+	}
+
+	/** Null when the schedule marks no terminus ahead. */
+	@Nullable
+	private static String nextTerminus(ScheduleRuntime runtime, Schedule schedule) {
+		List<ScheduleEntry> entries = schedule.entries;
+		int size = entries.size();
+		int current = Math.clamp(runtime.currentEntry, 0, Math.max(0, size - 1));
+		boolean standing = runtime.state == ScheduleRuntime.State.POST_TRANSIT;
+		for (int offset = 0; offset < size; offset++) {
+			int index = current + offset;
+			if (index >= size) {
+				if (!schedule.cyclic)
+					return null;
+				index %= size;
+			}
+			if (!(entries.get(index).instruction instanceof TerminusInstruction))
+				continue;
+			// the station it marks: the nearest "travel to" before it
+			for (int back = 1; back < size; back++) {
+				int stationIndex = Math.floorMod(index - back, size);
+				if (!(entries.get(stationIndex).instruction instanceof DestinationInstruction destination))
+					continue;
+				int stationOffset = offset - back;
+				// behind the train (already left), or the terminus it stands in: look further
+				if (stationOffset < 0 || standing && stationIndex == current)
+					break;
+				return filterName(destination);
+			}
+		}
+		return null;
+	}
+
+	private static String filterName(DestinationInstruction destination) {
+		return destination.getFilter().replace("*", "").trim();
 	}
 
 	/**
@@ -53,27 +100,40 @@ public final class TrainInfo {
 				index %= size;
 			}
 			if (schedule.entries.get(index).instruction instanceof DestinationInstruction destination)
-				return destination.getFilter().replace("*", "").trim();
+				return filterName(destination);
 		}
 		return "";
 	}
 
-	/** Ticks until the train reaches the station it is travelling to, or {@link #UNKNOWN}. */
+	/** Longest look ahead when estimating an arrival (10 minutes). */
+	private static final int MAX_ESTIMATE_TICKS = 20 * 600;
+
+	/**
+	 * Ticks until the train reaches the station it is travelling to, or {@link #UNKNOWN}. Worked out from where it is
+	 * now, the way Create drives it: speed up to its top speed, then brake over speed² / (2 · acceleration) to stop
+	 * at the station. (Create's departure-board estimate averages past trips and is updated only now and then, too
+	 * coarse for "5 seconds before".) Unknown while the train will first stop at a signal.
+	 */
 	public static int ticksUntilArrival(Train train, GlobalStation station) {
-		Collection<GlobalTrainDisplayData.TrainDeparturePrediction> predictions =
-			GlobalTrainDisplayData.statusByDestination.get(station.name);
-		int soonest = Integer.MAX_VALUE;
-		// the same train may be listed again for a later visit: the nearest one is this trip
-		if (predictions != null)
-			for (GlobalTrainDisplayData.TrainDeparturePrediction prediction : predictions)
-				if (prediction.train == train && prediction.ticks >= 0)
-					soonest = Math.min(soonest, prediction.ticks);
-		if (soonest != Integer.MAX_VALUE)
-			return soonest;
-		double speed = Math.abs(train.speed);
-		if (speed < 0.01)
+		if (train.navigation.destination != station)
 			return UNKNOWN;
-		return (int) Math.ceil(train.navigation.distanceToDestination / speed);
+		double distance = train.navigation.distanceToDestination;
+		if (train.navigation.waitingForSignal != null && train.navigation.distanceToSignal < distance)
+			return UNKNOWN;
+		double speed = Math.abs(train.speed);
+		double acceleration = Math.max(train.acceleration(), 1e-4);
+		double topSpeed = Math.max(train.maxSpeed(), speed);
+		int ticks = 0;
+		while (distance > 0 && ticks < MAX_ESTIMATE_TICKS) {
+			double braking = speed * speed / (2 * acceleration);
+			if (distance <= braking + speed)
+				speed = Math.max(speed - acceleration, acceleration); // keep creeping in, as the train does
+			else
+				speed = Math.min(speed + acceleration, topSpeed);
+			distance -= speed;
+			ticks++;
+		}
+		return ticks;
 	}
 
 	/**

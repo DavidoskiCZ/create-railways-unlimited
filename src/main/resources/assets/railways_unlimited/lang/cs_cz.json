@@ -231,5 +231,7 @@
   "railways_unlimited.speaker.paste.platforms": "Čísla nástupišť",
   "railways_unlimited.speaker.paste.stations_help": "Reproduktor se přidá do skupiny těchto stanic. Stanice moc daleko od něj se vynechají.",
   "railways_unlimited.speaker.paste.other_dimension": "Zkopírováno v jiné dimenzi: stanice sem vložit nejde.",
-  "railways_unlimited.rules.back": "Zpět"
+  "railways_unlimited.rules.back": "Zpět",
+  "railways_unlimited.schedule.instruction.terminus": "Konečná",
+  "railways_unlimited.schedule.instruction.terminus.summary": "Konečná"
 }
