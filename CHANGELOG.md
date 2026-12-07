@@ -71,6 +71,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   subfolders) are sent to players when they join and can be browsed and previewed in game.
   `/railways_unlimited sounds reload` picks up changed files. MP3 decoding uses JavaMP3 (MIT).
 
+### Fixed
+- With Create Railways Navigator, a late train keeps its delay when the world is loaded again; Navigator anchored
+  its timetable anew there, so the train suddenly ran on time.
+
 ## [0.1.0-beta.3] - 2026-12-04
 
 Tested in multiplayer on a dedicated server with two players without problems: each player keeps their own

@@ -14,7 +14,8 @@
     "navigator.TerminusTripMixin",
     "navigator.TerminusTrainMixin",
     "navigator.TerminusTitleMixin",
-    "navigator.TerminusStopoversMixin"
+    "navigator.TerminusStopoversMixin",
+    "navigator.RestoredTimetableMixin"
   ],
   "client": [
     "client.PassengerInfoDayMixin",
