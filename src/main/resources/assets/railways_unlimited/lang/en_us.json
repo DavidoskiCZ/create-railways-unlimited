@@ -284,5 +284,7 @@
   "railways_unlimited.configuration.realClock.tooltip": "With Create Railways Navigator: its clock shows the server's real time; day and night in the world go on as always.",
   "railways_unlimited.configuration.keepDelays.tooltip": "With Create Railways Navigator: a train with at least one Dynamic Delay wait keeps its delay until it catches up, instead of Navigator resetting its timetable regularly. Trains without one still reset.",
   "railways_unlimited.rules.variable.arrival_second": "arrival s",
-  "railways_unlimited.rules.variable.departure_second": "departure s"
+  "railways_unlimited.rules.variable.departure_second": "departure s",
+  "railways_unlimited.rules.variable.line": "line",
+  "railways_unlimited.rules.variable.category": "category"
 }

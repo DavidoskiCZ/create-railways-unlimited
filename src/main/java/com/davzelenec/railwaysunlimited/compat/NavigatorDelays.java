@@ -5,10 +5,13 @@ import java.util.UUID;
 
 import de.mrjulsen.crn.api.core.RailwayBackendApi;
 import de.mrjulsen.crn.api.core.snapshot.DelayReport;
+import de.mrjulsen.crn.core.schedule.JourneySection;
 import de.mrjulsen.crn.core.schedule.JourneyStop;
 import de.mrjulsen.crn.core.timing.StopTimings;
 import de.mrjulsen.crn.core.timing.StopTimes;
 import de.mrjulsen.crn.core.train.TrackedTrain;
+import de.mrjulsen.crn.data.settings.TrainCategory;
+import de.mrjulsen.crn.data.settings.TrainLine;
 import de.mrjulsen.mcdragonlib.util.time.DLTime;
 import de.mrjulsen.mcdragonlib.util.time.TimeContext;
 import de.mrjulsen.mcdragonlib.util.time.VanillaTimeSystem;
@@ -72,6 +75,28 @@ final class NavigatorDelays {
 			int[] arrival = clock(times.arrival());
 			int[] departure = clock(times.departure());
 			return new int[] { arrival[0], arrival[1], arrival[2], departure[0], departure[1], departure[2] };
+		}
+		return null;
+	}
+
+	/**
+	 * Train line and category of the schedule section of the train's next stop at {@code station} (its current or
+	 * next stop when null): {line, category}, each null when the section names none; null when unknown.
+	 */
+	static String[] line(UUID train, String station) {
+		if (!RailwayBackendApi.isActive())
+			return null;
+		Optional<TrackedTrain> tracked = RailwayBackendApi.getTrackedTrain(train);
+		if (tracked.isEmpty())
+			return null;
+		for (JourneyStop stop : tracked.get().getUpcomingStops()) {
+			if (station != null && !station.equals(stop.getStationName()))
+				continue;
+			JourneySection section = stop.getSection();
+			if (section == null)
+				return null;
+			return new String[] { section.getTrainLine().map(TrainLine::getLineName).orElse(null),
+				section.getTrainCategory().map(TrainCategory::getCategoryName).orElse(null) };
 		}
 		return null;
 	}

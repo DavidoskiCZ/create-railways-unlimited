@@ -26,7 +26,10 @@ public enum Variable {
 	ARRIVAL_SECOND("arrival_second", true),
 	DEPARTURE_HOUR("departure_hour", true),
 	DEPARTURE_MINUTE("departure_minute", true),
-	DEPARTURE_SECOND("departure_second", true);
+	DEPARTURE_SECOND("departure_second", true),
+	/** Create Railways Navigator's train line and train category of the schedule section (e.g. "S1", "IC"). */
+	LINE("line", false),
+	CATEGORY("category", false);
 
 	public final String key;
 	public final boolean number;

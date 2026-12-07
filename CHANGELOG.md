@@ -75,6 +75,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   one "Dynamic Delay" wait keeps its delay until it has caught up, instead of Navigator re-anchoring its timetable
   every few schedule sections. Trains without one still re-anchor at each new section (they cannot catch up).
 
+- Announcement values [line] and [category] with Create Railways Navigator: the train line and train category of
+  the schedule section (Navigator's "travel section" instruction) the train is on at that stop, e.g. to play
+  `lines/[line].ogg`. Empty without Navigator or when the section names none.
+
 ### Fixed
 - With Create Railways Navigator, a late train keeps its delay when the world is loaded again; Navigator anchored
   its timetable anew there, so the train suddenly ran on time.

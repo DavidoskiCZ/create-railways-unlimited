@@ -70,6 +70,28 @@ public final class Navigator {
 		values.put(Variable.DEPARTURE_SECOND, String.valueOf(times[5]));
 	}
 
+	/**
+	 * [line] and [category] from Navigator: the train line and category of the schedule section the train's next
+	 * stop at {@code station} (its current or next stop when null) belongs to; left out when it names none.
+	 */
+	public static void putLine(Map<Variable, String> values, UUID train, String station) {
+		if (!loaded())
+			return;
+		String[] line;
+		try {
+			line = NavigatorDelays.line(train, station);
+		} catch (LinkageError | RuntimeException e) {
+			fail(e);
+			return;
+		}
+		if (line == null)
+			return;
+		if (line[0] != null && !line[0].isBlank())
+			values.put(Variable.LINE, line[0]);
+		if (line[1] != null && !line[1].isBlank())
+			values.put(Variable.CATEGORY, line[1]);
+	}
+
 	private static void fail(Throwable e) {
 		failed = true;
 		RailwaysUnlimited.LOGGER.warn("Create Railways Navigator could not be read (has it changed?); using our own delays, no timetable times", e);

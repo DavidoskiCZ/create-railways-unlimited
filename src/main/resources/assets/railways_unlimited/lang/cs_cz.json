@@ -284,5 +284,7 @@
   "railways_unlimited.configuration.realClock.tooltip": "S Create Railways Navigatorem: jeho hodiny ukazují reálný čas serveru; den a noc ve světě se střídají jako vždy.",
   "railways_unlimited.configuration.keepDelays.tooltip": "S Create Railways Navigatorem: vlak s aspoň jedním čekáním Dynamic Delay drží zpoždění, dokud ho nedožene, místo pravidelného resetu jízdního řádu Navigatorem. Vlaky bez něj se resetují dál.",
   "railways_unlimited.rules.variable.arrival_second": "příjezd s",
-  "railways_unlimited.rules.variable.departure_second": "odjezd s"
+  "railways_unlimited.rules.variable.departure_second": "odjezd s",
+  "railways_unlimited.rules.variable.line": "linka",
+  "railways_unlimited.rules.variable.category": "kategorie"
 }
