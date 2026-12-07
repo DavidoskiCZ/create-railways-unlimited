@@ -21,7 +21,10 @@
     "client.BoardTimeWidthMixin",
     "client.BoardRowsFocusMixin",
     "client.BoardRowsTableMixin",
-    "client.DurationSecondsMixin"
+    "client.DurationSecondsMixin",
+    "client.DepartureBoardRowsMixin",
+    "client.DelayTextMixin",
+    "client.DelayTextSimpleMixin"
   ],
   "injectors": {
     "defaultRequire": 0
