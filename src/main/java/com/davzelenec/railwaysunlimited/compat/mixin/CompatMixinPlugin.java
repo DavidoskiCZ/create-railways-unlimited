@@ -25,6 +25,9 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
 		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.client.")
 			|| mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.navigator."))
 			return LoadingModList.get().getModFileById("createrailwaysnavigator") != null;
+		// into Create Track Map's web server
+		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.trackmap."))
+			return LoadingModList.get().getModFileById("createtrackmap") != null;
 		// the others go into DragonLib (Navigator's library)
 		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin."))
 			return LoadingModList.get().getModFileById("dragonlib") != null;

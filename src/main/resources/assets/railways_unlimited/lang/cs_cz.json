@@ -286,5 +286,14 @@
   "railways_unlimited.rules.variable.arrival_second": "příjezd s",
   "railways_unlimited.rules.variable.departure_second": "odjezd s",
   "railways_unlimited.rules.variable.line": "linka",
-  "railways_unlimited.rules.variable.category": "kategorie"
+  "railways_unlimited.rules.variable.category": "kategorie",
+  "railways_unlimited.configuration.trackmap": "Create Track Map",
+  "railways_unlimited.configuration.trackmap.tooltip": "Nastavení webové mapy Create Track Map.",
+  "railways_unlimited.configuration.trackmap.button": "Create Track Map",
+  "railways_unlimited.configuration.trackMapTrains": "Track Map: linka, cíl a zpoždění",
+  "railways_unlimited.configuration.trackMapTrains.tooltip": "S Create Track Map: po najetí na vlak jedoucí podle jízdního řádu se ukáže jeho linka (Create Railways Navigator) a cíl, např. S1 → C, a vlaky se kreslí zeleně, oranžově nebo červeně podle zpoždění.",
+  "railways_unlimited.configuration.trackMapLateSeconds": "Track Map: oranžová od (s)",
+  "railways_unlimited.configuration.trackMapLateSeconds.tooltip": "Zpoždění, od kterého se vlak kreslí oranžově, v sekundách.",
+  "railways_unlimited.configuration.trackMapVeryLateSeconds": "Track Map: červená od (s)",
+  "railways_unlimited.configuration.trackMapVeryLateSeconds.tooltip": "Zpoždění, od kterého se vlak kreslí červeně, v sekundách."
 }

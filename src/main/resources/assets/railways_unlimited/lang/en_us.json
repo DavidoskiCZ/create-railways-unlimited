@@ -286,5 +286,14 @@
   "railways_unlimited.rules.variable.arrival_second": "arrival s",
   "railways_unlimited.rules.variable.departure_second": "departure s",
   "railways_unlimited.rules.variable.line": "line",
-  "railways_unlimited.rules.variable.category": "category"
+  "railways_unlimited.rules.variable.category": "category",
+  "railways_unlimited.configuration.trackmap": "Create Track Map",
+  "railways_unlimited.configuration.trackmap.tooltip": "Settings for Create Track Map's web map.",
+  "railways_unlimited.configuration.trackmap.button": "Create Track Map",
+  "railways_unlimited.configuration.trackMapTrains": "Track Map: line, destination and delay",
+  "railways_unlimited.configuration.trackMapTrains.tooltip": "With Create Track Map: hovering a train driving by schedule shows its line (Create Railways Navigator) and destination, e.g. S1 → C, and trains are drawn green, orange or red by their delay.",
+  "railways_unlimited.configuration.trackMapLateSeconds": "Track Map: orange from (s)",
+  "railways_unlimited.configuration.trackMapLateSeconds.tooltip": "Delay from which a train is drawn orange, in seconds.",
+  "railways_unlimited.configuration.trackMapVeryLateSeconds": "Track Map: red from (s)",
+  "railways_unlimited.configuration.trackMapVeryLateSeconds.tooltip": "Delay from which a train is drawn red, in seconds."
 }

@@ -16,7 +16,9 @@
     "navigator.TerminusTitleMixin",
     "navigator.TerminusStopoversMixin",
     "navigator.RestoredTimetableMixin",
-    "navigator.KeepDelaysMixin"
+    "navigator.KeepDelaysMixin",
+    "trackmap.TrackMapTrainDataMixin",
+    "trackmap.TrackMapScriptMixin"
   ],
   "client": [
     "client.PassengerInfoDayMixin",

@@ -88,12 +88,15 @@ public class RailwaysUnlimited {
 		});
 		NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
 			RealClock.worldStopped();
+			com.davzelenec.railwaysunlimited.compat.TrackMapTrains.clear();
 			SpeakerGroups.clearLoaded();
 			TrainSpeakers.clear();
 		});
 		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
 			SoundTransfer.tick(event.getServer());
 			RealClock.tick(event.getServer());
+			if (event.getServer().getTickCount() % 20 == 0)
+				com.davzelenec.railwaysunlimited.compat.TrackMapTrains.tick(event.getServer());
 			if (event.getServer().overworld().getGameTime() % StationTriggers.INTERVAL == 0)
 				TrainDelays.get(event.getServer()).tick(event.getServer());
 			TrainSpeakers.tick(event.getServer());

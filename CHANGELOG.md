@@ -79,6 +79,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   the schedule section (Navigator's "travel section" instruction) the train is on at that stop, e.g. to play
   `lines/[line].ogg`. Empty without Navigator or when the section names none.
 
+- Server option "Track Map: line, destination and delay" (off by default): with Create Track Map, hovering a train
+  that drives by schedule on its web map shows its line (from Create Railways Navigator) and destination, e.g.
+  "S1 → C" (without a line its name), and trains are drawn green, orange or red by their delay (orange from 60 s,
+  red from 300 s, both adjustable).
+
 ### Fixed
 - With Create Railways Navigator, a late train keeps its delay when the world is loaded again; Navigator anchored
   its timetable anew there, so the train suddenly ran on time.

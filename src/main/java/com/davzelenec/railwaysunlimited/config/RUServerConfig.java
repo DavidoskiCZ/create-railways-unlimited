@@ -15,6 +15,9 @@ public final class RUServerConfig {
 	public static final ModConfigSpec.EnumValue<Editing> SPEAKER_EDITING;
 	public static final ModConfigSpec.BooleanValue REAL_CLOCK;
 	public static final ModConfigSpec.BooleanValue KEEP_DELAYS;
+	public static final ModConfigSpec.BooleanValue TRACK_MAP_TRAINS;
+	public static final ModConfigSpec.IntValue TRACK_MAP_LATE_SECONDS;
+	public static final ModConfigSpec.IntValue TRACK_MAP_VERY_LATE_SECONDS;
 
 	/** Who may change speakers. */
 	public enum Editing { ANYONE, ADMINS }
@@ -73,6 +76,22 @@ public final class RUServerConfig {
 				"in its server settings). Trains without one still reset at each new schedule section.")
 			.translation("railways_unlimited.configuration.keepDelays")
 			.define("keepDelays", false);
+		builder.pop();
+		builder.push("trackmap");
+		TRACK_MAP_TRAINS = builder
+			.comment("With Create Track Map installed: its web map shows a train driving by schedule by its line (from",
+				"Create Railways Navigator) and destination when hovered, e.g. \"S1 → C\", and draws it green, orange",
+				"or red by its delay. Trains without a schedule stay as they are.")
+			.translation("railways_unlimited.configuration.trackMapTrains")
+			.define("trains", false);
+		TRACK_MAP_LATE_SECONDS = builder
+			.comment("Delay from which a train is drawn orange on Create Track Map's map, in seconds.")
+			.translation("railways_unlimited.configuration.trackMapLateSeconds")
+			.defineInRange("lateSeconds", 60, 1, 86400);
+		TRACK_MAP_VERY_LATE_SECONDS = builder
+			.comment("Delay from which a train is drawn red on Create Track Map's map, in seconds.")
+			.translation("railways_unlimited.configuration.trackMapVeryLateSeconds")
+			.defineInRange("veryLateSeconds", 300, 1, 86400);
 		builder.pop();
 		SPEC = builder.build();
 	}
