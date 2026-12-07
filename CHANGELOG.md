@@ -51,6 +51,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   clock): the timetable times from Navigator at the station, on a train for the stop it stands in or heads to.
   On the departure board, as on the platform boards, the time column fits these times and a late train's real
   time goes under its scheduled one.
+  "Train terminates here" stays in the train's row of the departure board instead of also running across the
+  info line at the bottom, and without the exclamation mark.
 - With Create Railways Navigator, trains whose schedule marks a terminus show the nearest terminus ahead as their
   destination (boards, train displays, Travel Companion) instead of the schedule's last station or title; at the
   terminus itself "Terminates here"; the stops "via" end at that terminus. The Terminus instruction has an option

@@ -1,9 +1,12 @@
 package com.davzelenec.railwaysunlimited.compat.mixin.client;
 
+import java.util.List;
+
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import com.davzelenec.railwaysunlimited.compat.RealClock;
+import com.davzelenec.railwaysunlimited.compat.client.BoardStatusLine;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -33,12 +36,28 @@ public interface DelayTextMixin {
 		return original.call(key, args);
 	}
 
-	/** The "minutes" after it: the duration names its own units. */
+	/**
+	 * The "minutes" after it: the duration names its own units. "Train terminates here!" without the exclamation
+	 * mark: a board states it, it does not shout.
+	 */
 	@WrapOperation(method = "announcements", at = @At(value = "INVOKE",
 		target = "Lde/mrjulsen/crn/client/lang/CustomLanguage;translate(Ljava/lang/String;)Lnet/minecraft/network/chat/MutableComponent;"))
 	private MutableComponent railwaysUnlimited$unit(String key, Operation<MutableComponent> original) {
 		if (RealClock.active() && key.endsWith(".ber.delay_abs_suffix"))
 			return Component.empty();
-		return original.call(key);
+		MutableComponent text = original.call(key);
+		if (key.endsWith(".ber.train_terminates")) {
+			String plain = text.getString().strip();
+			if (plain.endsWith("!"))
+				return Component.literal(plain.substring(0, plain.length() - 1).stripTrailing()).withStyle(text.getStyle());
+		}
+		return text;
+	}
+
+	/** "Train terminates here" is left out of the departure board's info line, see DepartureBoardStatusMixin. */
+	@WrapOperation(method = "announcements", at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z",
+		ordinal = 1))
+	private boolean railwaysUnlimited$terminatesInRow(List<Object> content, Object text, Operation<Boolean> original) {
+		return !BoardStatusLine.building() && original.call(content, text);
 	}
 }

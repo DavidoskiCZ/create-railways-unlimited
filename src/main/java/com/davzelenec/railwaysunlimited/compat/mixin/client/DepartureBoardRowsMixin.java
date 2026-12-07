@@ -1,5 +1,7 @@
 package com.davzelenec.railwaysunlimited.compat.mixin.client;
 
+import java.util.List;
+
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -18,11 +20,17 @@ import com.llamalad7.mixinextras.sugar.Local;
 
 import de.mrjulsen.crn.api.core.snapshot.BoardEntry;
 import de.mrjulsen.crn.block.blockentity.AdvancedDisplayBlockEntity;
+import de.mrjulsen.crn.block.display.properties.DepartureBoardDisplayTableSettings;
 import de.mrjulsen.crn.block.display.properties.components.ITimeDisplaySetting;
+import de.mrjulsen.crn.block.display.properties.components.ITrainStopTypeSetting;
+import de.mrjulsen.crn.client.ber.AdvancedDisplayRenderInstance;
+import de.mrjulsen.crn.client.ber.variants.AbstractAdvancedDisplayRenderer;
 import de.mrjulsen.crn.block.properties.ETimeDisplay;
+import de.mrjulsen.mcdragonlib.client.ber.BERGraphics;
 import de.mrjulsen.mcdragonlib.client.ber.BERLabel;
 import de.mrjulsen.mcdragonlib.client.util.DLGraphics;
 import de.mrjulsen.mcdragonlib.util.DLColor;
+import de.mrjulsen.mcdragonlib.util.TextUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -32,13 +40,14 @@ import net.minecraft.network.chat.Component;
  * scrolled however wide the board was. With either on, the time column is as wide as such a time, and a late
  * train's real time goes under its scheduled one (as on the platform boards) instead of into a column of its own;
  * its row takes two lines and pushes the rows after it down, rows pushed past the last line are hidden, and the
- * row stripes move with the rows.
+ * row stripes move with the rows. In such a row the info box uses both lines when it has more than one thing to
+ * say.
  */
 @Mixin(targets = "de.mrjulsen.crn.client.ber.variants.BERDepartureBoardTable", remap = false)
 public abstract class DepartureBoardRowsMixin {
 	private static final float LINE_HEIGHT = 5.4f, FIRST_ROW = LINE_HEIGHT + 3, TEXT_SCALE = 0.4f;
 	/** Navigator's label slots in a row: time, real time, train, destination, platform, via, info. */
-	private static final int TIME = 0, REAL_TIME = 1;
+	private static final int TIME = 0, REAL_TIME = 1, INFO = 6;
 
 	@Shadow
 	private int maxLines;
@@ -52,6 +61,9 @@ public abstract class DepartureBoardRowsMixin {
 	private boolean[] railwaysUnlimited$rowLate = new boolean[0];
 	@Unique
 	private boolean[] railwaysUnlimited$rowHidden = new boolean[0];
+	/** A late row's second info line, or null. */
+	@Unique
+	private BERLabel[] railwaysUnlimited$infoBelow = new BERLabel[0];
 
 	@Unique
 	private static boolean railwaysUnlimited$on(AdvancedDisplayBlockEntity board) {
@@ -102,6 +114,7 @@ public abstract class DepartureBoardRowsMixin {
 		railwaysUnlimited$rowShift[index] = 0;
 		railwaysUnlimited$rowLate[index] = false;
 		railwaysUnlimited$rowHidden[index] = false;
+		railwaysUnlimited$infoBelow[index] = null;
 		if (!railwaysUnlimited$on(board))
 			return;
 		BERLabel[] row = lines[index];
@@ -118,6 +131,7 @@ public abstract class DepartureBoardRowsMixin {
 			for (BERLabel label : row)
 				if (label != null)
 					label.text.set(Component.empty());
+		railwaysUnlimited$secondInfoLine(board, stop, index, row[INFO], late && !hidden, y + LINE_HEIGHT);
 		railwaysUnlimited$rowShift[index] = railwaysUnlimited$shift;
 		railwaysUnlimited$rowLate[index] = late;
 		railwaysUnlimited$rowHidden[index] = hidden;
@@ -131,6 +145,56 @@ public abstract class DepartureBoardRowsMixin {
 			railwaysUnlimited$rowShift = new float[n];
 			railwaysUnlimited$rowLate = new boolean[n];
 			railwaysUnlimited$rowHidden = new boolean[n];
+			railwaysUnlimited$infoBelow = new BERLabel[n];
+		}
+	}
+
+	/**
+	 * A late row has two lines: its info box shows its first announcement (e.g. "Train terminates here") on the
+	 * first and the others (the delay) on the second, instead of scrolling them all in one.
+	 */
+	@Unique
+	private void railwaysUnlimited$secondInfoLine(AdvancedDisplayBlockEntity board, BoardEntry stop, int index,
+		BERLabel info, boolean twoLines, float y) {
+		if (info == null || !twoLines)
+			return;
+		@SuppressWarnings("unchecked")
+		AbstractAdvancedDisplayRenderer<DepartureBoardDisplayTableSettings> self =
+			(AbstractAdvancedDisplayRenderer<DepartureBoardDisplayTableSettings>) (Object) this;
+		List<Component> content = self.announcements(board, stop,
+			ITrainStopTypeSetting.resolveDirection(stop, self.getDisplaySettings(board)));
+		if (content.size() < 2)
+			return;
+		info.text.set(content.get(0));
+		BERLabel below = new BERLabel();
+		below.verticalScale.set(info.verticalScale.get());
+		below.horizontalScale.set(info.horizontalScale.get());
+		below.horizontalScrollMode.set(info.horizontalScrollMode.get());
+		below.horizontalScrollingSpeed.set(info.horizontalScrollingSpeed.get());
+		below.color.set(info.color.get());
+		below.backgroundColor.set(info.backgroundColor.get());
+		below.fullBackground.set(info.fullBackground.get());
+		below.backgroundPadding.set(info.backgroundPadding.get());
+		below.preferredSize.set(info.preferredSize.get());
+		below.clippingArea.set(info.clippingArea.get());
+		below.glowing.set(board.isGlowing());
+		below.x.set(info.x.get());
+		below.y.set(y);
+		below.text.set(TextUtils.concat(TextUtils.text(" - "), content.subList(1, content.size())));
+		railwaysUnlimited$infoBelow[index] = below;
+	}
+
+	@Inject(method = "render(Lde/mrjulsen/mcdragonlib/client/ber/BERGraphics;FLde/mrjulsen/crn/client/ber/AdvancedDisplayRenderInstance;IZ)V", at = @At("TAIL"))
+	private void railwaysUnlimited$renderInfoBelow(BERGraphics<AdvancedDisplayBlockEntity> graphics, float partialTicks,
+		AdvancedDisplayRenderInstance parent, int light, boolean backSide, CallbackInfo ci) {
+		for (int i = 0; i < railwaysUnlimited$infoBelow.length && i < maxLines; i++) {
+			BERLabel below = railwaysUnlimited$infoBelow[i];
+			if (below == null)
+				continue;
+			graphics.poseStack().pushPose();
+			graphics.poseStack().translate(0, 0, 0.05f);
+			below.render(graphics);
+			graphics.poseStack().popPose();
 		}
 	}
 

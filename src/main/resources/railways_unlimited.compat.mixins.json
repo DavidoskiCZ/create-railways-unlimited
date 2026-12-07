@@ -29,7 +29,8 @@
     "client.DepartureBoardRowsMixin",
     "client.DelayTextMixin",
     "client.DelayTextSimpleMixin",
-    "client.TerminatesHereMixin"
+    "client.TerminatesHereMixin",
+    "client.DepartureBoardStatusMixin"
   ],
   "injectors": {
     "defaultRequire": 0
