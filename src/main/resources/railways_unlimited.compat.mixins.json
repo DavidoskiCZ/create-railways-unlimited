@@ -9,7 +9,11 @@
     "DragonLibWorldTimeMixin",
     "DLTimeWorldTimeMixin",
     "GameTimeWorldTimeMixin",
-    "TimeFormatSecondsMixin"
+    "TimeFormatSecondsMixin",
+    "navigator.TerminusDestinationMixin",
+    "navigator.TerminusSectionMixin",
+    "navigator.TerminusTitleMixin",
+    "navigator.TerminusStopoversMixin"
   ],
   "client": [
     "client.PassengerInfoDayMixin",
@@ -24,7 +28,8 @@
     "client.DurationSecondsMixin",
     "client.DepartureBoardRowsMixin",
     "client.DelayTextMixin",
-    "client.DelayTextSimpleMixin"
+    "client.DelayTextSimpleMixin",
+    "client.TerminatesHereMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -29,8 +29,8 @@ public final class TrainInfo {
 
 	/**
 	 * Where the train goes: the next station marked "Terminus" in its schedule. While it stands in a terminus, the
-	 * one after (its way back). Without any terminus the schedule's title ("Update schedule title"), else the last
-	 * station of the schedule.
+	 * one after (its way back) if that terminus shows the way back after arrival. Without any terminus the
+	 * schedule's title ("Update schedule title"), else the last station of the schedule.
 	 */
 	public static String destination(Train train) {
 		ScheduleRuntime runtime = train.runtime;
@@ -153,39 +153,21 @@ public final class TrainInfo {
 		return ticks;
 	}
 
-	/** Null when the schedule marks no terminus ahead. */
+	/**
+	 * Null when the schedule marks no terminus ahead. Standing in a terminus, the next one after it if the terminus
+	 * shows the way back after arrival, else this one.
+	 */
 	@Nullable
 	private static String nextTerminus(ScheduleRuntime runtime, Schedule schedule) {
-		List<ScheduleEntry> entries = schedule.entries;
-		int size = entries.size();
-		int current = Math.clamp(runtime.currentEntry, 0, Math.max(0, size - 1));
-		boolean standing = runtime.state == ScheduleRuntime.State.POST_TRANSIT;
-		for (int offset = 0; offset < size; offset++) {
-			int index = current + offset;
-			if (index >= size) {
-				if (!schedule.cyclic)
-					return null;
-				index %= size;
-			}
-			if (!(entries.get(index).instruction instanceof TerminusInstruction))
-				continue;
-			// the station it marks: the nearest "travel to" before it
-			for (int back = 1; back < size; back++) {
-				int stationIndex = Math.floorMod(index - back, size);
-				if (!(entries.get(stationIndex).instruction instanceof DestinationInstruction destination)
-					|| !isStop(destination))
-					continue;
-				int stationOffset = offset - back;
-				// behind the train (already left), or the terminus it stands in: look further
-				if (stationOffset < 0 || standing && stationIndex == current)
-					break;
-				return filterName(destination);
-			}
-		}
-		return null;
+		int current = runtime.currentEntry;
+		TerminusInstruction.Found found = TerminusInstruction.next(schedule, current, false);
+		if (found != null && found.stationEntry() == current && runtime.state == ScheduleRuntime.State.POST_TRANSIT
+			&& found.mark().wayBack() == TerminusInstruction.WayBack.AFTER_ARRIVAL)
+			found = TerminusInstruction.next(schedule, current, true);
+		return found == null ? null : filterName(found.station());
 	}
 
-	private static String filterName(DestinationInstruction destination) {
+	public static String filterName(DestinationInstruction destination) {
 		return destination.getFilter().replace("*", "").trim();
 	}
 

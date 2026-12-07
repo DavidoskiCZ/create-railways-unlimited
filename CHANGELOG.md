@@ -51,6 +51,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   clock): the timetable times from Navigator at the station, on a train for the stop it stands in or heads to.
   On the departure board, as on the platform boards, the time column fits these times and a late train's real
   time goes under its scheduled one.
+- With Create Railways Navigator, trains whose schedule marks a terminus show the nearest terminus ahead as their
+  destination (boards, train displays, Travel Companion) instead of the schedule's last station or title; at the
+  terminus itself "Terminates here"; the stops "via" end at that terminus. The Terminus instruction has an option
+  for when the way back shows there: after arrival (default, as announcements did so far), after departure, or never
+  (the train goes to a depot; Navigator then shows no departure from there). Announcements follow the same option.
 - Jingles for a speaker group or train: an intro before the first announcement of a run, a separator between
   queued ones and an outro once the queue is empty; each is a list of steps like an announcement, empty ones are
   skipped. "Try" plays a rule with its jingles; each jingle can be tried alone.

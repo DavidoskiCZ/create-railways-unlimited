@@ -22,7 +22,8 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
 		// into Create Railways Navigator itself
-		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.client."))
+		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.client.")
+			|| mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.navigator."))
 			return LoadingModList.get().getModFileById("createrailwaysnavigator") != null;
 		// the others go into DragonLib (Navigator's library)
 		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin."))
