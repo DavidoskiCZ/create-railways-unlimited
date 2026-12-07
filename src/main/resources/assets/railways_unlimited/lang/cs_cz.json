@@ -269,6 +269,7 @@
   "railways_unlimited.rules.variable.delay_minutes": "zpoždění min",
   "railways_unlimited.rules.variable.delay_seconds": "zpoždění s",
   "railways_unlimited.configuration.realClock": "Navigator: reálný čas",
+  "railways_unlimited.configuration.keepDelays": "Navigator: držet zpoždění",
   "railways_unlimited.configuration.navigator": "Create Railways Navigator",
   "railways_unlimited.configuration.navigator.tooltip": "Nastavení obrazovek a tabulí Create Railways Navigatoru.",
   "railways_unlimited.configuration.navigator.button": "Create Railways Navigator",
@@ -281,6 +282,7 @@
   "railways_unlimited.configuration.navigatorSeconds.tooltip": "S Create Railways Navigatorem a zapnutým reálným časem serveru: časy se sekundami (hh:mm:ss).",
   "railways_unlimited.configuration.navigatorBothTimes.tooltip": "S Create Railways Navigatorem: u zastávky příjezd i odjezd tam, kde Navigator ukazuje jen jeden z nich.",
   "railways_unlimited.configuration.realClock.tooltip": "S Create Railways Navigatorem: jeho hodiny ukazují reálný čas serveru; den a noc ve světě se střídají jako vždy.",
+  "railways_unlimited.configuration.keepDelays.tooltip": "S Create Railways Navigatorem: vlak s aspoň jedním čekáním Dynamic Delay drží zpoždění, dokud ho nedožene, místo pravidelného resetu jízdního řádu Navigatorem. Vlaky bez něj se resetují dál.",
   "railways_unlimited.rules.variable.arrival_second": "příjezd s",
   "railways_unlimited.rules.variable.departure_second": "odjezd s"
 }

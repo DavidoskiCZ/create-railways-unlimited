@@ -269,6 +269,7 @@
   "railways_unlimited.rules.variable.delay_minutes": "delay min",
   "railways_unlimited.rules.variable.delay_seconds": "delay s",
   "railways_unlimited.configuration.realClock": "Navigator: real clock",
+  "railways_unlimited.configuration.keepDelays": "Navigator: keep delays",
   "railways_unlimited.configuration.navigator": "Create Railways Navigator",
   "railways_unlimited.configuration.navigator.tooltip": "Settings for Create Railways Navigator screens and boards.",
   "railways_unlimited.configuration.navigator.button": "Create Railways Navigator",
@@ -281,6 +282,7 @@
   "railways_unlimited.configuration.navigatorSeconds.tooltip": "With Create Railways Navigator and the server's real clock on: show times with seconds (hh:mm:ss).",
   "railways_unlimited.configuration.navigatorBothTimes.tooltip": "With Create Railways Navigator: show both arrival and departure of a stop where it shows only one of them.",
   "railways_unlimited.configuration.realClock.tooltip": "With Create Railways Navigator: its clock shows the server's real time; day and night in the world go on as always.",
+  "railways_unlimited.configuration.keepDelays.tooltip": "With Create Railways Navigator: a train with at least one Dynamic Delay wait keeps its delay until it catches up, instead of Navigator resetting its timetable regularly. Trains without one still reset.",
   "railways_unlimited.rules.variable.arrival_second": "arrival s",
   "railways_unlimited.rules.variable.departure_second": "departure s"
 }

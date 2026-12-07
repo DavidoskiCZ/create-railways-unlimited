@@ -71,6 +71,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   subfolders) are sent to players when they join and can be browsed and previewed in game.
   `/railways_unlimited sounds reload` picks up changed files. MP3 decoding uses JavaMP3 (MIT).
 
+- Server option "Navigator: keep delays" (off by default): with Create Railways Navigator, a train with at least
+  one "Dynamic Delay" wait keeps its delay until it has caught up, instead of Navigator re-anchoring its timetable
+  every few schedule sections. Trains without one still re-anchor at each new section (they cannot catch up).
+
 ### Fixed
 - With Create Railways Navigator, a late train keeps its delay when the world is loaded again; Navigator anchored
   its timetable anew there, so the train suddenly ran on time.

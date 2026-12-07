@@ -14,6 +14,7 @@ public final class RUServerConfig {
 	public static final ModConfigSpec.IntValue PAUSE_LONG_MS;
 	public static final ModConfigSpec.EnumValue<Editing> SPEAKER_EDITING;
 	public static final ModConfigSpec.BooleanValue REAL_CLOCK;
+	public static final ModConfigSpec.BooleanValue KEEP_DELAYS;
 
 	/** Who may change speakers. */
 	public enum Editing { ANYONE, ADMINS }
@@ -66,6 +67,12 @@ public final class RUServerConfig {
 				"one real second per second. Day and night in the world go on as always.")
 			.translation("railways_unlimited.configuration.realClock")
 			.define("realClock", false);
+		KEEP_DELAYS = builder
+			.comment("With Create Railways Navigator installed: a train with at least one \"Dynamic Delay\" wait keeps its",
+				"delay until it has caught up, instead of Navigator's regular timetable reset (\"auto_reset_timings\"",
+				"in its server settings). Trains without one still reset at each new schedule section.")
+			.translation("railways_unlimited.configuration.keepDelays")
+			.define("keepDelays", false);
 		builder.pop();
 		SPEC = builder.build();
 	}
@@ -96,6 +103,10 @@ public final class RUServerConfig {
 			? new com.davzelenec.railwaysunlimited.speaker.rules.Announcer.PausePresets(PAUSE_SHORT_MS.get(),
 				PAUSE_MEDIUM_MS.get(), PAUSE_LONG_MS.get())
 			: new com.davzelenec.railwaysunlimited.speaker.rules.Announcer.PausePresets(150, 400, 1000);
+	}
+
+	public static boolean keepDelays() {
+		return SPEC.isLoaded() && KEEP_DELAYS.get();
 	}
 
 	private RUServerConfig() {}
