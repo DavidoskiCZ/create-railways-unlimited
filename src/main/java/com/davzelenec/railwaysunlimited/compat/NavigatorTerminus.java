@@ -100,6 +100,52 @@ public final class NavigatorTerminus {
 		return stopovers;
 	}
 
+	/**
+	 * The stops of the trip the train is on: from the terminus it set out from (or the schedule's first stop) to
+	 * the terminus it heads to, both included, in travel order. Null to leave it to Navigator.
+	 */
+	@Nullable
+	public static List<JourneyStop> trip(TrackedTrain tracked) {
+		JourneyStop current = tracked.getCurrentStop().orElse(null);
+		Target target = target(tracked, current);
+		if (target == null)
+			return null;
+		Schedule schedule = schedule(tracked);
+		int end = target.here() ? current.entryIndex() : target.terminus().stationEntry();
+		TrainJourney journey = tracked.getJourney();
+		if (journey.getStops().isEmpty())
+			return null;
+		int start = -1;
+		int last = -1;
+		for (JourneyStop stop : journey.getStops()) {
+			TerminusInstruction.Found found = TerminusInstruction.next(schedule, stop.entryIndex(), false);
+			if (found == null || found.stationEntry() != stop.entryIndex())
+				continue;
+			if (stop.entryIndex() < end)
+				start = stop.entryIndex();
+			last = stop.entryIndex();
+		}
+		if (start < 0)
+			start = schedule.cyclic && last >= 0 ? last : journey.getStops().get(0).entryIndex();
+		JourneyStop first = journey.getStopAtEntry(start).orElse(null);
+		if (first == null)
+			return null;
+		List<JourneyStop> trip = new ArrayList<>();
+		trip.add(first);
+		if (start == end && !schedule.cyclic)
+			return trip;
+		JourneyStop stop = first;
+		for (int i = 0; i < journey.getStopCount(); i++) {
+			stop = journey.getNextStop(stop).orElse(null);
+			if (stop == null)
+				return null;
+			trip.add(stop);
+			if (stop.entryIndex() == end)
+				return trip;
+		}
+		return null;
+	}
+
 	/** The train's destination where it is now. */
 	@Nullable
 	public static String destination(TrackedTrain tracked) {

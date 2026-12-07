@@ -11,7 +11,8 @@
     "GameTimeWorldTimeMixin",
     "TimeFormatSecondsMixin",
     "navigator.TerminusDestinationMixin",
-    "navigator.TerminusSectionMixin",
+    "navigator.TerminusTripMixin",
+    "navigator.TerminusTrainMixin",
     "navigator.TerminusTitleMixin",
     "navigator.TerminusStopoversMixin"
   ],
@@ -30,7 +31,8 @@
     "client.DelayTextMixin",
     "client.DelayTextSimpleMixin",
     "client.TerminatesHereMixin",
-    "client.DepartureBoardStatusMixin"
+    "client.DepartureBoardStatusMixin",
+    "client.PassengerInfoScheduleMixin"
   ],
   "injectors": {
     "defaultRequire": 0
