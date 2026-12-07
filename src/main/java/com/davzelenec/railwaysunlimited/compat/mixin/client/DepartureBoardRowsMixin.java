@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.compat.mixin.client;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.joml.Vector3f;
@@ -101,6 +102,15 @@ public abstract class DepartureBoardRowsMixin {
 		@At(value = "CONSTANT", args = "floatValue=12.0", ordinal = 2) })
 	private float railwaysUnlimited$rowTime(float width, @Local(argsOnly = true) AdvancedDisplayBlockEntity board) {
 		return railwaysUnlimited$on(board) ? Math.max(width, railwaysUnlimited$timeWidth()) : width;
+	}
+
+	/**
+	 * Each update lays out every row anew; a row's second info line from before must not outlive its train (when it
+	 * leaves the board, e.g. without a schedule now, no row update clears it).
+	 */
+	@Inject(method = "update", at = @At("HEAD"))
+	private void railwaysUnlimited$forgetRows(CallbackInfo ci) {
+		Arrays.fill(railwaysUnlimited$infoBelow, null);
 	}
 
 	@Inject(method = "updateContent", at = @At("TAIL"))
