@@ -66,7 +66,7 @@ final class StepEditors {
 		}
 
 		private int listTop() {
-			return fieldsTop() + 112;
+			return fieldsTop() + 88;
 		}
 
 		@Override
@@ -84,10 +84,6 @@ final class StepEditors {
 			addRenderableWidget(folder);
 			ValueChoice.add(this::addRenderableWidget, font, left + 70, y + 24, W - 70, step.value, params, true,
 				value -> step.value = value);
-			addRenderableWidget(CycleButton.onOffBuilder(step.split)
-				.withTooltip(on -> Tooltip.create(Component.translatable("railways_unlimited.rules.split_help")))
-				.create(left + 70, y + 48, W - 70, 18, Component.translatable("railways_unlimited.rules.split"),
-					(button, on) -> step.split = on));
 			addRenderableWidget(new LibraryList(this, listTop(), height - 36 - listTop()));
 			addBackDone(editable);
 			lock(editable);
@@ -115,7 +111,7 @@ final class StepEditors {
 			graphics.drawString(font, Component.translatable("railways_unlimited.rules.value"), left, y + 30, 0xFFFFFF);
 			graphics.drawString(font, Component.translatable("railways_unlimited.rules.library", "/" + browse), left,
 				listTop() - 11, 0xAAAAAA);
-			renderCheck(graphics, y + 72);
+			renderCheck(graphics, y + 50);
 		}
 
 		/** Which file the value leads to: only for typed text and example values, which are known in advance. */
@@ -130,10 +126,6 @@ final class StepEditors {
 			Set<String> files = new HashSet<>();
 			for (SoundEntry entry : ClientSoundCache.index())
 				files.add(entry.path());
-			if (step.split) {
-				renderSplitCheck(graphics, y, value, files);
-				return;
-			}
 			List<String> found = Announcer.candidates(step.folder, value, files);
 			Component text;
 			int color;
@@ -151,24 +143,6 @@ final class StepEditors {
 				color = 0x80FF80;
 			}
 			graphics.drawWordWrap(font, text, left, y, W, color);
-		}
-
-		/** Split: the files the parts lead to, the missing ones named. */
-		private void renderSplitCheck(GuiGraphics graphics, int y, String value, Set<String> files) {
-			String prefix = step.folder.isEmpty() || step.folder.endsWith("/") ? step.folder : step.folder + "/";
-			List<String> found = new ArrayList<>();
-			List<String> missing = new ArrayList<>();
-			for (String part : Announcer.parts(value)) {
-				List<String> candidates = Announcer.candidates(step.folder, part, files);
-				if (candidates.isEmpty())
-					missing.add(prefix + Announcer.fileName(part));
-				else
-					found.add(candidates.getFirst());
-			}
-			Component text = missing.isEmpty()
-				? Component.translatable("railways_unlimited.rules.file_found", String.join(", ", found))
-				: Component.translatable("railways_unlimited.rules.file_missing_named", String.join(", ", missing));
-			graphics.drawWordWrap(font, text, left, y, W, missing.isEmpty() ? 0x80FF80 : 0xFF8080);
 		}
 	}
 

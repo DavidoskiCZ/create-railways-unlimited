@@ -286,8 +286,5 @@
   "railways_unlimited.rules.variable.arrival_second": "arrival s",
   "railways_unlimited.rules.variable.departure_second": "departure s",
   "railways_unlimited.rules.variable.line": "line",
-  "railways_unlimited.rules.variable.category": "category",
-  "railways_unlimited.rules.split": "Split",
-  "railways_unlimited.rules.split_short": "(split)",
-  "railways_unlimited.rules.split_help": "Plays one file for each run of letters and each number of the value, e.g. \"S12\" plays S and 12, \"IC 512\" plays IC and 512. Spaces and other characters only separate."
+  "railways_unlimited.rules.variable.category": "category"
 }

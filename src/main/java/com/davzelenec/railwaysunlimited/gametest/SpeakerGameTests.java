@@ -106,27 +106,6 @@ public final class SpeakerGameTests {
 	}
 
 	@GameTest(template = TEMPLATE)
-	public static void splitValuePlaysLettersAndNumbers(GameTestHelper helper) {
-		helper.assertTrue(Announcer.parts("S12").equals(List.of("S", "12")), "S12: " + Announcer.parts("S12"));
-		helper.assertTrue(Announcer.parts("IC 512").equals(List.of("IC", "512")), "IC 512: " + Announcer.parts("IC 512"));
-		helper.assertTrue(Announcer.parts("R-7x").equals(List.of("R", "7", "x")), "R-7x: " + Announcer.parts("R-7x"));
-		Announcer announcer = new Announcer(Map.of(Variable.LINE, "S2"), List.of(), Set.of("lines/S.ogg", "lines/2.ogg"),
-			new Announcer.PausePresets(150, 400, 1000));
-		Rule rule = new Rule();
-		Step.PlayByValue line = new Step.PlayByValue();
-		line.folder = "lines";
-		line.value = ValueRef.variable(Variable.LINE);
-		line.split = true;
-		rule.steps.add(line);
-		List<Announcer.Item> items = announcer.announce(rule);
-		helper.assertTrue(items.size() == 2 && "lines/S.ogg".equals(items.get(0).path())
-			&& "lines/2.ogg".equals(items.get(1).path()), "S then 2: got " + items);
-		Rule back = Rule.read(rule.write());
-		helper.assertTrue(back != null && ((Step.PlayByValue) back.steps.getFirst()).split, "split is saved");
-		helper.succeed();
-	}
-
-	@GameTest(template = TEMPLATE)
 	public static void permissionsFollowTheServerSetting(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		RUServerConfig.Editing before = RUServerConfig.SPEAKER_EDITING.get();

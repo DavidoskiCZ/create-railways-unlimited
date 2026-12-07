@@ -79,9 +79,6 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   the schedule section (Navigator's "travel section" instruction) the train is on at that stop, e.g. to play
   `lines/[line].ogg`. Empty without Navigator or when the section names none.
 
-- "Play the file named like a value" can split the value: one file for each run of letters and each number, e.g.
-  line "S12" plays `S` and `12`, "IC 512" plays `IC` and `512`.
-
 ### Fixed
 - With Create Railways Navigator, a late train keeps its delay when the world is loaded again; Navigator anchored
   its timetable anew there, so the train suddenly ran on time.

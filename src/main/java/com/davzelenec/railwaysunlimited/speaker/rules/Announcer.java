@@ -70,12 +70,9 @@ public final class Announcer {
 						out.add(Item.sound(s.path));
 				}
 				case Step.PlayByValue s -> {
-					String value = resolve(s.value, params);
-					for (String part : s.split ? parts(value) : List.of(value)) {
-						String file = fileFor(s.folder, part);
-						if (file != null && out.size() < RulesLimits.MAX_OUTPUT)
-							out.add(Item.sound(file));
-					}
+					String file = fileFor(s.folder, resolve(s.value, params));
+					if (file != null)
+						out.add(Item.sound(file));
 				}
 				case Step.Pause s -> out.add(Item.pause(switch (s.preset) {
 					case SHORT -> pauses.shortMs();
@@ -134,27 +131,6 @@ public final class Announcer {
 	}
 
 	/** A value as a file name: exactly the same text, only characters files cannot have become '_'. */
-	/** The runs of letters and the numbers of a value, in order: "S12" = [S, 12], "IC 512" = [IC, 512]. */
-	public static List<String> parts(String value) {
-		List<String> parts = new ArrayList<>();
-		StringBuilder run = new StringBuilder();
-		int kind = 0; // 1 letters, 2 digits
-		for (int i = 0; i < value.length(); i++) {
-			char c = value.charAt(i);
-			int k = Character.isDigit(c) ? 2 : Character.isLetter(c) ? 1 : 0;
-			if (k != kind && !run.isEmpty()) {
-				parts.add(run.toString());
-				run.setLength(0);
-			}
-			kind = k;
-			if (k != 0)
-				run.append(c);
-		}
-		if (!run.isEmpty())
-			parts.add(run.toString());
-		return parts;
-	}
-
 	public static String fileName(String value) {
 		StringBuilder sb = new StringBuilder();
 		for (char c : value.trim().toCharArray())

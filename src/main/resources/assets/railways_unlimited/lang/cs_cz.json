@@ -286,8 +286,5 @@
   "railways_unlimited.rules.variable.arrival_second": "příjezd s",
   "railways_unlimited.rules.variable.departure_second": "odjezd s",
   "railways_unlimited.rules.variable.line": "linka",
-  "railways_unlimited.rules.variable.category": "kategorie",
-  "railways_unlimited.rules.split": "Rozložit",
-  "railways_unlimited.rules.split_short": "(rozložit)",
-  "railways_unlimited.rules.split_help": "Přehraje zvlášť soubor pro každou skupinu písmen a každé číslo v hodnotě, např. „S12“ přehraje S a 12, „IC 512“ přehraje IC a 512. Mezery a ostatní znaky jen oddělují."
+  "railways_unlimited.rules.variable.category": "kategorie"
 }
