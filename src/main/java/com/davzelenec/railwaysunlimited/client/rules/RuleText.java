@@ -64,7 +64,9 @@ final class RuleText {
 			case Step.PlayFile s -> Component.literal("▶ ").append(s.path.isEmpty()
 				? Component.translatable("railways_unlimited.rules.no_file") : Component.literal(s.path));
 			case Step.PlayByValue s -> Component.literal("▶ " + (s.folder.isEmpty() ? "" : s.folder + " + "))
-				.append(value(s.value));
+				.append(value(s.value)).append(s.split
+					? Component.literal(" ").append(Component.translatable("railways_unlimited.rules.split_short"))
+					: Component.empty());
 			case Step.Pause s -> Component.literal("⏸ ").append(s.preset == Step.Pause.Preset.CUSTOM
 				? Component.translatable("railways_unlimited.rules.pause_ms", s.millis)
 				: Component.translatable("railways_unlimited.rules.pause." + s.preset.name().toLowerCase()));

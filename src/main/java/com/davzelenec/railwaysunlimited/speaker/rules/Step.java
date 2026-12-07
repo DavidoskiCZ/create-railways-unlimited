@@ -54,6 +54,7 @@ public abstract sealed class Step {
 				PlayByValue s = new PlayByValue();
 				s.folder = RulesLimits.text(tag.getString("Folder"));
 				s.value = ValueRef.read(tag.getCompound("Value"));
+				s.split = tag.getBoolean("Split");
 				yield s;
 			}
 			case PAUSE -> {
@@ -153,10 +154,15 @@ public abstract sealed class Step {
 		}
 	}
 
-	/** Plays the file named like a value, e.g. folder "stations/" + next station = "stations/Main Station.ogg". */
+	/**
+	 * Plays the file named like a value, e.g. folder "stations/" + next station = "stations/Main Station.ogg". Split:
+	 * one file for each run of letters and each number in it, e.g. "S12" = "S" and "12", "IC 512" = "IC" and "512"
+	 * (anything else only separates).
+	 */
 	public static final class PlayByValue extends Step {
 		public String folder = "";
 		public ValueRef value = ValueRef.variable(Variable.NEXT_STATION);
+		public boolean split;
 
 		@Override
 		public Type type() {
@@ -168,6 +174,7 @@ public abstract sealed class Step {
 			PlayByValue s = new PlayByValue();
 			s.folder = folder;
 			s.value = value;
+			s.split = split;
 			return s;
 		}
 
@@ -175,6 +182,8 @@ public abstract sealed class Step {
 		protected void writeFields(CompoundTag tag) {
 			tag.putString("Folder", folder);
 			tag.put("Value", value.write());
+			if (split)
+				tag.putBoolean("Split", true);
 		}
 	}
 
