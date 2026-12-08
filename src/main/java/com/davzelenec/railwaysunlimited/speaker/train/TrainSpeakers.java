@@ -220,8 +220,6 @@ public final class TrainSpeakers {
 	private static final class State {
 		private Set<String> fired = new HashSet<>();
 		private final Map<Integer, Long> periodicSlots = new HashMap<>();
-		/** Delay steps already announced, per rule. */
-		private final Map<Integer, Long> delaySteps = new HashMap<>();
 		private long rulesRevision = -1;
 		private List<Rule> rules = List.of();
 		@Nullable
@@ -253,7 +251,6 @@ public final class TrainSpeakers {
 			if (rules.isEmpty() || !scheduled) {
 				fired.clear();
 				periodicSlots.clear();
-				delaySteps.clear();
 				return;
 			}
 
@@ -325,13 +322,12 @@ public final class TrainSpeakers {
 					case TRAIN_DELAYED -> {
 						if (delay < 0)
 							delay = TrainDelays.seconds(train);
-						long steps = delay / Math.max(1, t.amount);
-						long announced = delaySteps.getOrDefault(r, 0L);
-						if (steps > announced) {
+						// told only when bigger than any told on this journey (see TrainDelays.tell)
+						long stepped = TrainDelays.stepped(delay, t.amount);
+						if (TrainDelays.tell(server, train, TrainDelays.trainKey(rule.id), stepped)) {
 							due.add(rule);
-							delays.put(due.size() - 1, TrainDelays.stepped(delay, t.amount));
+							delays.put(due.size() - 1, stepped);
 						}
-						delaySteps.put(r, TrainDelays.announcedSteps(announced, steps, delay, t.amount));
 						continue;
 					}
 					case TRAIN_PERIODIC -> {
@@ -355,8 +351,6 @@ public final class TrainSpeakers {
 			fired = stillGoing;
 			periodicSlots.keySet().removeIf(r -> r >= rules.size()
 				|| rules.get(r).trigger.type != Trigger.Type.TRAIN_PERIODIC);
-			delaySteps.keySet().removeIf(r -> r >= rules.size()
-				|| rules.get(r).trigger.type != Trigger.Type.TRAIN_DELAYED);
 			if (!due.isEmpty())
 				play(server, train, speakers, due, passed, delays);
 		}

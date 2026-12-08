@@ -60,8 +60,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   stay the world's vanilla days. A client option shows Navigator's times with seconds (hh:mm:ss) while the real
   clock is on. On the real clock Navigator's durations (departure in, transfer, journey) read in real time,
   e.g. "12m 30s" or "02h 24m 12s", and so do the boards' delays ("Delay approx. 1m 30s").
-- Delay announcements tell each step once while the train stays late; a delay that shrinks at a stop and grows
-  again, or wavers at a step's edge, no longer repeats it. A new delay is told once the train was about on time.
+- Delay announcements only tell a delay bigger than any they told before: at a station until the train arrives
+  there, on a train until its journey starts afresh (terminus, time-of-day wait); kept over restarts. A delay that
+  shrinks and grows back, or wavers at a step's edge, is not told again, and a station linked with several
+  platforms tells it once, not once per platform.
 - Client option "Navigator: arrival and departure": Create Railways Navigator shows both times of a stop where it
   shows only one (Travel Companion, Route Details, station boards, passenger information, station departures,
   journey notifications). New announcement values [arrival h/min/s] and [departure h/min/s] (seconds with the real

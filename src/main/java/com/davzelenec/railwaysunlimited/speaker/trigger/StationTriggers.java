@@ -39,8 +39,6 @@ public final class StationTriggers {
 	private final SpeakerBlockEntity speaker;
 	/** Events already announced, still going on ("rule|train|station"). */
 	private Set<String> fired = new HashSet<>();
-	/** Delay steps already announced ("rule|train|station" -> steps); dropped once the train is no longer coming. */
-	private Map<String, Long> delaySteps = new HashMap<>();
 	/** Last periodic slot seen per rule; the first look only remembers it, so loading does not announce. */
 	private final Map<Integer, Long> periodicSlots = new HashMap<>();
 
@@ -52,13 +50,13 @@ public final class StationTriggers {
 		List<Rule> rules = speaker.rules();
 		if (rules.isEmpty() || speaker.links().isEmpty()) {
 			fired.clear();
-			delaySteps.clear();
 			return;
 		}
 		List<Map<Variable, String>> due = new ArrayList<>();
 		List<Rule> dueRules = new ArrayList<>();
 		Set<String> stillGoing = new HashSet<>();
-		Map<String, Long> keptSteps = new HashMap<>();
+		boolean sender = SpeakerGroups.members(speaker).getFirst() == speaker;
+		Set<String> delayStations = new HashSet<>();
 
 		for (SpeakerBlockEntity.Link link : speaker.links()) {
 			if (!level.isLoaded(link.station())
@@ -98,27 +96,25 @@ public final class StationTriggers {
 					}
 				}
 			}
-			// trains late on their way here (this or a later stop before their terminus)
+			// trains late on their way here (this or a later stop before their terminus); only the speaker that
+			// sends looks, and a station is looked at once even when linked with several platforms
 			boolean anyDelayRule = false;
 			for (Rule rule : rules)
 				anyDelayRule |= rule.enabled && rule.trigger.type == Trigger.Type.STATION_TRAIN_DELAYED;
-			if (anyDelayRule)
+			if (anyDelayRule && sender && delayStations.add(station.name))
 				for (Train train : Create.RAILWAYS.trains.values()) {
 					if (train.invalid || !TrainInfo.stopsAhead(train, station))
 						continue;
 					long seconds = TrainDelays.secondsAt(train, station);
-					for (int r = 0; r < rules.size(); r++) {
-						Rule rule = rules.get(r);
+					for (Rule rule : rules) {
 						if (!rule.enabled || rule.trigger.type != Trigger.Type.STATION_TRAIN_DELAYED)
 							continue;
-						String key = key(r, train, link.station(), "late");
-						long steps = seconds / Math.max(1, rule.trigger.amount);
-						long announced = delaySteps.getOrDefault(key, 0L);
-						keptSteps.put(key, TrainDelays.announcedSteps(announced, steps, seconds, rule.trigger.amount));
-						if (steps > announced) {
+						long stepped = TrainDelays.stepped(seconds, rule.trigger.amount);
+						if (TrainDelays.tell(level.getServer(), train,
+							TrainDelays.stationKey(station.name, SpeakerGroups.channel(speaker), rule.id), stepped)) {
 							dueRules.add(rule);
 							Map<Variable, String> values = trainValues(station, link, train);
-							TrainDelays.putValues(values, TrainDelays.stepped(seconds, rule.trigger.amount));
+							TrainDelays.putValues(values, stepped);
 							due.add(values);
 						}
 					}
@@ -147,7 +143,6 @@ public final class StationTriggers {
 			}
 		}
 		fired = stillGoing;
-		delaySteps = keptSteps;
 
 		// periodic: once per speaker, with its first station
 		long time = level.getGameTime();

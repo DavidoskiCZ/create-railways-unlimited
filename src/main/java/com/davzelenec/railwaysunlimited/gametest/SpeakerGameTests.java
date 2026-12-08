@@ -239,15 +239,26 @@ public final class SpeakerGameTests {
 		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 0);
 		helper.assertTrue("0".equals(values.get(Variable.DELAY_MINUTES)) && "0".equals(values.get(Variable.DELAY_SECONDS)),
 			"on time is 0 min 0 s");
-		// steps of 60 s: 130 s told as step 2; made up to 70 s and late again at 130 s: not told twice
-		long told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(0, 2, 130, 60);
-		helper.assertTrue(told == 2, "step 2 is remembered");
-		told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(told, 1, 70, 60);
-		helper.assertTrue(told == 2, "a shrinking delay keeps step 2 as told, got " + told);
-		told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(told, 0, 40, 60);
-		helper.assertTrue(told == 2, "still 40 s late (over half a step) keeps it, got " + told);
-		told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(told, 0, 10, 60);
-		helper.assertTrue(told == 0, "about on time forgets it, so a new delay is told, got " + told);
+		// steps of 60 s: told at 120 s; made up to 0 and late again at 120 s: not told twice, only when bigger
+		Map<String, Long> told = new java.util.HashMap<>();
+		String key = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.stationKey("Praha", "g", 7);
+		helper.assertTrue(!com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 0),
+			"on time is not told");
+		helper.assertTrue(com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 120),
+			"2 min is told");
+		helper.assertTrue(!com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 120),
+			"the same 2 min is not told again");
+		helper.assertTrue(!com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 60)
+			&& !com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 0)
+			&& !com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 120),
+			"made up and late again by as much: not told");
+		helper.assertTrue(com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 180),
+			"later than ever on this part: told");
+		helper.assertTrue(com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.forgetStation(told, "Praha")
+			&& com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.tell(told, key, 60),
+			"after arriving at Praha its next delay is told afresh");
+		helper.assertTrue(!com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.forgetStation(told, "Prah"),
+			"another station's name does not touch it");
 		helper.succeed();
 	}
 

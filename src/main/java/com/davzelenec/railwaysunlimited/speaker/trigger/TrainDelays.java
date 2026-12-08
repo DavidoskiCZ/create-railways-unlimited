@@ -51,6 +51,12 @@ public class TrainDelays extends SavedData {
 		@Nullable
 		UUID standing;
 		boolean resetOnLeaving;
+		/**
+		 * The biggest delay (in seconds, in whole steps) each delay announcement has told on this part of the
+		 * journey; only a bigger one is told again. Station ones are forgotten when the train arrives there, all
+		 * when the journey starts afresh.
+		 */
+		final Map<String, Long> told = new HashMap<>();
 	}
 
 	/** Fastest time of each trip, by train and both stations. */
@@ -95,13 +101,17 @@ public class TrainDelays extends SavedData {
 			if (runtime.state == ScheduleRuntime.State.POST_TRANSIT && !current.id.equals(j.standing)) {
 				j.standing = current.id;
 				j.resetOnLeaving = resetsHere(schedule, runtime.currentEntry);
+				if (forgetStation(j.told, current.name))
+					setDirty();
 			}
 			return;
 		}
 		if (j.standing != null) {
 			// just left a stop
-			if (j.resetOnLeaving)
+			if (j.resetOnLeaving) {
 				j.carried = 0;
+				j.told.clear();
+			}
 			startLeg(j, j.standing, now);
 			j.standing = null;
 			setDirty();
@@ -183,14 +193,41 @@ public class TrainDelays extends SavedData {
 	}
 
 	/**
-	 * The step a delay announcement remembers as told, after this check. It only goes up while the train stays
-	 * late, so a delay that shrinks (time made up at a stop) and grows again, or wavers at a step's edge, is not
-	 * told again; it goes back to 0 once the train is about on time (under half a step), so a new delay is told.
+	 * Whether a delay announcement tells this delay ({@code stepped}: in whole steps, in seconds): only when it is
+	 * bigger than any it told on this part of the train's journey, which is then remembered. A delay that shrinks
+	 * (time made up) and grows back, or wavers at a step's edge, is not told again.
 	 */
-	public static long announcedSteps(long announced, long steps, long seconds, int step) {
-		if (steps == 0 && seconds * 2 < Math.max(1, step))
-			return 0;
-		return Math.max(announced, steps);
+	public static boolean tell(MinecraftServer server, Train train, String key, long stepped) {
+		TrainDelays delays = get(server);
+		Journey j = delays.journeys.computeIfAbsent(train.id, id -> new Journey());
+		if (!tell(j.told, key, stepped))
+			return false;
+		delays.setDirty();
+		return true;
+	}
+
+	/** {@link #tell(MinecraftServer, Train, String, long)} on the remembered delays alone. */
+	public static boolean tell(Map<String, Long> told, String key, long stepped) {
+		if (stepped <= 0 || stepped <= told.getOrDefault(key, 0L))
+			return false;
+		told.put(key, stepped);
+		return true;
+	}
+
+	/** Key of a station delay announcement: forgotten when the train arrives at a station of that name. */
+	public static String stationKey(String station, String group, long rule) {
+		return "s|" + station + "|" + group + "|" + rule;
+	}
+
+	/** Key of a delay announcement on the train itself: forgotten when its journey starts afresh. */
+	public static String trainKey(long rule) {
+		return "t|" + rule;
+	}
+
+	/** The train arrived at {@code station}: what was told for it there is done. Returns whether any was. */
+	public static boolean forgetStation(Map<String, Long> told, String station) {
+		String prefix = "s|" + station + "|";
+		return told.keySet().removeIf(key -> key.startsWith(prefix));
 	}
 
 	/** Delay counted in whole steps of {@code step} seconds (what a delay announcement says), in seconds. */
@@ -240,6 +277,9 @@ public class TrainDelays extends SavedData {
 			if (t.hasUUID("Standing"))
 				j.standing = t.getUUID("Standing");
 			j.resetOnLeaving = t.getBoolean("Reset");
+			CompoundTag told = t.getCompound("Told");
+			for (String k : told.getAllKeys())
+				j.told.put(k, told.getLong(k));
 			try {
 				d.journeys.put(UUID.fromString(key), j);
 			} catch (IllegalArgumentException ignored) {
@@ -267,6 +307,11 @@ public class TrainDelays extends SavedData {
 			if (j.standing != null)
 				t.putUUID("Standing", j.standing);
 			t.putBoolean("Reset", j.resetOnLeaving);
+			if (!j.told.isEmpty()) {
+				CompoundTag told = new CompoundTag();
+				j.told.forEach(told::putLong);
+				t.put("Told", told);
+			}
 			trains.put(id.toString(), t);
 		});
 		tag.put("Trains", trains);
