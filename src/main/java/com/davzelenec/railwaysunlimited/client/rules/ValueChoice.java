@@ -4,22 +4,73 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 import com.davzelenec.railwaysunlimited.speaker.rules.ValueRef;
 import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
  * Picks a value: typed text, a game variable, or a variable of the announcement or function being edited (its
- * parameters included). A cycle button chooses which; for typed text an edit box appears next to it.
+ * parameters included). A button opens {@link ValuePickerScreen} to choose which; for typed text an edit box appears
+ * next to it.
  */
 final class ValueChoice {
-	private record Option(ValueRef.Kind kind, String key, Component label) {}
+	enum Group {
+		TEXT("text"),
+		LOCALS("locals"),
+		GAME("game");
+
+		private final String key;
+
+		Group(String key) {
+			this.key = key;
+		}
+
+		String translationKey() {
+			return "railways_unlimited.rules.value_group." + key;
+		}
+	}
+
+	record Option(ValueRef.Kind kind, String key, Component label, Group group, @Nullable Variable variable) {
+		int color() {
+			return switch (kind) {
+				case LITERAL -> 0xFFFFFF;
+				case LOCAL -> RuleText.SET;
+				case VARIABLE -> 0xFFD27F;
+			};
+		}
+
+		Component description() {
+			return Component.translatable(switch (kind) {
+				case LITERAL -> "railways_unlimited.rules.value.text.description";
+				case LOCAL -> "railways_unlimited.rules.value.local.description";
+				case VARIABLE -> variable == null ? "railways_unlimited.rules.no_description"
+					: variable.translationKey() + ".description";
+			});
+		}
+
+		boolean same(Option other) {
+			return kind == other.kind && (kind == ValueRef.Kind.LITERAL || key.equals(other.key));
+		}
+
+		ValueRef ref(String text) {
+			return switch (kind) {
+				case LITERAL -> ValueRef.literal(text);
+				case VARIABLE -> new ValueRef(ValueRef.Kind.VARIABLE, key);
+				case LOCAL -> ValueRef.local(key);
+			};
+		}
+	}
 
 	private ValueChoice() {}
 
@@ -27,21 +78,25 @@ final class ValueChoice {
 		List<String> locals, boolean allowText, Consumer<ValueRef> onChange) {
 		List<Option> options = new ArrayList<>();
 		if (allowText)
-			options.add(new Option(ValueRef.Kind.LITERAL, "", Component.translatable("railways_unlimited.rules.text")));
+			options.add(new Option(ValueRef.Kind.LITERAL, "", Component.translatable("railways_unlimited.rules.text"),
+				Group.TEXT, null));
 		List<String> names = new ArrayList<>(locals);
 		// a variable no longer set anywhere stays pickable, so opening the editor never changes the value
 		if (initial.kind() == ValueRef.Kind.LOCAL && !names.contains(initial.text()))
 			names.add(initial.text());
 		for (String name : names)
-			options.add(new Option(ValueRef.Kind.LOCAL, name, Component.literal("{" + name + "}")));
+			options.add(new Option(ValueRef.Kind.LOCAL, name, Component.literal("{" + name + "}"), Group.LOCALS,
+				null));
 		for (Variable v : Variable.values())
 			options.add(new Option(ValueRef.Kind.VARIABLE, v.key,
-				Component.literal("[").append(Component.translatable(v.translationKey())).append("]")));
+				Component.literal("[").append(Component.translatable(v.translationKey())).append("]"), Group.GAME, v));
 
-		Option current = options.getFirst();
+		Option initialOption = options.getFirst();
+		Option probe = new Option(initial.kind(), initial.text(), Component.empty(), Group.TEXT, null);
 		for (Option o : options)
-			if (o.kind == initial.kind() && (o.kind == ValueRef.Kind.LITERAL || o.key.equals(initial.text())))
-				current = o;
+			if (o.same(probe))
+				initialOption = o;
+		Option current = initialOption;
 
 		int buttonWidth = allowText ? width * 9 / 20 : width;
 		EditBox box = new EditBox(font, x + buttonWidth + 4, y + 1, width - buttonWidth - 4, 18, Component.empty());
@@ -50,18 +105,17 @@ final class ValueChoice {
 		box.visible = current.kind == ValueRef.Kind.LITERAL;
 		box.setResponder(text -> onChange.accept(ValueRef.literal(text)));
 
-		CycleButton<Option> button = CycleButton.<Option>builder(Option::label)
-			.withValues(options)
-			.withInitialValue(current)
-			.displayOnlyValue()
-			.create(x, y, buttonWidth, 20, Component.empty(), (b, o) -> {
-				box.visible = o.kind == ValueRef.Kind.LITERAL;
-				onChange.accept(switch (o.kind) {
-					case LITERAL -> ValueRef.literal(box.getValue());
-					case VARIABLE -> new ValueRef(ValueRef.Kind.VARIABLE, o.key);
-					case LOCAL -> ValueRef.local(o.key);
-				});
-			});
+		Component label = Component.literal(font.plainSubstrByWidth(current.label().getString(), buttonWidth - 8))
+			.withColor(current.color());
+		Button button = Button.builder(label, b -> {
+			Minecraft mc = Minecraft.getInstance();
+			Screen parent = mc.screen;
+			// the parent rebuilds its widgets from the changed value when it is shown again
+			mc.setScreen(new ValuePickerScreen(parent, options, current, o -> {
+				if (!o.same(current))
+					onChange.accept(o.ref(""));
+			}));
+		}).bounds(x, y, buttonWidth, 20).tooltip(Tooltip.create(current.description())).build();
 		adder.accept(button);
 		if (allowText)
 			adder.accept(box);
