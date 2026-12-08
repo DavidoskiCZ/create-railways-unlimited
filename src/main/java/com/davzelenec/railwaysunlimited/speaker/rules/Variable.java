@@ -14,7 +14,7 @@ public enum Variable {
 	TRAIN_NAME("train_name", false),
 	DESTINATION("destination", false),
 	NEXT_STATION("next_station", false),
-	/** The train's delay: whole minutes (rounded) and seconds. 0 when on time. */
+	/** The train's delay as "5 min 30 s": whole minutes and the seconds left over (0-59). 0 when on time. */
 	DELAY_MINUTES("delay_minutes", true),
 	DELAY_SECONDS("delay_seconds", true),
 	/**

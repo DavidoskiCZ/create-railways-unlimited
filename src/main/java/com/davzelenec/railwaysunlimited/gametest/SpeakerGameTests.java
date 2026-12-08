@@ -228,12 +228,17 @@ public final class SpeakerGameTests {
 			"170 s in steps of 60 s is 120 s");
 		Map<Variable, String> values = new java.util.EnumMap<>(Variable.class);
 		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 150);
-		helper.assertTrue("3".equals(values.get(Variable.DELAY_MINUTES)) && "150".equals(values.get(Variable.DELAY_SECONDS)),
-			"150 s is told as 3 min and 150 s, got " + values);
-		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 20);
-		helper.assertTrue("1".equals(values.get(Variable.DELAY_MINUTES)), "any delay is at least 1 min");
+		helper.assertTrue("2".equals(values.get(Variable.DELAY_MINUTES)) && "30".equals(values.get(Variable.DELAY_SECONDS)),
+			"150 s is told as 2 min 30 s, got " + values);
+		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 45);
+		helper.assertTrue("0".equals(values.get(Variable.DELAY_MINUTES)) && "45".equals(values.get(Variable.DELAY_SECONDS)),
+			"45 s is 0 min 45 s, got " + values);
+		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 120);
+		helper.assertTrue("2".equals(values.get(Variable.DELAY_MINUTES)) && "0".equals(values.get(Variable.DELAY_SECONDS)),
+			"120 s is 2 min 0 s, got " + values);
 		com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.putValues(values, 0);
-		helper.assertTrue("0".equals(values.get(Variable.DELAY_MINUTES)), "on time is 0 min");
+		helper.assertTrue("0".equals(values.get(Variable.DELAY_MINUTES)) && "0".equals(values.get(Variable.DELAY_SECONDS)),
+			"on time is 0 min 0 s");
 		// steps of 60 s: 130 s told as step 2; made up to 70 s and late again at 130 s: not told twice
 		long told = com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.announcedSteps(0, 2, 130, 60);
 		helper.assertTrue(told == 2, "step 2 is remembered");

@@ -173,13 +173,13 @@ public class TrainDelays extends SavedData {
 		return navigator >= 0 ? navigator / 20 : seconds(train);
 	}
 
-	/** [delay min] and [delay s]; minutes rounded, at least 1 once there is any delay. */
+	/** [delay min] and [delay s] as "5 min 30 s": whole minutes and the seconds left over. */
 	public static void putValues(Map<com.davzelenec.railwaysunlimited.speaker.rules.Variable, String> values,
 		long seconds) {
-		long minutes = seconds <= 0 ? 0 : Math.max(1, Math.round(seconds / 60.0));
-		values.put(com.davzelenec.railwaysunlimited.speaker.rules.Variable.DELAY_MINUTES, String.valueOf(minutes));
-		values.put(com.davzelenec.railwaysunlimited.speaker.rules.Variable.DELAY_SECONDS,
-			String.valueOf(Math.max(0, seconds)));
+		long late = Math.max(0, seconds);
+		// "5 min 30 s": whole minutes, and the seconds left over
+		values.put(com.davzelenec.railwaysunlimited.speaker.rules.Variable.DELAY_MINUTES, String.valueOf(late / 60));
+		values.put(com.davzelenec.railwaysunlimited.speaker.rules.Variable.DELAY_SECONDS, String.valueOf(late % 60));
 	}
 
 	/**

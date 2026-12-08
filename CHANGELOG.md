@@ -50,7 +50,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Train delays: each trip between two schedule points is compared with its cleanest run (at first with what the
   train's physics allows), the delay adds up over the stops and goes back to zero at a time-of-day wait or a
   terminus; kept in the world. New trigger "Train late, each further N s" at stations the train will stop at
-  before its next terminus and on trains, and the values [delay min] / [delay s] in every train announcement.
+  before its next terminus and on trains, and the values [delay min] / [delay s] in every train announcement
+  (whole minutes and the seconds left over, so "5 min 30 s" is 5 and 30).
 - Optional Create Railways Navigator support: with it installed, announcements take its delays (at a station its
   forecast for that stop, so time made up at earlier stops by its "Dynamic Delay" is counted in).
 - Server option "Navigator: real clock": with Create Railways Navigator installed, its clock shows the server's
