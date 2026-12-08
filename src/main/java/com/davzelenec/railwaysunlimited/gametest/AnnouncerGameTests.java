@@ -134,7 +134,8 @@ public final class AnnouncerGameTests {
 	public static void builtinsWorkWithoutLanguage(GameTestHelper helper) {
 		check(helper, Builtin.SPLIT_LETTERS_DIGITS, "[IC, 512]", "IC 512");
 		check(helper, Builtin.SPLIT_LETTERS_DIGITS, "[R, 10, a]", "R10a");
-		check(helper, Builtin.CHARS, "[S, 1, 2]", "S 12");
+		check(helper, Builtin.SPLIT, "[S, 1, 2]", "S 12", "");
+		check(helper, Builtin.SPLIT, "[Praha, hl., n.]", " Praha  hl. n.", " ");
 		check(helper, Builtin.LENGTH, "„3“", "S12");
 		check(helper, Builtin.SUBSTRING, "„Praha“", "Praha hl.n.", "1", "5");
 		check(helper, Builtin.SUBSTRING, "„hl.n.“", "Praha hl.n.", "7", "");

@@ -103,7 +103,11 @@ final class ValueChoice {
 		box.setMaxLength(RulesLimits.MAX_TEXT);
 		box.setValue(initial.kind() == ValueRef.Kind.LITERAL ? initial.text() : "");
 		box.visible = current.kind == ValueRef.Kind.LITERAL;
-		box.setResponder(text -> onChange.accept(ValueRef.literal(text)));
+		spaceHint(box, box.getValue());
+		box.setResponder(text -> {
+			spaceHint(box, text);
+			onChange.accept(ValueRef.literal(text));
+		});
 
 		Component label = Component.literal(font.plainSubstrByWidth(current.label().getString(), buttonWidth - 8))
 			.withColor(current.color());
@@ -119,6 +123,12 @@ final class ValueChoice {
 		adder.accept(button);
 		if (allowText)
 			adder.accept(box);
+	}
+
+	/** A text of only spaces can't be seen: "(space)" shows after it. */
+	private static void spaceHint(EditBox box, String text) {
+		box.setSuggestion(!text.isEmpty() && text.isBlank()
+			? " " + Component.translatable("railways_unlimited.rules.space").getString() : null);
 	}
 
 	/** An edit box for a variable name: letters, digits and '_' only. */

@@ -15,30 +15,6 @@ import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction.Param
  */
 public enum Builtin {
 	// text
-	SPLIT_LETTERS_DIGITS("split_letters_digits", Group.TEXT, ParamType.LIST, p("text"), (a, w) -> {
-		List<String> parts = new ArrayList<>();
-		StringBuilder part = new StringBuilder();
-		int kind = 0; // 1 letters, 2 digits
-		for (int c : a.get(0).text().codePoints().toArray()) {
-			int k = Character.isDigit(c) ? 2 : Character.isLetter(c) ? 1 : 0;
-			if (k != kind && !part.isEmpty()) {
-				parts.add(part.toString());
-				part.setLength(0);
-			}
-			if (k != 0)
-				part.appendCodePoint(c);
-			kind = k;
-		}
-		if (!part.isEmpty())
-			parts.add(part.toString());
-		return Value.list(parts);
-	}),
-	CHARS("chars", Group.TEXT, ParamType.LIST, p("text"), (a, w) -> {
-		List<String> chars = new ArrayList<>();
-		a.get(0).text().codePoints().filter(c -> !Character.isWhitespace(c))
-			.forEach(c -> chars.add(new String(Character.toChars(c))));
-		return Value.list(chars);
-	}),
 	LENGTH("length", Group.TEXT, ParamType.NUMBER, p("text"),
 		(a, w) -> Value.number(a.get(0).text().codePointCount(0, a.get(0).text().length()))),
 	SUBSTRING("substring", Group.TEXT, ParamType.TEXT, p("text", "from", "count"), (a, w) -> {
@@ -100,11 +76,33 @@ public enum Builtin {
 			w.warn("list_full", String.valueOf(RulesLimits.MAX_LIST));
 		return Value.list(items);
 	}),
+	SPLIT_LETTERS_DIGITS("split_letters_digits", Group.LIST, ParamType.LIST, p("text"), (a, w) -> {
+		List<String> parts = new ArrayList<>();
+		StringBuilder part = new StringBuilder();
+		int kind = 0; // 1 letters, 2 digits
+		for (int c : a.get(0).text().codePoints().toArray()) {
+			int k = Character.isDigit(c) ? 2 : Character.isLetter(c) ? 1 : 0;
+			if (k != kind && !part.isEmpty()) {
+				parts.add(part.toString());
+				part.setLength(0);
+			}
+			if (k != 0)
+				part.appendCodePoint(c);
+			kind = k;
+		}
+		if (!part.isEmpty())
+			parts.add(part.toString());
+		return Value.list(parts);
+	}),
+	/** Empty separator: each character, spaces left out. A space: words, however many spaces between them. */
 	SPLIT("split", Group.LIST, ParamType.LIST, p("text", "separator"), (a, w) -> {
 		String text = a.get(0).text();
 		String separator = a.get(1).text();
 		List<String> items = new ArrayList<>();
-		if (separator.isEmpty()) {
+		if (separator.isEmpty())
+			text.codePoints().filter(c -> !Character.isWhitespace(c))
+				.forEach(c -> items.add(new String(Character.toChars(c))));
+		else if (separator.isBlank()) {
 			for (String part : text.trim().split("\\s+"))
 				if (!part.isEmpty())
 					items.add(part);

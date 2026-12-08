@@ -8,6 +8,7 @@ import com.davzelenec.railwaysunlimited.speaker.rules.Conditions;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.davzelenec.railwaysunlimited.speaker.rules.Step;
 import com.davzelenec.railwaysunlimited.speaker.rules.Trigger;
+import com.davzelenec.railwaysunlimited.speaker.rules.Value;
 import com.davzelenec.railwaysunlimited.speaker.rules.ValueRef;
 import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
 
@@ -26,7 +27,7 @@ final class RuleText {
 
 	static Component value(ValueRef ref) {
 		return switch (ref.kind()) {
-			case LITERAL -> Component.literal("„" + ref.text() + "“");
+			case LITERAL -> Component.literal(Value.quote(ref.text()));
 			case VARIABLE -> {
 				Variable v = Variable.byKey(ref.text());
 				yield Component.literal("[").append(v == null ? Component.literal("?") : Component.translatable(

@@ -97,7 +97,12 @@ public final class Value {
 
 	/** How the trace shows the value: „text“ or [a, b]. */
 	public String describe() {
-		return items == null ? "„" + text + "“" : "[" + String.join(", ", items) + "]";
+		return items == null ? quote(text) : "[" + String.join(", ", items) + "]";
+	}
+
+	/** A typed text in quotes; one made only of spaces as „␣“ (one per space), so it can be seen. */
+	public static String quote(String text) {
+		return "„" + (!text.isEmpty() && text.isBlank() ? "␣".repeat(text.length()) : text) + "“";
 	}
 
 	@Override

@@ -407,9 +407,6 @@
   "railways_unlimited.builtin.split_letters_digits": "rozděl_písmena_čísla",
   "railways_unlimited.builtin.split_letters_digits.description": "Rozdělí text na skupiny písmen a skupiny číslic; mezery a jiné znaky jen oddělují.",
   "railways_unlimited.builtin.split_letters_digits.example": "„S12“ → [S, 12], „IC 512“ → [IC, 512]",
-  "railways_unlimited.builtin.chars": "znaky",
-  "railways_unlimited.builtin.chars.description": "Znaky textu jako seznam, bez mezer.",
-  "railways_unlimited.builtin.chars.example": "„S12“ → [S, 1, 2]",
   "railways_unlimited.builtin.length": "délka",
   "railways_unlimited.builtin.length.description": "Kolik znaků má text.",
   "railways_unlimited.builtin.length.example": "„S12“ → 3",
@@ -462,8 +459,8 @@
   "railways_unlimited.builtin.append.description": "Seznam s hodnotou (nebo prvky seznamu) přidanou na konec.",
   "railways_unlimited.builtin.append.example": "([S], „12“) → [S, 12]",
   "railways_unlimited.builtin.split": "rozděl",
-  "railways_unlimited.builtin.split.description": "Rozdělí text podle oddělovače; bez oddělovače podle mezer.",
-  "railways_unlimited.builtin.split.example": "(„16:38“, „:“) → [16, 38]",
+  "railways_unlimited.builtin.split.description": "Rozdělí text podle oddělovače. Prázdný oddělovač: po jednotlivých znacích (bez mezer). Mezera „␣“: podle mezer, ať je jich mezi slovy kolik chce.",
+  "railways_unlimited.builtin.split.example": "(„16:38“, „:“) → [16, 38], („S12“, „“) → [S, 1, 2], („Praha hl. n.“, „␣“) → [Praha, hl., n.]",
   "railways_unlimited.builtin.add": "plus",
   "railways_unlimited.builtin.add.description": "a + b",
   "railways_unlimited.builtin.add.example": "(2, 3) → 5",
@@ -519,5 +516,6 @@
   "railways_unlimited.rules.variable.departure_second.description": "Sekunda odjezdu podle jízdního řádu Create Railways Navigatoru, jak ho ukazují jeho hodiny; 0, když nejsou zapnuté skutečné hodiny.",
   "railways_unlimited.rules.variable.line.description": "Linka vlaku z Create Railways Navigatoru, např. „S1“. Prázdná, když ji jízdní řád nemá.",
   "railways_unlimited.rules.variable.category.description": "Kategorie vlaku z Create Railways Navigatoru, např. „IC“. Prázdná, když ji jízdní řád nemá.",
-  "railways_unlimited.rules.existing": "Existující"
+  "railways_unlimited.rules.existing": "Existující",
+  "railways_unlimited.rules.space": "(mezera)"
 }

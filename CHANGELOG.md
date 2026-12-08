@@ -18,7 +18,7 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   compare, look for contained text or list items, check for empty values and numbers. Shared functions with
   parameters (text, number, list), a description and a return value; on servers only operators can change them.
   Built-in functions that come with the mod and work with any language: split "S12" into letters and digits,
-  characters, parts of texts, lists, arithmetic, digits and place values of numbers, seconds to h/min/s. "Try"
+  split at a separator, at spaces or into characters, parts of texts, lists, arithmetic, digits and place values of numbers, seconds to h/min/s. "Try"
   shows a trace of what ran: branches, loop rounds, variable values, files played or missing, warnings. Rules are
   plain data with limits on steps, nesting, loops and list size, so an announcement always ends. Names of
   functions, parameters and variables have no spaces. Values are picked in a browser like the functions:
