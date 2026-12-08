@@ -3,7 +3,6 @@ package com.davzelenec.railwaysunlimited.client.rules;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.davzelenec.railwaysunlimited.network.FunctionsPayload;
 import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 
@@ -15,20 +14,42 @@ import net.minecraft.client.gui.components.ObjectSelectionList;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The shared function library. Everyone can look, operators can change it. */
+/**
+ * The shared function library. Everyone can look, operators can change it: each function is saved in its editor,
+ * deleting saves right away. Shows changes made by others as they come.
+ */
 class FunctionsScreen extends EditorScreen {
 	private final List<AnnouncementFunction> functions = new ArrayList<>();
-	private final boolean editable = ClientFunctions.canEdit();
+	private boolean editable = ClientFunctions.canEdit();
+	private int seen;
 	private int selected = -1;
 	private Button editButton;
 	private Button deleteButton;
 
 	FunctionsScreen(Screen parent) {
 		super(Component.translatable("railways_unlimited.rules.functions_title"), parent);
+		reload();
+	}
+
+	/** The library as last received, keeping the selection on the same function. */
+	private void reload() {
+		long selectedId = selected >= 0 && selected < functions.size() ? functions.get(selected).id : 0;
+		functions.clear();
 		for (AnnouncementFunction f : ClientFunctions.functions())
 			functions.add(f.copy());
+		editable = ClientFunctions.canEdit();
+		seen = ClientFunctions.revision();
+		selected = selectedId == 0 ? -1 : AnnouncementFunction.indexOf(functions, selectedId);
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (seen != ClientFunctions.revision()) {
+			reload();
+			rebuildWidgets();
+		}
 	}
 
 	@Override
@@ -41,26 +62,17 @@ class FunctionsScreen extends EditorScreen {
 			b -> {
 				AnnouncementFunction f = new AnnouncementFunction();
 				f.name = uniqueName();
-				// added only when its editor is confirmed
-				minecraft.setScreen(new FunctionEditScreen(this, f, true, edited -> {
-					functions.add(edited);
-					selected = functions.size() - 1;
-				}));
+				// on the server only once saved
+				minecraft.setScreen(new FunctionEditScreen(this, f, true, true));
 			}).bounds(left, by, third, 20).build());
 		add.active = editable && functions.size() < RulesLimits.MAX_FUNCTIONS;
 		editButton = addRenderableWidget(Button.builder(Component.translatable(editable
 				? "railways_unlimited.rules.edit" : "railways_unlimited.rules.view"), b -> edit())
 			.bounds(left + third + 4, by, third, 20).build());
 		deleteButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.delete"),
-			b -> {
-				functions.remove(selected);
-				selected = Math.min(selected, functions.size() - 1);
-				rebuildWidgets();
-			}).bounds(left + 2 * (third + 4), by, third, 20).build());
-		Button save = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.save"),
-			b -> save()).bounds(left, by + 24, W / 2 - 2, 20).build());
-		save.active = editable;
-		addRenderableWidget(Button.builder(back(), b -> onClose()).bounds(left + W / 2 + 2, by + 24, W / 2 - 2, 20).build());
+			b -> delete()).bounds(left + 2 * (third + 4), by, third, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.close"), b -> onClose())
+			.bounds(left, by + 24, W, 20).build());
 		updateButtons();
 	}
 
@@ -81,17 +93,23 @@ class FunctionsScreen extends EditorScreen {
 	private void edit() {
 		int index = selected;
 		if (index >= 0 && index < functions.size())
-			minecraft.setScreen(new FunctionEditScreen(this, functions.get(index), editable,
-				edited -> functions.set(index, edited)));
+			minecraft.setScreen(new FunctionEditScreen(this, functions.get(index), editable, false));
 	}
 
-	private void save() {
-		CompoundTag tag = new CompoundTag();
-		tag.put("Functions", AnnouncementFunction.writeAll(functions));
-		PacketDistributor.sendToServer(new FunctionsPayload(tag, true));
-		// show the new library right away; the server confirms by sending it back
-		ClientFunctions.receive(functions, editable);
-		onClose();
+	/** Asks, then deletes on the server right away. */
+	private void delete() {
+		if (selected < 0 || selected >= functions.size())
+			return;
+		AnnouncementFunction f = functions.get(selected);
+		minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.delete_confirm"),
+			Component.translatable("railways_unlimited.rules.delete_confirm.function", f.name), List.of(
+				ChoiceScreen.choice("railways_unlimited.rules.delete", () -> {
+					CompoundTag op = EditRequests.op("delete_function");
+					op.putLong("Id", f.id);
+					EditRequests.function(op, null);
+					minecraft.setScreen(this);
+				}),
+				ChoiceScreen.choice("railways_unlimited.rules.back", () -> minecraft.setScreen(this)))));
 	}
 
 	@Override

@@ -10,6 +10,11 @@ import com.davzelenec.railwaysunlimited.network.PlayerSettingsPayload;
 import com.davzelenec.railwaysunlimited.network.EditorMessagePayload;
 import com.davzelenec.railwaysunlimited.network.TracePayload;
 import com.davzelenec.railwaysunlimited.network.FunctionsPayload;
+import com.davzelenec.railwaysunlimited.network.FunctionEditPayload;
+import com.davzelenec.railwaysunlimited.network.RulesEditPayload;
+import com.davzelenec.railwaysunlimited.network.RulesStatePayload;
+import com.davzelenec.railwaysunlimited.network.EditReplyPayload;
+import com.davzelenec.railwaysunlimited.speaker.RulesEditing;
 import com.davzelenec.railwaysunlimited.network.SoundChunkPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerPastePayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload;
@@ -80,6 +85,7 @@ public class RailwaysUnlimited {
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
 			SnapSettings.forget(event.getEntity());
 			SoundTransfer.forget(event.getEntity().getUUID());
+			RulesEditing.forget(event.getEntity().getUUID());
 		});
 		// speaker sounds: scan the shared folder when a world starts, send files a few chunks per tick
 		NeoForge.EVENT_BUS.addListener(ServerStartingEvent.class, event -> {
@@ -92,6 +98,7 @@ public class RailwaysUnlimited {
 			com.davzelenec.railwaysunlimited.compat.TrackMapTrains.clear();
 			SpeakerGroups.clearLoaded();
 			TrainSpeakers.clear();
+			RulesEditing.clear();
 		});
 		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
 			SoundTransfer.tick(event.getServer());
@@ -127,8 +134,11 @@ public class RailwaysUnlimited {
 			.playToClient(SoundIndexPayload.TYPE, SoundIndexPayload.STREAM_CODEC, SoundIndexPayload::handleOnClient)
 			.playToServer(SoundRequestPayload.TYPE, SoundRequestPayload.STREAM_CODEC, SoundRequestPayload::handle)
 			.playToClient(SoundChunkPayload.TYPE, SoundChunkPayload.STREAM_CODEC, SoundChunkPayload::handleOnClient)
-			.playBidirectional(FunctionsPayload.TYPE, FunctionsPayload.STREAM_CODEC,
-				new DirectionalPayloadHandler<>(FunctionsPayload::handleOnClient, FunctionsPayload::handleOnServer))
+			.playToClient(FunctionsPayload.TYPE, FunctionsPayload.STREAM_CODEC, FunctionsPayload::handleOnClient)
+			.playToServer(FunctionEditPayload.TYPE, FunctionEditPayload.STREAM_CODEC, FunctionEditPayload::handle)
+			.playToServer(RulesEditPayload.TYPE, RulesEditPayload.STREAM_CODEC, RulesEditPayload::handle)
+			.playToClient(RulesStatePayload.TYPE, RulesStatePayload.STREAM_CODEC, RulesStatePayload::handleOnClient)
+			.playToClient(EditReplyPayload.TYPE, EditReplyPayload.STREAM_CODEC, EditReplyPayload::handleOnClient)
 			.playToClient(RealClockPayload.TYPE, RealClockPayload.STREAM_CODEC, RealClockPayload::handleOnClient)
 			.playToClient(EditorMessagePayload.TYPE, EditorMessagePayload.STREAM_CODEC,
 				EditorMessagePayload::handleOnClient)

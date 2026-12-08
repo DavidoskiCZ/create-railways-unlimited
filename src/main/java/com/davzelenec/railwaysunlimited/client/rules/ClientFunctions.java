@@ -8,6 +8,8 @@ import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
 public final class ClientFunctions {
 	private static List<AnnouncementFunction> functions = List.of();
 	private static boolean canEdit;
+	/** Counts what was received, so an open screen sees that the functions changed. */
+	private static int revision;
 
 	private ClientFunctions() {}
 
@@ -19,9 +21,14 @@ public final class ClientFunctions {
 		return canEdit;
 	}
 
+	static int revision() {
+		return revision;
+	}
+
 	public static void receive(List<AnnouncementFunction> newFunctions, boolean editable) {
 		functions = List.copyOf(newFunctions);
 		canEdit = editable;
+		revision++;
 	}
 
 	public static void reset() {

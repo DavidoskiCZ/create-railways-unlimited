@@ -13,6 +13,8 @@ public final class AnnouncementFunction {
 
 	public record Param(String name, ParamType type) {}
 
+	/** Stays the same through edits and renames, so one function can be saved alone. */
+	public long id = Rule.newId();
 	public String name = "";
 	/** What the function is for, shown when picking it. Plain text, never interpreted. */
 	public String description = "";
@@ -21,6 +23,7 @@ public final class AnnouncementFunction {
 
 	public AnnouncementFunction copy() {
 		AnnouncementFunction f = new AnnouncementFunction();
+		f.id = id;
 		f.name = name;
 		f.description = description;
 		f.params = new ArrayList<>(params);
@@ -29,6 +32,13 @@ public final class AnnouncementFunction {
 	}
 
 	public CompoundTag write() {
+		CompoundTag tag = content();
+		tag.putLong("Id", id);
+		return tag;
+	}
+
+	/** Everything but the id: to tell whether two versions differ. */
+	public CompoundTag content() {
 		CompoundTag tag = new CompoundTag();
 		tag.putString("Name", name);
 		if (!description.isEmpty())
@@ -47,6 +57,7 @@ public final class AnnouncementFunction {
 
 	public static AnnouncementFunction read(CompoundTag tag) {
 		AnnouncementFunction f = new AnnouncementFunction();
+		f.id = tag.contains("Id") ? tag.getLong("Id") : tag.getString("Name").hashCode();
 		f.name = RulesLimits.name(tag.getString("Name"));
 		f.description = RulesLimits.text(tag.getString("Description"));
 		ListTag list = tag.getList("Params", Tag.TAG_COMPOUND);
@@ -73,8 +84,20 @@ public final class AnnouncementFunction {
 
 	public static List<AnnouncementFunction> readAll(ListTag list) {
 		List<AnnouncementFunction> functions = new ArrayList<>();
-		for (int i = 0; i < Math.min(list.size(), RulesLimits.MAX_FUNCTIONS); i++)
-			functions.add(read(list.getCompound(i)));
+		for (int i = 0; i < Math.min(list.size(), RulesLimits.MAX_FUNCTIONS); i++) {
+			AnnouncementFunction f = read(list.getCompound(i));
+			while (indexOf(functions, f.id) >= 0)
+				f.id = f.id * 31 + i + 1;
+			functions.add(f);
+		}
 		return functions;
+	}
+
+	/** The function with this id, or -1. */
+	public static int indexOf(List<AnnouncementFunction> functions, long id) {
+		for (int i = 0; i < functions.size(); i++)
+			if (functions.get(i).id == id)
+				return i;
+		return -1;
 	}
 }

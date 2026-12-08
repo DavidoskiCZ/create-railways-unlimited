@@ -5,6 +5,7 @@ import java.util.List;
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
+import com.davzelenec.railwaysunlimited.speaker.RulesEditing;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerTarget;
 import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
@@ -73,6 +74,7 @@ public record SpeakerPastePayload(SpeakerRef ref, boolean pasteRules, boolean pa
 				speaker.saveRules(player, Rule.readAll(payload.rules().getList("Rules", Tag.TAG_COMPOUND)),
 					Jingles.readFrom(payload.rules()));
 			SpeakerTarget.changed(player, speaker);
+			RulesEditing.changed(player.server, speaker.channel());
 			PacketDistributor.sendToPlayer(player, rejected > 0
 				? new EditorMessagePayload("railways_unlimited.speaker.pasted_some", String.valueOf(rejected), true)
 				: new EditorMessagePayload("railways_unlimited.speaker.pasted", "", false));

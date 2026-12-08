@@ -5,6 +5,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.jetbrains.annotations.Nullable;
+
+import com.davzelenec.railwaysunlimited.network.EditReplyPayload;
+
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
 import com.davzelenec.railwaysunlimited.speaker.rules.Trigger;
 
@@ -13,32 +17,49 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
-/** One announcement: its trigger and conditions above, its steps below. */
-class RuleEditScreen extends StepListScreen {
+/** One announcement: its trigger and conditions above, its steps below. "Save" saves just this one. */
+class RuleEditScreen extends SavedStepListScreen {
 	private final RulesScreen rules;
 	private final Rule rule;
 
-	private final Consumer<Rule> onDone;
-
-	/** Edits a copy of {@code original}; "Done" hands the copy to {@code onDone}. */
-	RuleEditScreen(RulesScreen parent, Rule original, Consumer<Rule> onDone) {
-		this(parent, original.copy(), onDone, true);
+	/** Edits a copy of {@code original}; {@code isNew}: not on the server yet. */
+	RuleEditScreen(RulesScreen parent, Rule original, boolean isNew) {
+		this(parent, original.copy(), isNew, true);
 	}
 
-	private RuleEditScreen(RulesScreen parent, Rule rule, Consumer<Rule> onDone, boolean copied) {
+	private RuleEditScreen(RulesScreen parent, Rule rule, boolean isNew, boolean copied) {
 		super(Component.translatable("railways_unlimited.rules.rule"), parent, rule.steps, List.of(), false,
-			parent.editable, null);
+			parent.editable, isNew);
 		this.rules = parent;
 		this.rule = rule;
-		this.onDone = onDone;
 	}
 
 	@Override
-	protected void done() {
-		onDone.accept(rule);
-		super.done();
+	protected CompoundTag content() {
+		return rule.content();
+	}
+
+	@Override
+	protected void send(@Nullable CompoundTag base, boolean force, Consumer<EditReplyPayload> onReply) {
+		CompoundTag op = EditRequests.op("save_rule");
+		op.put("Rule", rule.write());
+		if (base != null)
+			op.put("Base", base);
+		op.putBoolean("Force", force);
+		EditRequests.rules(rules.ref, op, onReply);
+	}
+
+	@Override
+	protected void load(CompoundTag theirs) {
+		Rule loaded = Rule.read(theirs);
+		rule.trigger = loaded.trigger;
+		rule.conditions = loaded.conditions;
+		// the list shows this very list: change it, do not replace it
+		rule.steps.clear();
+		rule.steps.addAll(loaded.steps);
 	}
 
 	@Override

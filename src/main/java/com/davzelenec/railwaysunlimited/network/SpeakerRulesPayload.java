@@ -31,9 +31,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Client to server from the rules editor. Without {@code play}: saves the rules for the speaker's group. With
- * {@code play}: plays the first rule in the tag right away (unsaved edits included), with example values for what
- * only a train would know.
+ * Client to server from the rules editor: plays the first rule in the tag right away (unsaved edits included), with
+ * example values for what only a train would know. ({@code play} is always true; saving goes through
+ * {@link RulesEditPayload}.)
  */
 public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag examples, boolean play)
 	implements CustomPacketPayload {
@@ -63,13 +63,8 @@ public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag
 				return;
 			List<Rule> rules = Rule.readAll(payload.rules().getList("Rules", Tag.TAG_COMPOUND));
 			Jingles jingles = Jingles.readFrom(payload.rules());
-			if (!payload.play()) {
-				speaker.saveRules(player, rules, jingles);
-				SpeakerTarget.changed(player, speaker);
-				PacketDistributor.sendToPlayer(player, new EditorMessagePayload("railways_unlimited.rules.saved",
-					String.valueOf(rules.size()), false));
-				return;
-			}
+			if (!payload.play())
+				return; // saving goes through RulesEditPayload, one change at a time
 			if (rules.isEmpty())
 				return;
 			if (rules.getFirst().steps.isEmpty()) {

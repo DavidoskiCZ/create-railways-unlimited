@@ -2,6 +2,10 @@ package com.davzelenec.railwaysunlimited.client.rules;
 
 import java.util.function.Consumer;
 
+import org.jetbrains.annotations.Nullable;
+
+import com.davzelenec.railwaysunlimited.network.EditReplyPayload;
+
 import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 
@@ -11,36 +15,55 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
-/** A function: its name and parameters above, its steps below. */
-class FunctionEditScreen extends StepListScreen {
+/** A function: its name and parameters above, its steps below. "Save" saves just this one. */
+class FunctionEditScreen extends SavedStepListScreen {
 	private final AnnouncementFunction function;
 
-	private final Consumer<AnnouncementFunction> onDone;
-
-	/** Edits a copy of {@code original}; "Done" hands the copy to {@code onDone}. */
-	FunctionEditScreen(Screen parent, AnnouncementFunction original, boolean editable,
-		Consumer<AnnouncementFunction> onDone) {
-		this(parent, original.copy(), editable, onDone, true);
+	/** Edits a copy of {@code original}; {@code isNew}: not on the server yet. */
+	FunctionEditScreen(Screen parent, AnnouncementFunction original, boolean editable, boolean isNew) {
+		this(parent, original.copy(), editable, isNew, true);
 	}
 
-	private FunctionEditScreen(Screen parent, AnnouncementFunction function, boolean editable,
-		Consumer<AnnouncementFunction> onDone, boolean copied) {
+	private FunctionEditScreen(Screen parent, AnnouncementFunction function, boolean editable, boolean isNew,
+		boolean copied) {
 		super(Component.translatable("railways_unlimited.rules.function_title"), parent, function.body,
-			function.params, true, editable, null);
+			function.params, true, editable, isNew);
 		this.function = function;
-		this.onDone = onDone;
 	}
 
 	@Override
-	protected void done() {
-		if (!RulesLimits.validName(function.name)) {
-			EditorMessages.show(Component.translatable("railways_unlimited.rules.name_invalid"), true);
-			return;
-		}
-		onDone.accept(function);
-		super.done();
+	protected String problem() {
+		return RulesLimits.validName(function.name) ? null : "railways_unlimited.rules.name_invalid";
+	}
+
+	@Override
+	protected CompoundTag content() {
+		return function.content();
+	}
+
+	@Override
+	protected void send(@Nullable CompoundTag base, boolean force, Consumer<EditReplyPayload> onReply) {
+		CompoundTag op = EditRequests.op("save_function");
+		op.put("Function", function.write());
+		if (base != null)
+			op.put("Base", base);
+		op.putBoolean("Force", force);
+		EditRequests.function(op, onReply);
+	}
+
+	@Override
+	protected void load(CompoundTag theirs) {
+		AnnouncementFunction loaded = AnnouncementFunction.read(theirs);
+		function.name = loaded.name;
+		function.description = loaded.description;
+		// the step editors hold these lists: change them, do not replace them
+		function.params.clear();
+		function.params.addAll(loaded.params);
+		function.body.clear();
+		function.body.addAll(loaded.body);
 	}
 
 	@Override

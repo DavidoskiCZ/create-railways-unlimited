@@ -44,6 +44,8 @@ public sealed interface SpeakerTarget {
 
 	List<Rule> rules();
 
+	Jingles jingles();
+
 	void applySettings(int range, Map<BlockPos, Integer> platforms);
 
 	/** Returns how many stations could not be linked. */
@@ -62,6 +64,11 @@ public sealed interface SpeakerTarget {
 		@Override
 		public List<Rule> rules() {
 			return speaker.rules();
+		}
+
+		@Override
+		public Jingles jingles() {
+			return speaker.jingles();
 		}
 
 		@Override
@@ -109,6 +116,11 @@ public sealed interface SpeakerTarget {
 		@Override
 		public List<Rule> rules() {
 			return Rule.readAll(speaker.data().getList("Rules", Tag.TAG_COMPOUND));
+		}
+
+		@Override
+		public Jingles jingles() {
+			return Jingles.readFrom(speaker.data());
 		}
 
 		@Override

@@ -43,8 +43,13 @@ abstract class EditorScreen extends Screen {
 		}
 		backButton = addRenderableWidget(Button.builder(back(), b -> onClose())
 			.bounds(width / 2 - 122, y, 120, 20).build());
-		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> done())
+		addRenderableWidget(Button.builder(doneLabel(), b -> done())
 			.bounds(width / 2 + 2, y, 120, 20).build());
+	}
+
+	/** The label of the button next to "Back". */
+	protected Component doneLabel() {
+		return CommonComponents.GUI_DONE;
 	}
 
 	static Component back() {

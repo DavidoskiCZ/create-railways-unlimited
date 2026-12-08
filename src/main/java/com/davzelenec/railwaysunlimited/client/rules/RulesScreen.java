@@ -2,6 +2,8 @@ package com.davzelenec.railwaysunlimited.client.rules;
 
 import java.util.List;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerRef;
 import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
@@ -22,17 +24,21 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The announcements of a speaker group. Edits a copy; "Save" sends it to the server, which updates every speaker of
- * the group, "Cancel" drops the changes.
+ * The announcements of a speaker group. Each announcement and jingle is saved in its editor; switching, moving and
+ * deleting save right away. While open, the server sends every change of the group (made by anyone), so it always
+ * shows what is saved.
  */
 public class RulesScreen extends EditorScreen {
+	/** The list open now, to get the changes; null when none is. */
+	@Nullable
+	private static RulesScreen open;
 	final SpeakerRef ref;
 	/** Linked to stations (station triggers) or not (train triggers). */
 	final boolean stationMode;
 	/** False: the player may only look. */
 	final boolean editable;
 	private final List<Rule> rules;
-	private final Jingles jingles;
+	private Jingles jingles;
 	private int selected = -1;
 	private Button editButton;
 	private Button upButton;
@@ -48,6 +54,35 @@ public class RulesScreen extends EditorScreen {
 		this.editable = editable;
 		this.rules = Rule.copyAll(rules);
 		this.jingles = jingles.copy();
+		open = this;
+		EditRequests.rules(ref, EditRequests.op("watch"), null);
+	}
+
+	/** The group's announcements as saved now (from the server). */
+	public static void receive(SpeakerRef ref, List<Rule> newRules, Jingles newJingles) {
+		RulesScreen screen = open;
+		if (screen == null || !screen.ref.equals(ref))
+			return;
+		long selectedId = screen.selectedRule() == null ? 0 : screen.selectedRule().id;
+		screen.rules.clear();
+		screen.rules.addAll(newRules);
+		screen.jingles = newJingles;
+		screen.selected = selectedId == 0 ? -1 : Rule.indexOf(screen.rules, selectedId);
+		if (screen.minecraft != null && screen.minecraft.screen == screen)
+			screen.rebuildWidgets();
+	}
+
+	@Nullable
+	private Rule selectedRule() {
+		return selected >= 0 && selected < rules.size() ? rules.get(selected) : null;
+	}
+
+	@Override
+	public void onClose() {
+		EditRequests.rules(ref, EditRequests.op("unwatch"), null);
+		if (open == this)
+			open = null;
+		super.onClose();
 	}
 
 	@Override
@@ -64,8 +99,7 @@ public class RulesScreen extends EditorScreen {
 			int count = jingles.get(part).size();
 			addRenderableWidget(Button.builder(Component.translatable(part.translationKey())
 						.append(count == 0 ? "" : " (" + count + ")"),
-					b -> minecraft.setScreen(new JingleEditScreen(this, part, jingles.get(part),
-						steps -> jingles.set(part, steps))))
+					b -> minecraft.setScreen(new JingleEditScreen(this, part, jingles.get(part))))
 				.bounds(left + i * (third + 4), jy, third, 20)
 				.tooltip(Tooltip.create(Component.translatable(part.translationKey() + ".help")))
 				.build());
@@ -78,30 +112,20 @@ public class RulesScreen extends EditorScreen {
 				Rule rule = new Rule();
 				rule.trigger.type = stationMode ? Trigger.Type.STATION_TRAIN_APPROACHING
 					: Trigger.Type.TRAIN_APPROACHING_STATION;
-				// added only when its editor is confirmed
-				minecraft.setScreen(new RuleEditScreen(this, rule, edited -> {
-					rules.add(edited);
-					selected = rules.size() - 1;
-				}));
+				// on the server only once saved
+				minecraft.setScreen(new RuleEditScreen(this, rule, true));
 			}).bounds(left, by, fifth, 20).build());
 		add.active = editable && rules.size() < RulesLimits.MAX_RULES;
 		editButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.edit"),
 			b -> edit()).bounds(left + fifth + 4, by, fifth, 20).build());
 		toggleButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.toggle"),
-			b -> {
-				rules.get(selected).enabled = !rules.get(selected).enabled;
-				updateButtons();
-			}).bounds(left + 2 * (fifth + 4), by, fifth, 20).build());
+			b -> toggle()).bounds(left + 2 * (fifth + 4), by, fifth, 20).build());
 		upButton = addRenderableWidget(Button.builder(Component.literal("↑"), b -> move(-1))
 			.bounds(left + 3 * (fifth + 4), by, fifth / 2 - 2, 20).build());
 		downButton = addRenderableWidget(Button.builder(Component.literal("↓"), b -> move(1))
 			.bounds(left + 3 * (fifth + 4) + fifth / 2 + 2, by, fifth / 2 - 2, 20).build());
 		deleteButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.delete"),
-			b -> {
-				rules.remove(selected);
-				selected = Math.min(selected, rules.size() - 1);
-				rebuildWidgets();
-			}).bounds(left + 4 * (fifth + 4), by, fifth, 20).build());
+			b -> delete()).bounds(left + 4 * (fifth + 4), by, fifth, 20).build());
 
 		int third2 = (W - 8) / 3;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.functions"),
@@ -114,10 +138,8 @@ public class RulesScreen extends EditorScreen {
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.examples"),
 			b -> minecraft.setScreen(new ExamplesScreen(this))).bounds(left + 2 * (third2 + 4), by + 24, third2, 20)
 			.build());
-		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.save"), b -> save())
-			.bounds(left, by + 48, W / 2 - 2, 20).build()).active = editable;
-		addRenderableWidget(Button.builder(back(), b -> onClose())
-			.bounds(left + W / 2 + 2, by + 48, W / 2 - 2, 20).build());
+		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.close"), b -> onClose())
+			.bounds(left, by + 48, W, 20).build());
 		updateButtons();
 	}
 
@@ -138,24 +160,52 @@ public class RulesScreen extends EditorScreen {
 	private void edit() {
 		int index = selected;
 		if (index >= 0 && index < rules.size())
-			minecraft.setScreen(new RuleEditScreen(this, rules.get(index), edited -> rules.set(index, edited)));
+			minecraft.setScreen(new RuleEditScreen(this, rules.get(index), false));
 	}
 
+	/** Changes are shown at once and sent; the server's answer (the saved list) follows. */
 	private void move(int delta) {
 		int target = selected + delta;
 		if (selected < 0 || target < 0 || target >= rules.size())
 			return;
+		CompoundTag op = EditRequests.op("move_rule");
+		op.putLong("Id", rules.get(selected).id);
+		op.putInt("Delta", delta);
+		EditRequests.rules(ref, op, null);
 		rules.add(target, rules.remove(selected));
 		selected = target;
 		rebuildWidgets();
 	}
 
-	private void save() {
-		CompoundTag tag = new CompoundTag();
-		tag.put("Rules", Rule.writeAll(rules));
-		tag.put("Jingles", jingles.write());
-		PacketDistributor.sendToServer(new SpeakerRulesPayload(ref, tag, new CompoundTag(), false));
-		onClose();
+	private void toggle() {
+		Rule rule = selectedRule();
+		if (rule == null)
+			return;
+		rule.enabled = !rule.enabled;
+		CompoundTag op = EditRequests.op("enable_rule");
+		op.putLong("Id", rule.id);
+		op.putBoolean("Enabled", rule.enabled);
+		EditRequests.rules(ref, op, null);
+		updateButtons();
+	}
+
+	/** Asks, then deletes on the server right away. */
+	private void delete() {
+		Rule rule = selectedRule();
+		if (rule == null)
+			return;
+		minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.delete_confirm"),
+			Component.translatable("railways_unlimited.rules.delete_confirm.rule",
+				RuleText.rule(rule, selected).getString()), List.of(
+				ChoiceScreen.choice("railways_unlimited.rules.delete", () -> {
+					CompoundTag op = EditRequests.op("delete_rule");
+					op.putLong("Id", rule.id);
+					EditRequests.rules(ref, op, null);
+					rules.remove(rule);
+					selected = Math.min(selected, rules.size() - 1);
+					minecraft.setScreen(this);
+				}),
+				ChoiceScreen.choice("railways_unlimited.rules.back", () -> minecraft.setScreen(this)))));
 	}
 
 	/** Plays one rule now, unsaved changes included, with the example values. */

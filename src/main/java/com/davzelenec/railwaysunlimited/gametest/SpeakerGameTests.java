@@ -137,7 +137,7 @@ public final class SpeakerGameTests {
 		helper.assertTrue(SpeakerGroups.sources(a).size() == 2, "the group is heard from both speakers");
 
 		SpeakerGroups.save(helper.getLevel().getServer(), a, List.of(sampleRule()), sampleJingles());
-		helper.assertTrue(b.rules().size() == 1 && b.rules().getFirst().write().equals(sampleRule().write()),
+		helper.assertTrue(b.rules().size() == 1 && b.rules().getFirst().content().equals(sampleRule().content()),
 			"rules saved on one speaker reach the other");
 		helper.assertTrue(b.jingles().write().equals(sampleJingles().write()), "and so do the jingles");
 		helper.assertTrue(a.rulesRevision() == b.rulesRevision(), "both have the same revision");
@@ -171,6 +171,23 @@ public final class SpeakerGameTests {
 	}
 
 	@GameTest(template = TEMPLATE)
+	public static void rulesKeepTheirIds(GameTestHelper helper) {
+		Rule rule = sampleRule();
+		helper.assertTrue(Rule.read(rule.write()).id == rule.id, "the id survives saving");
+		CompoundTag legacy = rule.write();
+		legacy.remove("Id");
+		helper.assertTrue(Rule.read(legacy).id == Rule.read(legacy.copy()).id,
+			"a rule saved without an id gets the same one wherever it is read");
+		net.minecraft.nbt.ListTag twice = new net.minecraft.nbt.ListTag();
+		twice.add(legacy.copy());
+		twice.add(legacy.copy());
+		List<Rule> read = Rule.readAll(twice);
+		helper.assertTrue(read.get(0).id != read.get(1).id, "two equal old rules are still told apart");
+		helper.assertTrue(Rule.readAll(twice).get(1).id == read.get(1).id, "the same way every time");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
 	public static void newestRulesWinOnATrain(GameTestHelper helper) {
 		CompoundTag old = speakerData(List.of(), 3);
 		CompoundTag newest = speakerData(List.of(sampleRule()), 7);
@@ -181,7 +198,7 @@ public final class SpeakerGameTests {
 		for (CompoundTag data : List.of(old, newest, older)) {
 			helper.assertTrue(data.getLong("RulesRevision") == 7, "every speaker takes the newest revision");
 			List<Rule> rules = Rule.readAll(data.getList("Rules", Tag.TAG_COMPOUND));
-			helper.assertTrue(rules.size() == 1 && rules.getFirst().write().equals(sampleRule().write()),
+			helper.assertTrue(rules.size() == 1 && rules.getFirst().content().equals(sampleRule().content()),
 				"every speaker takes the newest announcements");
 		}
 		helper.succeed();
