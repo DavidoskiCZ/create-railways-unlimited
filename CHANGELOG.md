@@ -9,10 +9,19 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   a Mechanical Arm's targets, then place it on any side of a block. Its screen sets how far it is heard and the
   platform number of each station, can highlight a station through walls, and copies settings to other speakers.
   Broken stations are unlinked by themselves.
-- Announcement editor for speakers: announcements made of triggers, conditions and steps (play a file, play the
-  file named like a value such as the next station, pauses, if/otherwise, function calls), shared by all speakers
-  linked to the same stations and tried out right in the editor. Shared functions with parameters and a
-  description; on servers only operators can change them. Rules are plain data and never run code.
+- Announcement editor for speakers: announcements made of triggers, conditions and steps picked from predefined
+  blocks and shown like code (indented blocks with "else if", "else" and "end" lines), shared by all speakers
+  linked to the same stations and tried out right in the editor. Steps: play a file, play the file named like a
+  value such as the next station (a list plays each item), pauses, variables ("set x = value or a function's
+  result"), if / else if / else with "all" or "any" conditions, for each item of a list, repeat N times, break,
+  function calls, return a value (or end the announcement). Values are texts, numbers and lists. Conditions
+  compare, look for contained text or list items, check for empty values and numbers. Shared functions with
+  parameters (text, number, list), a description and a return value; on servers only operators can change them.
+  Built-in functions that come with the mod and work with any language: split "S12" into letters and digits,
+  characters, parts of texts, lists, arithmetic, digits and place values of numbers, seconds to h/min/s. "Try"
+  shows a trace of what ran: branches, loop rounds, variable values, files played or missing, warnings. Rules are
+  plain data with limits on steps, nesting, loops and list size, so an announcement always ends. Names of
+  functions, parameters and variables have no spaces.
 - Speakers linked to stations announce on their own: a train approaching this very platform (seconds or blocks
   before it arrives), the departure of a standing train coming close (for timed waits) and periodically. Every
   matching announcement plays, queued one after another.

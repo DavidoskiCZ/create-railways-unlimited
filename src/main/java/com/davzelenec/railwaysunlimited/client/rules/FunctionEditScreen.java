@@ -28,13 +28,17 @@ class FunctionEditScreen extends StepListScreen {
 	private FunctionEditScreen(Screen parent, AnnouncementFunction function, boolean editable,
 		Consumer<AnnouncementFunction> onDone, boolean copied) {
 		super(Component.translatable("railways_unlimited.rules.function_title"), parent, function.body,
-			function.params, editable, null);
+			function.params, true, editable, null);
 		this.function = function;
 		this.onDone = onDone;
 	}
 
 	@Override
 	protected void done() {
+		if (!RulesLimits.validName(function.name)) {
+			EditorMessages.show(Component.translatable("railways_unlimited.rules.name_invalid"), true);
+			return;
+		}
 		onDone.accept(function);
 		super.done();
 	}
@@ -47,8 +51,8 @@ class FunctionEditScreen extends StepListScreen {
 	@Override
 	protected void initHeader(int y) {
 		EditBox name = new EditBox(font, left + 60, y + 1, W / 2 - 64, 18, Component.empty());
-		name.setMaxLength(32);
-		name.setFilter(text -> text.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_'));
+		name.setMaxLength(RulesLimits.MAX_NAME);
+		name.setFilter(text -> text.chars().allMatch(RulesLimits::nameChar));
 		name.setValue(function.name);
 		name.setResponder(text -> function.name = text);
 		name.active = editable;

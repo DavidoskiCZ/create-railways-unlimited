@@ -28,7 +28,8 @@ class RuleEditScreen extends StepListScreen {
 	}
 
 	private RuleEditScreen(RulesScreen parent, Rule rule, Consumer<Rule> onDone, boolean copied) {
-		super(Component.translatable("railways_unlimited.rules.rule"), parent, rule.steps, List.of(), parent.editable, null);
+		super(Component.translatable("railways_unlimited.rules.rule"), parent, rule.steps, List.of(), false,
+			parent.editable, null);
 		this.rules = parent;
 		this.rule = rule;
 		this.onDone = onDone;
@@ -92,7 +93,7 @@ class RuleEditScreen extends StepListScreen {
 				if (children().get(i) instanceof net.minecraft.client.gui.components.AbstractWidget w)
 					w.active = false;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.conditions_button",
-				rule.conditions.size()),
+				rule.conditions.list.size()),
 			b -> minecraft.setScreen(new ConditionsScreen(this, rule.conditions, List.of(), editable,
 				conditions -> rule.conditions = conditions)))
 			.bounds(left, y + 26, W / 2 - 2, 20).build());

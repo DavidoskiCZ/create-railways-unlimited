@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 import com.davzelenec.railwaysunlimited.speaker.rules.ValueRef;
 import com.davzelenec.railwaysunlimited.speaker.rules.Variable;
@@ -16,8 +15,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
 /**
- * Picks a value: typed text, a game variable, or a parameter of the function being edited. A cycle button chooses
- * which; for typed text an edit box appears next to it.
+ * Picks a value: typed text, a game variable, or a variable of the announcement or function being edited (its
+ * parameters included). A cycle button chooses which; for typed text an edit box appears next to it.
  */
 final class ValueChoice {
 	private record Option(ValueRef.Kind kind, String key, Component label) {}
@@ -25,15 +24,19 @@ final class ValueChoice {
 	private ValueChoice() {}
 
 	static void add(Consumer<AbstractWidget> adder, Font font, int x, int y, int width, ValueRef initial,
-		List<AnnouncementFunction.Param> params, boolean allowText, Consumer<ValueRef> onChange) {
+		List<String> locals, boolean allowText, Consumer<ValueRef> onChange) {
 		List<Option> options = new ArrayList<>();
 		if (allowText)
 			options.add(new Option(ValueRef.Kind.LITERAL, "", Component.translatable("railways_unlimited.rules.text")));
+		List<String> names = new ArrayList<>(locals);
+		// a variable no longer set anywhere stays pickable, so opening the editor never changes the value
+		if (initial.kind() == ValueRef.Kind.LOCAL && !names.contains(initial.text()))
+			names.add(initial.text());
+		for (String name : names)
+			options.add(new Option(ValueRef.Kind.LOCAL, name, Component.literal("{" + name + "}")));
 		for (Variable v : Variable.values())
 			options.add(new Option(ValueRef.Kind.VARIABLE, v.key,
 				Component.literal("[").append(Component.translatable(v.translationKey())).append("]")));
-		for (AnnouncementFunction.Param p : params)
-			options.add(new Option(ValueRef.Kind.PARAMETER, p.name(), Component.literal("{" + p.name() + "}")));
 
 		Option current = options.getFirst();
 		for (Option o : options)
@@ -56,11 +59,21 @@ final class ValueChoice {
 				onChange.accept(switch (o.kind) {
 					case LITERAL -> ValueRef.literal(box.getValue());
 					case VARIABLE -> new ValueRef(ValueRef.Kind.VARIABLE, o.key);
-					case PARAMETER -> ValueRef.parameter(o.key);
+					case LOCAL -> ValueRef.local(o.key);
 				});
 			});
 		adder.accept(button);
 		if (allowText)
 			adder.accept(box);
+	}
+
+	/** An edit box for a variable name: letters, digits and '_' only. */
+	static EditBox nameBox(Font font, int x, int y, int width, String value, Consumer<String> onChange) {
+		EditBox box = new EditBox(font, x, y, width, 18, Component.empty());
+		box.setMaxLength(RulesLimits.MAX_NAME);
+		box.setFilter(text -> text.chars().allMatch(RulesLimits::nameChar));
+		box.setValue(value);
+		box.setResponder(onChange);
+		return box;
 	}
 }

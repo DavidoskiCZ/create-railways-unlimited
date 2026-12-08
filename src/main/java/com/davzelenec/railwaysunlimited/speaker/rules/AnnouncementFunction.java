@@ -9,7 +9,7 @@ import net.minecraft.nbt.Tag;
 
 /** A named, reusable piece of an announcement with parameters, e.g. {@code announce(station)}. */
 public final class AnnouncementFunction {
-	public enum ParamType { TEXT, NUMBER }
+	public enum ParamType { TEXT, NUMBER, LIST }
 
 	public record Param(String name, ParamType type) {}
 
@@ -47,13 +47,18 @@ public final class AnnouncementFunction {
 
 	public static AnnouncementFunction read(CompoundTag tag) {
 		AnnouncementFunction f = new AnnouncementFunction();
-		f.name = RulesLimits.text(tag.getString("Name"));
+		f.name = RulesLimits.name(tag.getString("Name"));
 		f.description = RulesLimits.text(tag.getString("Description"));
 		ListTag list = tag.getList("Params", Tag.TAG_COMPOUND);
 		for (int i = 0; i < Math.min(list.size(), RulesLimits.MAX_PARAMS); i++) {
 			CompoundTag pt = list.getCompound(i);
-			ParamType type = "NUMBER".equals(pt.getString("Type")) ? ParamType.NUMBER : ParamType.TEXT;
-			f.params.add(new Param(RulesLimits.text(pt.getString("Name")), type));
+			ParamType type;
+			try {
+				type = ParamType.valueOf(pt.getString("Type"));
+			} catch (IllegalArgumentException e) {
+				type = ParamType.TEXT;
+			}
+			f.params.add(new Param(RulesLimits.name(pt.getString("Name")), type));
 		}
 		f.body = Step.readSteps(tag.getList("Body", Tag.TAG_COMPOUND), 0);
 		return f;

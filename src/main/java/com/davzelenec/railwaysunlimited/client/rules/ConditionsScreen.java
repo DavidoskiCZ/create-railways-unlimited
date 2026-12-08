@@ -1,11 +1,10 @@
 package com.davzelenec.railwaysunlimited.client.rules;
 
-import com.davzelenec.railwaysunlimited.speaker.rules.Step;
-import java.util.function.Consumer;
 import java.util.List;
+import java.util.function.Consumer;
 
-import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
 import com.davzelenec.railwaysunlimited.speaker.rules.Condition;
+import com.davzelenec.railwaysunlimited.speaker.rules.Conditions;
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,20 +13,20 @@ import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Conditions that must all hold: "[train name] starts with „R“". */
+/** Conditions of which all (or at least one) must hold: "[train name] starts with „R“". */
 class ConditionsScreen extends EditorScreen {
 	private static final int ROW = 24;
-	private final List<Condition> conditions;
-	private final List<AnnouncementFunction.Param> params;
+	private final Conditions conditions;
+	private final List<String> locals;
 	private final boolean editable;
-	private final Consumer<List<Condition>> onDone;
+	private final Consumer<Conditions> onDone;
 
 	/** Works on a copy of {@code conditions}; "Done" hands the copy to {@code onDone}. */
-	ConditionsScreen(Screen parent, List<Condition> conditions, List<AnnouncementFunction.Param> params,
-		boolean editable, Consumer<List<Condition>> onDone) {
+	ConditionsScreen(Screen parent, Conditions conditions, List<String> locals, boolean editable,
+		Consumer<Conditions> onDone) {
 		super(Component.translatable("railways_unlimited.rules.conditions"), parent);
-		this.conditions = Step.copyConditions(conditions);
-		this.params = params;
+		this.conditions = conditions.copy();
+		this.locals = locals;
 		this.editable = editable;
 		this.onDone = onDone;
 	}
@@ -41,35 +40,46 @@ class ConditionsScreen extends EditorScreen {
 	@Override
 	protected void init() {
 		super.init();
-		int y = top + 30;
-		for (int i = 0; i < conditions.size(); i++) {
-			Condition c = conditions.get(i);
+		addRenderableWidget(CycleButton.<Boolean>builder(any -> Component.translatable(any
+				? "railways_unlimited.rules.match_any" : "railways_unlimited.rules.match_all"))
+			.withValues(false, true)
+			.withInitialValue(conditions.any)
+			.displayOnlyValue()
+			.create(left, top + 18, W, 20, Component.empty(), (b, any) -> conditions.any = any));
+		int y = top + 44;
+		List<Condition> list = conditions.list;
+		for (int i = 0; i < list.size(); i++) {
+			Condition c = list.get(i);
 			int rowY = y + i * ROW;
-			ValueChoice.add(this::addRenderableWidget, font, left, rowY, 100, c.left, params, false,
+			ValueChoice.add(this::addRenderableWidget, font, left, rowY, 100, c.left, locals, false,
 				value -> c.left = value);
 			CycleButton<Condition.Op> op = CycleButton.<Condition.Op>builder(o -> Component.translatable(
 					o.translationKey()))
 				.withValues(Condition.Op.values())
 				.withInitialValue(c.op)
 				.displayOnlyValue()
-				.create(left + 104, rowY, 70, 20, Component.empty(), (b, o) -> c.op = o);
-			op.active = editable;
+				.create(left + 104, rowY, 70, 20, Component.empty(), (b, o) -> {
+					boolean changed = o.unary != c.op.unary;
+					c.op = o;
+					if (changed)
+						rebuildWidgets();
+				});
 			addRenderableWidget(op);
-			ValueChoice.add(this::addRenderableWidget, font, left + 178, rowY, W - 178 - 24, c.right, params, true,
-				value -> c.right = value);
+			if (!c.op.unary)
+				ValueChoice.add(this::addRenderableWidget, font, left + 178, rowY, W - 178 - 24, c.right, locals,
+					true, value -> c.right = value);
 			int index = i;
-			Button delete = addRenderableWidget(Button.builder(Component.literal("✕"), b -> {
-				conditions.remove(index);
+			addRenderableWidget(Button.builder(Component.literal("✕"), b -> {
+				list.remove(index);
 				rebuildWidgets();
 			}).bounds(left + W - 20, rowY, 20, 20).build());
-			delete.active = editable;
 		}
 		Button add = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.add_condition"),
 			b -> {
-				conditions.add(new Condition());
+				list.add(new Condition());
 				rebuildWidgets();
-			}).bounds(left, y + conditions.size() * ROW + 4, 140, 20).build());
-		add.active = editable && conditions.size() < RulesLimits.MAX_CONDITIONS;
+			}).bounds(left, y + list.size() * ROW + 4, 140, 20).build());
+		add.active = list.size() < RulesLimits.MAX_CONDITIONS;
 		addBackDone(editable);
 		lock(editable);
 	}

@@ -3,11 +3,11 @@ package com.davzelenec.railwaysunlimited.speaker.rules;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * A value in a rule: fixed text or number typed by the player, a game {@link Variable}, or a parameter of the
- * function the step is in.
+ * A value in a rule: fixed text or number typed by the player, a game {@link Variable}, or a local variable of the
+ * announcement or function (its parameters are local variables too).
  */
 public record ValueRef(Kind kind, String text) {
-	public enum Kind { LITERAL, VARIABLE, PARAMETER }
+	public enum Kind { LITERAL, VARIABLE, LOCAL }
 
 	public static final ValueRef EMPTY = new ValueRef(Kind.LITERAL, "");
 
@@ -19,8 +19,8 @@ public record ValueRef(Kind kind, String text) {
 		return new ValueRef(Kind.VARIABLE, variable.key);
 	}
 
-	public static ValueRef parameter(String name) {
-		return new ValueRef(Kind.PARAMETER, name);
+	public static ValueRef local(String name) {
+		return new ValueRef(Kind.LOCAL, name);
 	}
 
 	public CompoundTag write() {
@@ -37,6 +37,7 @@ public record ValueRef(Kind kind, String text) {
 		} catch (IllegalArgumentException e) {
 			kind = Kind.LITERAL;
 		}
-		return new ValueRef(kind, RulesLimits.text(tag.getString("Text")));
+		String text = tag.getString("Text");
+		return new ValueRef(kind, kind == Kind.LOCAL ? RulesLimits.name(text) : RulesLimits.text(text));
 	}
 }

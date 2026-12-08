@@ -18,7 +18,7 @@ class JingleEditScreen extends StepListScreen {
 
 	JingleEditScreen(RulesScreen parent, Jingles.Part part, List<Step> steps, Consumer<List<Step>> onDone) {
 		super(Component.translatable(part.translationKey()), parent, Step.copySteps(steps), List.of(),
-			parent.editable, onDone);
+			false, parent.editable, onDone);
 		this.rules = parent;
 		this.part = part;
 	}

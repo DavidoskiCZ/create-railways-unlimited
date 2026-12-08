@@ -13,7 +13,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Parameters of a function: a name and a type (text or number) each. */
+/** Parameters of a function: a name and a type (text, number or list) each. */
 class ParamsScreen extends EditorScreen {
 	private final AnnouncementFunction function;
 	private final boolean editable;
@@ -44,8 +44,8 @@ class ParamsScreen extends EditorScreen {
 			int index = i;
 			AnnouncementFunction.Param p = function.params.get(i);
 			EditBox name = new EditBox(font, left, y + 1, W - 130, 18, Component.empty());
-			name.setMaxLength(32);
-			name.setFilter(text -> text.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_'));
+			name.setMaxLength(RulesLimits.MAX_NAME);
+			name.setFilter(text -> text.chars().allMatch(RulesLimits::nameChar));
 			name.setValue(p.name());
 			name.setResponder(text -> function.params.set(index,
 				new AnnouncementFunction.Param(text, function.params.get(index).type())));

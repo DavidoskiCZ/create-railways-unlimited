@@ -11,14 +11,14 @@ import net.minecraft.nbt.Tag;
 public final class Rule {
 	public boolean enabled = true;
 	public Trigger trigger = new Trigger();
-	public List<Condition> conditions = new ArrayList<>();
+	public Conditions conditions = new Conditions();
 	public List<Step> steps = new ArrayList<>();
 
 	public Rule copy() {
 		Rule r = new Rule();
 		r.enabled = enabled;
 		r.trigger = trigger.copy();
-		r.conditions = Step.copyConditions(conditions);
+		r.conditions = conditions.copy();
 		r.steps = Step.copySteps(steps);
 		return r;
 	}
@@ -27,7 +27,7 @@ public final class Rule {
 		CompoundTag tag = new CompoundTag();
 		tag.putBoolean("Enabled", enabled);
 		tag.put("Trigger", trigger.write());
-		tag.put("Conditions", Step.writeConditions(conditions));
+		tag.put("Conditions", conditions.write());
 		tag.put("Steps", Step.writeSteps(steps));
 		return tag;
 	}
@@ -36,7 +36,7 @@ public final class Rule {
 		Rule r = new Rule();
 		r.enabled = !tag.contains("Enabled") || tag.getBoolean("Enabled");
 		r.trigger = Trigger.read(tag.getCompound("Trigger"));
-		r.conditions = Step.readConditions(tag.getList("Conditions", Tag.TAG_COMPOUND));
+		r.conditions = Conditions.read(tag.getCompound("Conditions"));
 		r.steps = Step.readSteps(tag.getList("Steps", Tag.TAG_COMPOUND), 0);
 		return r;
 	}

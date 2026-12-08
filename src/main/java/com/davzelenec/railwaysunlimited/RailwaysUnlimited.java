@@ -8,6 +8,7 @@ import com.davzelenec.railwaysunlimited.config.RUServerConfig;
 import com.davzelenec.railwaysunlimited.network.ConnectToLinePayload;
 import com.davzelenec.railwaysunlimited.network.PlayerSettingsPayload;
 import com.davzelenec.railwaysunlimited.network.EditorMessagePayload;
+import com.davzelenec.railwaysunlimited.network.TracePayload;
 import com.davzelenec.railwaysunlimited.network.FunctionsPayload;
 import com.davzelenec.railwaysunlimited.network.SoundChunkPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerPastePayload;
@@ -131,6 +132,7 @@ public class RailwaysUnlimited {
 			.playToClient(RealClockPayload.TYPE, RealClockPayload.STREAM_CODEC, RealClockPayload::handleOnClient)
 			.playToClient(EditorMessagePayload.TYPE, EditorMessagePayload.STREAM_CODEC,
 				EditorMessagePayload::handleOnClient)
+			.playToClient(TracePayload.TYPE, TracePayload.STREAM_CODEC, TracePayload::handleOnClient)
 			.playToServer(SpeakerPastePayload.TYPE, SpeakerPastePayload.STREAM_CODEC, SpeakerPastePayload::handle)
 			.playToServer(SpeakerRulesPayload.TYPE, SpeakerRulesPayload.STREAM_CODEC, SpeakerRulesPayload::handle)
 			.playToClient(SpeakerSequencePayload.TYPE, SpeakerSequencePayload.STREAM_CODEC,

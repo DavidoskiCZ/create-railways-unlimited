@@ -77,9 +77,10 @@ public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag
 				return;
 			}
 			// a rule is tried with the editor's jingles around it; a jingle alone comes without "Jingles"
-			Announcer announcer = announcer(player, speaker, payload.examples());
-			Broadcast.Announcement announcement = Broadcast.Announcement.of(announcer, rules.getFirst(), announcer,
-				jingles);
+			Announcer announcer = announcer(player, speaker, payload.examples()).traced();
+			Broadcast.Announcement announcement = Broadcast.Announcement.of(announcer, rules.getFirst(),
+				announcer(player, speaker, payload.examples()), jingles);
+			PacketDistributor.sendToPlayer(player, TracePayload.of(announcer.trace()));
 			if (announcement.items().isEmpty()) {
 				PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.rules.nothing_to_play"));
 				return;

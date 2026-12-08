@@ -39,18 +39,18 @@ final class StepEditors {
 	 */
 	static final class PlayByValueScreen extends EditorScreen {
 		private final Step.PlayByValue step;
-		private final List<AnnouncementFunction.Param> params;
+		private final StepListScreen.Context context;
 		private final boolean editable;
 		private final Consumer<Step> onDone;
 		/** The library folder shown below (not part of the step). */
 		@Nullable
 		private String browse;
 
-		PlayByValueScreen(Screen parent, Step.PlayByValue step, List<AnnouncementFunction.Param> params,
-			boolean editable, Consumer<Step> onDone) {
+		PlayByValueScreen(Screen parent, Step.PlayByValue step, StepListScreen.Context context, boolean editable,
+			Consumer<Step> onDone) {
 			super(Component.translatable("railways_unlimited.rules.step.play_by_value"), parent);
 			this.step = step;
-			this.params = params;
+			this.context = context;
 			this.editable = editable;
 			this.onDone = onDone;
 		}
@@ -82,8 +82,8 @@ final class StepEditors {
 			folder.setResponder(text -> step.folder = text.trim());
 			folder.setTooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.play_by_value_help")));
 			addRenderableWidget(folder);
-			ValueChoice.add(this::addRenderableWidget, font, left + 70, y + 24, W - 70, step.value, params, true,
-				value -> step.value = value);
+			ValueChoice.add(this::addRenderableWidget, font, left + 70, y + 24, W - 70, step.value, context.locals(),
+				true, value -> step.value = value);
 			addRenderableWidget(new LibraryList(this, listTop(), height - 36 - listTop()));
 			addBackDone(editable);
 			lock(editable);
@@ -119,7 +119,7 @@ final class StepEditors {
 			String value = switch (step.value.kind()) {
 				case LITERAL -> step.value.text();
 				case VARIABLE -> ClientExamples.get(Variable.byKey(step.value.text()));
-				case PARAMETER -> "";
+				case LOCAL -> "";
 			};
 			if (value.isEmpty())
 				return;
@@ -284,96 +284,328 @@ final class StepEditors {
 		}
 	}
 
-	/** "If ... then ... else ...". Conditions and both branches are edited on copies in their own screens. */
-	static final class IfScreen extends EditorScreen {
-		private final Step.If step;
-		private final List<AnnouncementFunction.Param> params;
-		private final boolean editable;
+	/** Base of the small step editors: a few labelled rows, "Done" hands the edited copy back. */
+	private abstract static class FormScreen<S extends Step> extends EditorScreen {
+		protected static final int LABEL = 96;
+		protected final S step;
+		protected final StepListScreen.Context context;
+		protected final boolean editable;
 		private final Consumer<Step> onDone;
+		private final List<Component> labels = new ArrayList<>();
+		private final List<Integer> labelY = new ArrayList<>();
+		private int helpY;
 
-		IfScreen(Screen parent, Step.If step, List<AnnouncementFunction.Param> params, boolean editable,
+		FormScreen(String titleKey, Screen parent, S step, StepListScreen.Context context, boolean editable,
 			Consumer<Step> onDone) {
-			super(Component.translatable("railways_unlimited.rules.step.if"), parent);
+			super(Component.translatable(titleKey), parent);
 			this.step = step;
-			this.params = params;
+			this.context = context;
 			this.editable = editable;
 			this.onDone = onDone;
 		}
 
+		/** Null when the step can be handed back, else the key of the message why not. */
+		@Nullable
+		protected String problem() {
+			return null;
+		}
+
 		@Override
 		protected void done() {
+			String problem = problem();
+			if (problem != null) {
+				EditorMessages.show(Component.translatable(problem), true);
+				return;
+			}
 			onDone.accept(step);
 			super.done();
+		}
+
+		protected abstract void addRows(int y);
+
+		/** The help text below the rows, or null. */
+		@Nullable
+		protected Component help() {
+			return null;
+		}
+
+		protected void label(int y, String key) {
+			labels.add(Component.translatable(key));
+			labelY.add(y + 6);
+			helpY = Math.max(helpY, y + 30);
+		}
+
+		/** The help text goes below {@code y}. */
+		protected void below(int y) {
+			helpY = Math.max(helpY, y);
 		}
 
 		@Override
 		protected void init() {
 			super.init();
-			int y = top + 40;
-			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.conditions_button",
-					step.conditions.size()),
-				b -> minecraft.setScreen(new ConditionsScreen(this, step.conditions, params, editable,
-					conditions -> step.conditions = conditions)))
-				.bounds(left, y, W, 20).build());
-			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.then_button",
-					step.then.size()),
-				b -> minecraft.setScreen(new StepListScreen(Component.translatable("railways_unlimited.rules.then"),
-					this, Step.copySteps(step.then), params, editable, steps -> step.then = steps)))
-				.bounds(left, y + 50, W, 20).build());
-			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.else_button",
-					step.otherwise.size()),
-				b -> minecraft.setScreen(new StepListScreen(Component.translatable("railways_unlimited.rules.else"),
-					this, Step.copySteps(step.otherwise), params, editable, steps -> step.otherwise = steps)))
-				.bounds(left, y + 74, W, 20).build());
+			labels.clear();
+			labelY.clear();
+			helpY = 0;
+			addRows(top + 30);
 			addBackDone(editable);
+			lock(editable);
 		}
 
 		@Override
 		public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 			super.render(graphics, mouseX, mouseY, partialTick);
-			graphics.drawWordWrap(font, RuleText.conditions(step.conditions), left, top + 66, W, 0xF7CB6C);
+			for (int i = 0; i < labels.size(); i++)
+				graphics.drawString(font, font.plainSubstrByWidth(labels.get(i).getString(), LABEL - 4), left,
+					labelY.get(i), 0xFFFFFF);
+			Component help = help();
+			if (help != null)
+				graphics.drawWordWrap(font, help, left, helpY + 4, W, 0xAAAAAA);
+		}
+	}
+
+	/** "x = value" or "x = result of a function". */
+	static final class SetScreen extends FormScreen<Step.Set> {
+		private enum Source { VALUE, FUNCTION, BUILTIN }
+
+		SetScreen(Screen parent, Step.Set step, StepListScreen.Context context, boolean editable,
+			Consumer<Step> onDone) {
+			super("railways_unlimited.rules.step.set", parent, step, context, editable, onDone);
+		}
+
+		private Source source() {
+			return !step.fromCall ? Source.VALUE : step.call.builtin ? Source.BUILTIN : Source.FUNCTION;
+		}
+
+		@Override
+		protected String problem() {
+			return RulesLimits.validName(step.name) ? null : "railways_unlimited.rules.name_invalid";
+		}
+
+		@Override
+		protected void addRows(int y) {
+			label(y, "railways_unlimited.rules.variable");
+			addRenderableWidget(ValueChoice.nameBox(font, left + LABEL, y + 1, W - LABEL, step.name,
+				name -> step.name = name));
+			y += 24;
+			label(y, "railways_unlimited.rules.set_source");
+			addRenderableWidget(CycleButton.<Source>builder(s -> Component.translatable(
+					"railways_unlimited.rules.set_source." + s.name().toLowerCase()))
+				.withValues(Source.values())
+				.withInitialValue(source())
+				.displayOnlyValue()
+				.create(left + LABEL, y, W - LABEL, 20, Component.empty(), (b, s) -> {
+					step.fromCall = s != Source.VALUE;
+					boolean builtin = s == Source.BUILTIN;
+					if (step.fromCall && step.call.builtin != builtin) {
+						step.call = new Step.Call();
+						step.call.builtin = builtin;
+					}
+					rebuildWidgets();
+				}));
+			y += 24;
+			if (!step.fromCall) {
+				label(y, "railways_unlimited.rules.value");
+				ValueChoice.add(this::addRenderableWidget, font, left + LABEL, y, W - LABEL, step.value,
+					context.locals(), true, value -> step.value = value);
+				return;
+			}
+			label(y, "railways_unlimited.rules.function");
+			Component text = step.call.function.isEmpty()
+				? Component.translatable("railways_unlimited.rules.pick_function_button") : RuleText.call(step.call);
+			addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(text.getString(),
+					W - LABEL - 8)), b -> {
+					Screen picker = CallScreen.pick(this, this, (Step.Call) step.call.copy(), step.call.builtin,
+						context, editable, call -> step.call = call);
+					minecraft.setScreen(picker);
+				})
+				.bounds(left + LABEL, y, W - LABEL, 20).build());
+		}
+
+		@Override
+		protected Component help() {
+			return Component.translatable("railways_unlimited.rules.set_help");
+		}
+	}
+
+	/** "if ... else if ... else": the conditions of each branch; the steps are edited in the list. */
+	static final class IfScreen extends FormScreen<Step.If> {
+		IfScreen(Screen parent, Step.If step, StepListScreen.Context context, boolean editable,
+			Consumer<Step> onDone) {
+			super("railways_unlimited.rules.step.if", parent, step, context, editable, onDone);
+		}
+
+		@Override
+		protected void addRows(int y) {
+			for (int i = 0; i < step.branches.size(); i++) {
+				Step.If.Branch branch = step.branches.get(i);
+				label(y, i == 0 ? "railways_unlimited.rules.branch.if" : "railways_unlimited.rules.branch.else_if");
+				int index = i;
+				addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(
+						RuleText.conditions(branch.conditions).getString(), W - LABEL - 34)) .append("…"),
+						b -> minecraft.setScreen(new ConditionsScreen(this, branch.conditions, context.locals(),
+							editable, conditions -> branch.conditions = conditions)))
+					.bounds(left + LABEL, y, W - LABEL - 24, 20).build());
+				Button delete = addRenderableWidget(Button.builder(Component.literal("✕"), b -> {
+					step.branches.remove(index);
+					rebuildWidgets();
+				}).bounds(left + W - 20, y, 20, 20).build());
+				delete.active = step.branches.size() > 1;
+				y += 24;
+			}
+			Button add = addRenderableWidget(Button.builder(Component.translatable(
+				"railways_unlimited.rules.add_else_if"), b -> {
+					step.branches.add(new Step.If.Branch());
+					rebuildWidgets();
+				}).bounds(left + LABEL, y, (W - LABEL) / 2 - 2, 20).build());
+			add.active = step.branches.size() < RulesLimits.MAX_BRANCHES;
+			addRenderableWidget(CycleButton.onOffBuilder(step.hasElse)
+				.create(left + LABEL + (W - LABEL) / 2 + 2, y, (W - LABEL) / 2 - 2, 20,
+					Component.translatable("railways_unlimited.rules.branch.else"), (b, on) -> step.hasElse = on));
+			below(y + 26);
+		}
+
+		@Override
+		protected Component help() {
+			return Component.translatable("railways_unlimited.rules.if_help");
+		}
+	}
+
+	/** "for each item in list". */
+	static final class ForEachScreen extends FormScreen<Step.ForEach> {
+		ForEachScreen(Screen parent, Step.ForEach step, StepListScreen.Context context, boolean editable,
+			Consumer<Step> onDone) {
+			super("railways_unlimited.rules.step.for_each", parent, step, context, editable, onDone);
+		}
+
+		@Override
+		protected String problem() {
+			return RulesLimits.validName(step.item) && (step.index.isEmpty() || RulesLimits.validName(step.index))
+				? null : "railways_unlimited.rules.name_invalid";
+		}
+
+		@Override
+		protected void addRows(int y) {
+			label(y, "railways_unlimited.rules.list");
+			ValueChoice.add(this::addRenderableWidget, font, left + LABEL, y, W - LABEL, step.list, context.locals(),
+				true, value -> step.list = value);
+			y += 24;
+			label(y, "railways_unlimited.rules.item_variable");
+			addRenderableWidget(ValueChoice.nameBox(font, left + LABEL, y + 1, W - LABEL, step.item,
+				name -> step.item = name));
+			y += 24;
+			label(y, "railways_unlimited.rules.index_variable");
+			EditBox index = ValueChoice.nameBox(font, left + LABEL, y + 1, W - LABEL, step.index,
+				name -> step.index = name);
+			index.setHint(Component.translatable("railways_unlimited.rules.optional").withStyle(ChatFormatting.DARK_GRAY));
+			addRenderableWidget(index);
+		}
+
+		@Override
+		protected Component help() {
+			return Component.translatable("railways_unlimited.rules.for_each_help", RulesLimits.MAX_LIST);
+		}
+	}
+
+	/** "repeat n times". */
+	static final class RepeatScreen extends FormScreen<Step.Repeat> {
+		RepeatScreen(Screen parent, Step.Repeat step, StepListScreen.Context context, boolean editable,
+			Consumer<Step> onDone) {
+			super("railways_unlimited.rules.step.repeat", parent, step, context, editable, onDone);
+		}
+
+		@Override
+		protected String problem() {
+			return step.index.isEmpty() || RulesLimits.validName(step.index) ? null
+				: "railways_unlimited.rules.name_invalid";
+		}
+
+		@Override
+		protected void addRows(int y) {
+			label(y, "railways_unlimited.rules.times");
+			ValueChoice.add(this::addRenderableWidget, font, left + LABEL, y, W - LABEL, step.count,
+				context.locals(), true, value -> step.count = value);
+			y += 24;
+			label(y, "railways_unlimited.rules.index_variable");
+			EditBox index = ValueChoice.nameBox(font, left + LABEL, y + 1, W - LABEL, step.index,
+				name -> step.index = name);
+			index.setHint(Component.translatable("railways_unlimited.rules.optional").withStyle(ChatFormatting.DARK_GRAY));
+			addRenderableWidget(index);
+		}
+
+		@Override
+		protected Component help() {
+			return Component.translatable("railways_unlimited.rules.repeat_help", RulesLimits.MAX_REPEAT);
+		}
+	}
+
+	/** "return value" in a function. */
+	static final class ReturnScreen extends FormScreen<Step.Return> {
+		ReturnScreen(Screen parent, Step.Return step, StepListScreen.Context context, boolean editable,
+			Consumer<Step> onDone) {
+			super("railways_unlimited.rules.step.return", parent, step, context, editable, onDone);
+		}
+
+		@Override
+		protected void addRows(int y) {
+			label(y, "railways_unlimited.rules.value");
+			ValueChoice.add(this::addRenderableWidget, font, left + LABEL, y, W - LABEL, step.value, context.locals(),
+				true, value -> step.value = value);
+		}
+
+		@Override
+		protected Component help() {
+			return Component.translatable("railways_unlimited.rules.return_help");
 		}
 	}
 
 	/**
-	 * Calls a shared function: first the function is picked, then (if it has any) its parameters get values here.
-	 * "Back" here returns to the picking.
+	 * A call of a shared or built-in function: first the function is picked, then (if it has any) its parameters
+	 * get values here. "Back" here returns to the picking.
 	 */
 	static final class CallScreen extends EditorScreen {
-		private final Screen list;
+		private final Screen end;
 		private final Step.Call step;
-		private final AnnouncementFunction function;
-		private final List<AnnouncementFunction.Param> params;
+		private final FunctionView function;
+		private final StepListScreen.Context context;
 		private final boolean editable;
-		private final Consumer<Step> onDone;
+		private final Consumer<Step.Call> onDone;
 
-		/** The picker for a call step; {@code list} is where the editing ends. */
-		static Screen pick(Screen list, Step.Call step, List<AnnouncementFunction.Param> params, boolean editable,
-			Consumer<Step> onDone) {
-			return new FunctionPickerScreen(list, step.function, editable, (picker, f) -> {
-				step.function = f.name;
-				if (f.params.isEmpty() && editable) {
+		/**
+		 * The picker for a call; {@code end} is where the editing ends. {@code onDone} gets the call (a copy of
+		 * {@code step} is edited).
+		 */
+		static Screen pick(Screen parent, Screen end, Step.Call original, boolean builtin,
+			StepListScreen.Context context, boolean editable, Consumer<Step.Call> onDone) {
+			Step.Call step = (Step.Call) original.copy();
+			List<FunctionView> functions = builtin ? FunctionView.builtins() : FunctionView.users();
+			String current = step.builtin == builtin ? step.function : "";
+			return new FunctionPickerScreen(parent, functions, builtin, current, (picker, f) -> {
+				step.builtin = f.builtin();
+				step.function = f.key();
+				if (f.params().isEmpty() && editable) {
 					step.args = new ArrayList<>();
 					onDone.accept(step);
-					Minecraft.getInstance().setScreen(list);
+					Minecraft.getInstance().setScreen(end);
 				} else
-					Minecraft.getInstance().setScreen(new CallScreen(picker, list, step, f, params, editable, onDone));
+					Minecraft.getInstance().setScreen(new CallScreen(picker, end, step, f, context, editable,
+						onDone));
 			});
 		}
 
-		private CallScreen(Screen picker, Screen list, Step.Call step, AnnouncementFunction function,
-			List<AnnouncementFunction.Param> params, boolean editable, Consumer<Step> onDone) {
-			super(Component.translatable("railways_unlimited.rules.step.call"), picker);
-			this.list = list;
+		private CallScreen(Screen picker, Screen end, Step.Call step, FunctionView function,
+			StepListScreen.Context context, boolean editable, Consumer<Step.Call> onDone) {
+			super(Component.translatable(function.builtin() ? "railways_unlimited.rules.builtin_call"
+				: "railways_unlimited.rules.step.call"), picker);
+			this.end = end;
 			this.step = step;
 			this.function = function;
-			this.params = params;
+			this.context = context;
 			this.editable = editable;
 			this.onDone = onDone;
 			List<ValueRef> args = new ArrayList<>(step.args);
-			while (args.size() < function.params.size())
+			while (args.size() < function.params().size())
 				args.add(ValueRef.EMPTY);
-			while (args.size() > function.params.size())
+			while (args.size() > function.params().size())
 				args.removeLast();
 			step.args = args;
 		}
@@ -381,17 +613,17 @@ final class StepEditors {
 		@Override
 		protected void done() {
 			onDone.accept(step);
-			minecraft.setScreen(list);
+			minecraft.setScreen(end);
 		}
 
 		@Override
 		protected void init() {
 			super.init();
 			int argsY = argsTop();
-			for (int i = 0; i < function.params.size(); i++) {
+			for (int i = 0; i < function.params().size(); i++) {
 				int index = i;
 				ValueChoice.add(this::addRenderableWidget, font, left + 110, argsY + i * 24, W - 110,
-					step.args.get(i), params, true, value -> step.args.set(index, value));
+					step.args.get(i), context.locals(), true, value -> step.args.set(index, value));
 			}
 			addBackDone(editable);
 			lock(editable);
@@ -400,27 +632,23 @@ final class StepEditors {
 		/** Arguments start below the name and description. */
 		private int argsTop() {
 			int y = top + 40;
-			if (!function.description.isEmpty())
-				y += font.wordWrapHeight(Component.literal(function.description), W) + 6;
+			if (!function.description().isEmpty())
+				y += font.wordWrapHeight(Component.literal(function.description()), W) + 6;
 			return y + 14;
 		}
 
 		@Override
 		public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 			super.render(graphics, mouseX, mouseY, partialTick);
-			graphics.drawString(font, Component.literal("ƒ ").append(RuleText.function(function)), left, top + 24,
-				0x8FD3FF);
-			if (!function.description.isEmpty())
-				graphics.drawWordWrap(font, Component.literal(function.description), left, top + 38, W, 0xAAAAAA);
+			graphics.drawString(font, function.signature(), left, top + 24, function.color());
+			if (!function.description().isEmpty())
+				graphics.drawWordWrap(font, Component.literal(function.description()), left, top + 38, W, 0xAAAAAA);
 			int argsY = argsTop();
 			graphics.drawString(font, Component.translatable("railways_unlimited.rules.arguments"), left, argsY - 12,
 				0xFFFFFF);
-			for (int i = 0; i < function.params.size(); i++) {
-				AnnouncementFunction.Param p = function.params.get(i);
-				graphics.drawString(font, font.plainSubstrByWidth("{" + p.name() + "} (" + Component.translatable(
-					"railways_unlimited.rules.param." + p.type().name().toLowerCase()).getString() + ")", 106), left,
+			for (int i = 0; i < function.params().size(); i++)
+				graphics.drawString(font, font.plainSubstrByWidth(function.paramLabel(i), 106), left,
 					argsY + i * 24 + 6, 0xAAAAAA);
-			}
 		}
 	}
 }
