@@ -387,6 +387,7 @@ final class StepEditors {
 			addRenderableWidget(ValueChoice.nameBox(font, left + LABEL, y + 1, W - LABEL, step.name,
 				name -> step.name = name));
 			y += 24;
+			y = existingNames(y);
 			label(y, "railways_unlimited.rules.set_source");
 			addRenderableWidget(CycleButton.<Source>builder(s -> Component.translatable(
 					"railways_unlimited.rules.set_source." + s.name().toLowerCase()))
@@ -419,6 +420,31 @@ final class StepEditors {
 					minecraft.setScreen(picker);
 				})
 				.bounds(left + LABEL, y, W - LABEL, 20).build());
+		}
+
+		/** The variables already there, as small buttons that put their name in the box; wraps onto more rows. */
+		private int existingNames(int y) {
+			List<String> names = context.locals();
+			if (names.isEmpty())
+				return y;
+			label(y - 2, "railways_unlimited.rules.existing");
+			int x = left + LABEL;
+			for (String name : names) {
+				String text = "{" + name + "}";
+				int w = Math.min(font.width(text) + 8, W - LABEL);
+				if (x + w > left + W) {
+					x = left + LABEL;
+					y += 16;
+				}
+				Button button = Button.builder(Component.literal(text).withColor(RuleText.SET), b -> {
+					step.name = name;
+					rebuildWidgets();
+				}).bounds(x, y, w, 14).build();
+				button.active = !name.equals(step.name);
+				addRenderableWidget(button);
+				x += w + 3;
+			}
+			return y + 20;
 		}
 
 		@Override

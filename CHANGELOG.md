@@ -23,6 +23,7 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   plain data with limits on steps, nesting, loops and list size, so an announcement always ends. Names of
   functions, parameters and variables have no spaces. Values are picked in a browser like the functions:
   own text, variables and game values in groups, each with a description and its example value.
+  "Set variable" shows the variables already there; a click puts the name in.
 - Speakers linked to stations announce on their own: a train approaching this very platform (seconds or blocks
   before it arrives), the departure of a standing train coming close (for timed waits) and periodically. Every
   matching announcement plays, queued one after another.

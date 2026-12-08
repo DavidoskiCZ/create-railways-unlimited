@@ -518,5 +518,6 @@
   "railways_unlimited.rules.variable.departure_minute.description": "Minuta odjezdu podle jízdního řádu Create Railways Navigatoru, jak ho ukazují jeho hodiny.",
   "railways_unlimited.rules.variable.departure_second.description": "Sekunda odjezdu podle jízdního řádu Create Railways Navigatoru, jak ho ukazují jeho hodiny; 0, když nejsou zapnuté skutečné hodiny.",
   "railways_unlimited.rules.variable.line.description": "Linka vlaku z Create Railways Navigatoru, např. „S1“. Prázdná, když ji jízdní řád nemá.",
-  "railways_unlimited.rules.variable.category.description": "Kategorie vlaku z Create Railways Navigatoru, např. „IC“. Prázdná, když ji jízdní řád nemá."
+  "railways_unlimited.rules.variable.category.description": "Kategorie vlaku z Create Railways Navigatoru, např. „IC“. Prázdná, když ji jízdní řád nemá.",
+  "railways_unlimited.rules.existing": "Existující"
 }

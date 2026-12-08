@@ -518,5 +518,6 @@
   "railways_unlimited.rules.variable.departure_minute.description": "The departure minute from Create Railways Navigator's timetable, as its clock shows it.",
   "railways_unlimited.rules.variable.departure_second.description": "The departure second from Create Railways Navigator's timetable, as its clock shows it; 0 unless the real clock is on.",
   "railways_unlimited.rules.variable.line.description": "The train line from Create Railways Navigator, e.g. „S1“. Empty when the schedule has none.",
-  "railways_unlimited.rules.variable.category.description": "The train category from Create Railways Navigator, e.g. „IC“. Empty when the schedule has none."
+  "railways_unlimited.rules.variable.category.description": "The train category from Create Railways Navigator, e.g. „IC“. Empty when the schedule has none.",
+  "railways_unlimited.rules.existing": "Existing"
 }
