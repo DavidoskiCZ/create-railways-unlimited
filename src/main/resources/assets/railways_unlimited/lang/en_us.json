@@ -200,7 +200,7 @@
   "railways_unlimited.rules.pause_help": "A gap between two recordings. The short, medium and long lengths are set in the server config.",
   "railways_unlimited.rules.pause_length": "Pause",
   "railways_unlimited.rules.pause_ms": "%s ms",
-  "railways_unlimited.rules.play_by_value_help": "Plays the file in the folder named exactly like the value, e.g. folder \"stations/\" and next station \"Main Station\" plays stations/Main Station.ogg. A list plays the file of each item. Characters a file name cannot have become \"_\". Missing files are skipped.",
+  "railways_unlimited.rules.play_by_value_help": "Plays the file in the folder named exactly like the value, e.g. folder \"stations/\" and next station \"Main Station\" plays stations/Main Station.ogg. A list plays the file of each item. Characters a file name cannot have become \"_\". Missing files are skipped. Clicking a folder in the library below puts it here.",
   "railways_unlimited.rules.rule": "Announcement",
   "railways_unlimited.rules.save": "Save",
   "railways_unlimited.rules.steps": "Steps:",

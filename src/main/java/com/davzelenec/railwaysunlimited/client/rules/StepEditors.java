@@ -98,8 +98,11 @@ final class StepEditors {
 			return "";
 		}
 
+		/** Opens a folder of the library below; in an editable step it also becomes the step's folder. */
 		void openFolder(String folder) {
 			browse = folder;
+			if (editable)
+				step.folder = folder;
 			rebuildWidgets();
 		}
 
@@ -146,7 +149,7 @@ final class StepEditors {
 		}
 	}
 
-	/** The sound library as folders and files, only to look at: clicking a folder opens it. */
+	/** The sound library as folders and files: clicking a folder opens it and makes it the step's folder. */
 	private static final class LibraryList extends ObjectSelectionList<LibraryList.Row> {
 		private final PlayByValueScreen screen;
 

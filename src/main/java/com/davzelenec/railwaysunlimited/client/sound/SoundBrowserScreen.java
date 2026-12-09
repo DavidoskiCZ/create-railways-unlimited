@@ -45,6 +45,11 @@ public class SoundBrowserScreen extends Screen {
 	/** A folder clicked in the list, opened on the next tick (not while the list handles the click). */
 	@Nullable
 	private String folderToOpen;
+	/**
+	 * The text the top box got from clicking in the list (where the player is: a folder or a file). While the box
+	 * holds it, the list shows the folder; typing something else searches.
+	 */
+	private String location = "";
 
 	/** {@code onChoose} gets the picked file's path, or "" for no file; null to only listen. */
 	public SoundBrowserScreen(Screen parent, String current, @Nullable Consumer<String> onChoose) {
@@ -54,6 +59,7 @@ public class SoundBrowserScreen extends Screen {
 		if (!current.isEmpty()) {
 			selected = current;
 			folder = current.contains("/") ? current.substring(0, current.lastIndexOf('/') + 1) : "";
+			location = current;
 		}
 	}
 
@@ -61,7 +67,7 @@ public class SoundBrowserScreen extends Screen {
 	protected void init() {
 		left = width / 2 - WIDTH / 2;
 		top = 20;
-		String query = search == null ? "" : search.getValue();
+		String query = search == null ? location : search.getValue();
 		search = new EditBox(font, left, top + 16, WIDTH, 18, Component.translatable("railways_unlimited.sounds.search"));
 		search.setHint(Component.translatable("railways_unlimited.sounds.search").withStyle(ChatFormatting.DARK_GRAY));
 		search.setValue(query);
@@ -106,7 +112,21 @@ public class SoundBrowserScreen extends Screen {
 	private void open(String newFolder) {
 		folder = newFolder;
 		list.setScrollAmount(0);
+		showLocation(newFolder);
+	}
+
+	/** Puts where the player is into the top box (which refreshes the list). */
+	private void showLocation(String path) {
+		location = path;
+		search.setValue(path);
+		search.moveCursorToEnd(false);
 		refresh();
+	}
+
+	/** Typed text to search for; empty while the box shows the location picked in the list. */
+	private String query() {
+		String text = search.getValue();
+		return text.equals(location) ? "" : text.trim();
 	}
 
 	private void choose(@Nullable String path) {
@@ -145,7 +165,7 @@ public class SoundBrowserScreen extends Screen {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		graphics.drawCenteredString(font, title, width / 2, top, 0xFFFFFF);
-		Component where = search.getValue().isEmpty()
+		Component where = query().isEmpty()
 			? Component.translatable("railways_unlimited.sounds.folder", "/" + folder)
 			: Component.translatable("railways_unlimited.sounds.results", list.children().size());
 		graphics.drawString(font, where, left, top + 40, 0xAAAAAA);
@@ -182,7 +202,7 @@ public class SoundBrowserScreen extends Screen {
 
 		void fill() {
 			clearEntries();
-			String query = search.getValue().trim().toLowerCase(Locale.ROOT);
+			String query = query().toLowerCase(Locale.ROOT);
 			List<SoundEntry> index = ClientSoundCache.index();
 			Row selectedRow = null;
 			if (!query.isEmpty()) {
@@ -253,6 +273,8 @@ public class SoundBrowserScreen extends Screen {
 				}
 				selected = target;
 				setSelected(this);
+				if (query().isEmpty()) // browsing: the box follows; while searching, the search stays
+					showLocation(target);
 				updateButtons();
 				if (doubleClick)
 					choose(target);

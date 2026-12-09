@@ -200,7 +200,7 @@
   "railways_unlimited.rules.pause_help": "Mezera mezi dvěma nahrávkami. Délky krátké, střední a dlouhé pauzy jsou v konfiguraci serveru.",
   "railways_unlimited.rules.pause_length": "Pauza",
   "railways_unlimited.rules.pause_ms": "%s ms",
-  "railways_unlimited.rules.play_by_value_help": "Přehraje soubor pojmenovaný přesně jako hodnota ve složce, např. složka „stanice/“ a příští stanice „Hlavní nádraží“ přehraje stanice/Hlavní nádraží.ogg. Seznam přehraje soubor pro každý prvek. Znaky, které název souboru mít nesmí, se nahradí „_“. Chybějící soubory se přeskočí.",
+  "railways_unlimited.rules.play_by_value_help": "Přehraje soubor pojmenovaný přesně jako hodnota ve složce, např. složka „stanice/“ a příští stanice „Hlavní nádraží“ přehraje stanice/Hlavní nádraží.ogg. Seznam přehraje soubor pro každý prvek. Znaky, které název souboru mít nesmí, se nahradí „_“. Chybějící soubory se přeskočí. Kliknutí na složku v knihovně níže ji sem vyplní.",
   "railways_unlimited.rules.rule": "Hlášení",
   "railways_unlimited.rules.save": "Uložit",
   "railways_unlimited.rules.steps": "Kroky:",
