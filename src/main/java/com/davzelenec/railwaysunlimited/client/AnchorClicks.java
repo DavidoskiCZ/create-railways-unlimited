@@ -16,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -95,6 +96,22 @@ public final class AnchorClicks {
 			return null;
 		BezierPointSelection selection = TrackBlockOutline.result;
 		return new LineTarget(selection.blockEntity().getBlockPos(), selection.loc().curveTarget(), selection.vec());
+	}
+
+	/**
+	 * Before a click with track, tells the server where the player looks right now. Vanilla sends the click on a
+	 * block before the turn made since the last tick, so the server could see the old heading: at 175 degrees it
+	 * placed an angled piece while the client, already at 180, let Create place a straight one, and the client was
+	 * left with anchors and no track.
+	 */
+	public static void syncLook(InputEvent.InteractionKeyMappingTriggered event) {
+		if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND)
+			return;
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player == null || !holdingTrack(player))
+			return;
+		player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(),
+			player.onGround()));
 	}
 
 	/** @return true when the click was handled here */

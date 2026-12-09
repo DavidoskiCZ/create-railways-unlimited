@@ -122,6 +122,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 ### Fixed
 - With Create Railways Navigator, a late train keeps its delay when the world is loaded again; Navigator anchored
   its timetable anew there, so the train suddenly ran on time.
+- Turning while clicking with track (e.g. from 175 to 180 degrees) could leave the client and the server deciding
+  differently: the track only flickered and anchors were left behind with no track. The heading the click was made
+  with now reaches the server first.
 
 ## [0.1.0-beta.3] - 2026-12-04
 

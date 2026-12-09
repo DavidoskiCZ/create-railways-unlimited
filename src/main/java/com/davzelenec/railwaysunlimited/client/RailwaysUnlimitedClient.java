@@ -77,6 +77,8 @@ public class RailwaysUnlimitedClient {
 			event.registerAbove(VanillaGuiLayers.HOTBAR, RailwaysUnlimited.asResource("turn_hint"),
 				TurnHintOverlay.LAYER);
 		});
+		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
+			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AnchorClicks::syncLook);
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> onClientTick());
 		NeoForge.EVENT_BUS.addListener(SpeakerOutlines::render);
 		// per-save settings: forget the last world's values; the server sends this world's on join
