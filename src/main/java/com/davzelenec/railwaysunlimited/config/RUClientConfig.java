@@ -24,9 +24,10 @@ public final class RUClientConfig {
 			.translation("railways_unlimited.configuration.showOverlay")
 			.define("showOverlay", true);
 		SPEAKER_DIRECTION = builder
-			.comment("Hear announcements from the direction of the nearest speaker. Off: as if in your ears.")
+			.comment("Hear announcements from the direction of the speakers around (between them, nearer ones pulling",
+				"more). Off (default): the same in both ears anywhere in range, fading out at its end.")
 			.translation("railways_unlimited.configuration.speakerDirection")
-			.define("speakerDirection", true);
+			.define("speakerDirection", false);
 		SPEAKER_VOLUME = builder
 			.comment("Volume of speaker announcements only, in percent; above 100 they get louder than recorded",
 				"(very loud recordings may then distort). Also scaled by the Voice/Speech slider.")

@@ -292,7 +292,7 @@
   "railways_unlimited.speaker.screen.read_only": "Read only: only admins may change speakers here",
   "railways_unlimited.speaker.no_permission": "Only admins may change speakers on this server",
   "railways_unlimited.configuration.speakerDirection": "Announcements from the speaker's direction",
-  "railways_unlimited.configuration.speakerDirection.tooltip": "Hear announcements from the direction of the nearest speaker. Off: as if in your ears.",
+  "railways_unlimited.configuration.speakerDirection.tooltip": "Hear announcements from the direction of the speakers around (between them, nearer ones pulling more). Off: the same in both ears anywhere in range, fading out at its end.",
   "railways_unlimited.configuration.speakerEditing": "Who may change speakers",
   "railways_unlimited.configuration.speakerEditing.tooltip": "Settings, announcements, linked stations and trying announcements out. ANYONE or ADMINS (operators). In single player the owner always may.",
   "railways_unlimited.configuration.speakerVolume": "Speaker volume (%)",

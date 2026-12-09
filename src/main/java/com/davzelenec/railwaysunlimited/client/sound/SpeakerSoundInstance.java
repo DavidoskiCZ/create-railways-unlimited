@@ -2,9 +2,10 @@ package com.davzelenec.railwaysunlimited.client.sound;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.concurrent.CompletableFuture;
-
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -56,6 +57,10 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 	private final int range;
 	private List<Emitter> emitters = List.of();
 	private String channel = "";
+	/** How much each speaker pulls the sound to itself now (shares adding up to 1), eased from tick to tick. */
+	private Map<Emitter, Double> pull = new HashMap<>();
+	/** Part of the way to its new share a speaker's pull goes each tick: about half a second to settle. */
+	private static final double EASE = 0.25;
 
 	/** A sound heard from the given speakers. */
 	public static SpeakerSoundInstance from(Path file, String channel, List<Emitter> emitters) {
@@ -119,33 +124,77 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 			place();
 	}
 
-	/** Moves the sound to the loudest speaker for the player and sets the volume from the distance. */
+	/**
+	 * Places the sound between the speakers the player hears, each pulling by how close it is (nearer pulls more),
+	 * so walking from one to another moves it smoothly instead of jumping; the volume is that of the loudest one.
+	 * The pull of each speaker eases towards its new value over a few ticks, so a step across never makes the
+	 * sound jump, and positions are read fresh, so speakers on a moving train are followed without lag.
+	 */
 	private void place() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null)
 			return;
 		Vec3 ear = mc.player.getEyePosition();
 		float best = 0;
-		Vec3 where = null;
+		double total = 0;
+		Map<Emitter, Double> target = new HashMap<>();
+		Map<Emitter, Vec3> at = new HashMap<>();
+		Emitter nearest = null;
+		double nearestDistance = 0;
 		for (Emitter emitter : emitters) {
-			Vec3 at = position(mc.level, emitter);
-			if (at == null)
+			Vec3 pos = position(mc.level, emitter);
+			if (pos == null)
 				continue;
-			float gain = Emitter.gain(at.distanceTo(ear), emitter.range());
-			if (where == null || gain > best) {
-				best = gain;
-				where = at;
+			at.put(emitter, pos);
+			double distance = pos.distanceTo(ear);
+			float gain = Emitter.gain(distance, emitter.range());
+			best = Math.max(best, gain);
+			if (nearest == null || distance < nearestDistance) {
+				nearest = emitter;
+				nearestDistance = distance;
+			}
+			if (gain > 0) {
+				double weight = gain / Math.max(1, distance * distance);
+				target.put(emitter, weight);
+				total += weight;
 			}
 		}
 		volume = best * SpeakerDucking.factor(channel);
-		if (where == null)
+		if (at.isEmpty())
 			return;
+		if (total == 0) { // out of everyone's range (silent): the nearest, ready for when the player comes closer
+			target.put(nearest, 1.0);
+			total = 1;
+		}
+		// ease every speaker's share towards its new one (all at once the first time)
+		boolean first = pull.isEmpty();
+		Map<Emitter, Double> eased = new HashMap<>();
+		double sum = 0;
+		for (Emitter emitter : at.keySet()) {
+			double goal = target.getOrDefault(emitter, 0.0) / total;
+			double now = first ? goal : pull.getOrDefault(emitter, 0.0);
+			now += (goal - now) * EASE;
+			if (now > 1e-4) {
+				eased.put(emitter, now);
+				sum += now;
+			}
+		}
+		pull = eased;
+		if (sum == 0)
+			return;
+		double px = 0, py = 0, pz = 0;
+		for (Map.Entry<Emitter, Double> e : eased.entrySet()) {
+			Vec3 pos = at.get(e.getKey());
+			px += pos.x * e.getValue() / sum;
+			py += pos.y * e.getValue() / sum;
+			pz += pos.z * e.getValue() / sum;
+		}
 		boolean direction = RUClientConfig.SPEAKER_DIRECTION.get();
 		relative = !direction;
 		if (direction) {
-			x = where.x;
-			y = where.y;
-			z = where.z;
+			x = px;
+			y = py;
+			z = pz;
 		} else {
 			x = y = z = 0;
 		}

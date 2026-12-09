@@ -59,9 +59,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   announcements (the newest win when a train is assembled): approaching the next stop (seconds or blocks), departure
   coming close, some time or distance after departing, and periodically; only trains driving by schedule announce.
   The sound travels with the carriage.
-- Each player hears an announcement once, from the nearest speaker of the station group or train, at full volume
-  up to 60 % of the range and fading out beyond. Client options: hear it from the speaker's direction or as if in
-  your ears, and a speaker volume of up to 250 %.
+- Each player hears an announcement once, the same in both ears anywhere in range of a speaker of the station
+  group or train: at full volume up to 60 % of the nearest one's range and fading out beyond, so more speakers
+  only widen the area. Client options: hear it from the direction of the speakers around (between them, nearer
+  ones pulling more, moving smoothly), and a speaker volume of up to 250 %.
 - Announcements that are not yours are turned down (20 % by default, adjustable): on a train everything but its
   own announcements, elsewhere train announcements and those of farther stations playing at the same time.
 - Passing triggers: "Train passes through" for stations and "Passing a station" for trains, seconds or blocks

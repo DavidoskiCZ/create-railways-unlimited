@@ -292,7 +292,7 @@
   "railways_unlimited.speaker.screen.read_only": "Jen pro čtení: reproduktory tu smí měnit jen admini",
   "railways_unlimited.speaker.no_permission": "Reproduktory smí na tomto serveru měnit jen admini",
   "railways_unlimited.configuration.speakerDirection": "Hlášení ze směru reproduktoru",
-  "railways_unlimited.configuration.speakerDirection.tooltip": "Hlášení zní ze směru nejbližšího reproduktoru. Vypnuto: jako ve sluchátkách.",
+  "railways_unlimited.configuration.speakerDirection.tooltip": "Hlášení zní ze směru okolních reproduktorů (mezi nimi, bližší táhne víc). Vypnuto: v dosahu stejně do obou uší, na jeho konci se ztlumí.",
   "railways_unlimited.configuration.speakerEditing": "Kdo smí měnit reproduktory",
   "railways_unlimited.configuration.speakerEditing.tooltip": "Nastavení, hlášení, napojení stanic a zkoušení hlášení. ANYONE (kdokoliv) nebo ADMINS (operátoři). V singleplayeru smí majitel vždy.",
   "railways_unlimited.configuration.speakerVolume": "Hlasitost reproduktorů (%)",
