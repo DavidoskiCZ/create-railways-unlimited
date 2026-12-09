@@ -129,17 +129,22 @@ public class SpeakerScreen extends Screen {
 			SpeakerRanges.preview(ref.pos(), range);
 			SpeakerBlockEntity speaker = ClientSpeakers.get(ref);
 			boolean shown = speaker != null && SpeakerRanges.showing(speaker);
-			IconButton ranges = new IconButton(left + WIDTH - 20, top + 30, 20, 20,
-				shown ? AllIcons.I_FX_FIELD_ON : AllIcons.I_FX_FIELD_OFF);
-			ranges.setToolTip(Component.translatable(shown ? "railways_unlimited.speaker.screen.hide_ranges"
-				: "railways_unlimited.speaker.screen.show_ranges"));
-			ranges.withCallback(() -> {
+			Button ranges = new Button(left + WIDTH - 20, top + 30, 20, 20, Component.empty(), b -> {
 				SpeakerBlockEntity current = ClientSpeakers.get(ref);
 				if (current != null) {
 					SpeakerRanges.toggle(current);
 					rebuildWidgets();
 				}
-			});
+			}, supplier -> Component.translatable(shown ? "railways_unlimited.speaker.screen.hide_ranges"
+				: "railways_unlimited.speaker.screen.show_ranges")) {
+				@Override
+				protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+					super.renderWidget(graphics, mouseX, mouseY, partialTick);
+					ring(graphics, getX() + width / 2, getY() + height / 2, shown ? 0xFF68C586 : 0xFFC0C0C0);
+				}
+			};
+			ranges.setTooltip(Tooltip.create(Component.translatable(shown
+				? "railways_unlimited.speaker.screen.hide_ranges" : "railways_unlimited.speaker.screen.show_ranges")));
 			addRenderableWidget(ranges);
 		}
 
@@ -251,6 +256,18 @@ public class SpeakerScreen extends Screen {
 			numbers.add(platforms[i]);
 		}
 		PacketDistributor.sendToServer(new SpeakerSettingsPayload(ref, range, stations, numbers));
+	}
+
+	/** A plain circle (radius 5, 1 pixel thick, with a shadow) centered at {@code cx, cy}: the range icon. */
+	private static void ring(GuiGraphics graphics, int cx, int cy, int color) {
+		for (int dx = -6; dx <= 6; dx++)
+			for (int dy = -6; dy <= 6; dy++) {
+				double d = Math.sqrt(dx * dx + dy * dy);
+				if (Math.abs(d - 5) <= 0.5) {
+					graphics.fill(cx + dx, cy + dy + 1, cx + dx + 1, cy + dy + 2, 0xFF3F3F3F);
+					graphics.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, color);
+				}
+			}
 	}
 
 	@Override
