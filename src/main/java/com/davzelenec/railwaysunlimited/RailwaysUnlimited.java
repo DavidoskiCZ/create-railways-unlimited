@@ -85,6 +85,7 @@ public class RailwaysUnlimited {
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
 			SnapSettings.forget(event.getEntity());
 			SoundTransfer.forget(event.getEntity().getUUID());
+			com.davzelenec.railwaysunlimited.network.SpeakerRulesPayload.forget(event.getEntity().getUUID());
 			RulesEditing.forget(event.getEntity().getUUID());
 		});
 		// speaker sounds: scan the shared folder when a world starts, send files a few chunks per tick

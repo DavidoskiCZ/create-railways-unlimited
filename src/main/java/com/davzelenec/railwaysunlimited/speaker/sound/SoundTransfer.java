@@ -37,39 +37,49 @@ public final class SoundTransfer {
 	}
 
 	private static final Map<UUID, Deque<Pending>> queues = new HashMap<>();
+	/**
+	 * Files each player was given (or is being given) since it last got the index: each at most once, so a client
+	 * asking again and again cannot keep the server uploading.
+	 */
+	private static final Map<UUID, Set<String>> given = new HashMap<>();
 
 	private SoundTransfer() {}
 
 	public static void sendIndex(ServerPlayer player) {
+		synchronized (queues) {
+			given.remove(player.getUUID());
+		}
 		PacketDistributor.sendToPlayer(player, new SoundIndexPayload(ServerSoundLibrary.entries()));
 	}
 
 	public static void sendIndexToAll(MinecraftServer server) {
 		synchronized (queues) {
 			queues.clear();
+			given.clear();
 		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers())
 			sendIndex(player);
 	}
 
-	/** Queues the files a player is missing; unknown hashes are ignored. */
+	/** Queues the files a player is missing; unknown hashes and files it was already given are ignored. */
 	public static void request(ServerPlayer player, List<String> hashes) {
 		synchronized (queues) {
 			Deque<Pending> queue = queues.computeIfAbsent(player.getUUID(), id -> new ArrayDeque<>());
-			Set<String> queued = new HashSet<>();
-			for (Pending pending : queue)
-				queued.add(pending.entry.hash());
+			Set<String> sent = given.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
 			for (String hash : hashes) {
 				SoundEntry entry = ServerSoundLibrary.byHash(hash);
-				if (entry != null && queued.add(hash))
+				if (entry != null && sent.add(hash))
 					queue.add(new Pending(entry));
 			}
+			if (queue.isEmpty())
+				queues.remove(player.getUUID());
 		}
 	}
 
 	public static void forget(UUID player) {
 		synchronized (queues) {
 			queues.remove(player);
+			given.remove(player);
 		}
 	}
 

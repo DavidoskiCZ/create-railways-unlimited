@@ -153,6 +153,7 @@
   "railways_unlimited.rules.params": "Parameters",
   "railways_unlimited.rules.params_button": "Parameters (%s)…",
   "railways_unlimited.rules.params_help": "Inside the function, parameters are used like variables, shown as {name}. Calls pass a value for each, in their order; a call that passes nothing (or an empty value) gives the default. Parameters with a default go last, shown as name = default; calls may leave them out.",
+  "railways_unlimited.rules.try_too_fast": "Wait a moment before trying again.",
   "railways_unlimited.rules.moved_params.message": "Parameters were moved, removed or put in between. Calls pass their values in order, so %s call(s) in %s places will pass some of them to other parameters. Check them in the usages.",
   "railways_unlimited.rules.moved_params.title": "Parameters moved",
   "railways_unlimited.rules.param_required_after_optional": "{%s} has no default but comes after a parameter with one: parameters with a default go last.",

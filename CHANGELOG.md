@@ -117,7 +117,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   `/railways_unlimited sounds reload` picks up changed files. MP3 decoding uses JavaMP3 (MIT). Players keep the
   files in a cache named by their hash (never by a name from the server); one server may fill at most the client
   option "Speaker sound cache" (512 MB by default), and sounds no server used for 30 days are deleted, the oldest
-  unused ones also when the cache grows past that size.
+  unused ones also when the cache grows past that size. The server sends each file to a player once per index,
+  and "Try" plays at most once a second per player.
 
 - Server option "Navigator: keep delays" (off by default): with Create Railways Navigator, a train with at least
   one "Dynamic Delay" wait keeps its delay until it has caught up, instead of Navigator re-anchoring its timetable

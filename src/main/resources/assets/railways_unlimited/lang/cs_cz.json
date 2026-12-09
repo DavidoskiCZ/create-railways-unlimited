@@ -153,6 +153,7 @@
   "railways_unlimited.rules.params": "Parametry",
   "railways_unlimited.rules.params_button": "Parametry (%s)…",
   "railways_unlimited.rules.params_help": "Uvnitř funkce se parametry používají jako proměnné, zobrazené jako {název}. Volání předá hodnotu pro každý v jejich pořadí; když nepředá nic (nebo prázdnou hodnotu), parametr dostane výchozí. Parametry s výchozí hodnotou patří na konec a zobrazují se jako název = hodnota; volání je smí vynechat.",
+  "railways_unlimited.rules.try_too_fast": "Chvíli počkej, než to zkusíš znovu.",
   "railways_unlimited.rules.moved_params.message": "Parametry se přesunuly, odebraly nebo se nějaký vložil mezi. Volání předávají hodnoty podle pořadí, takže %s volání na %s místech teď předá některé z nich jiným parametrům. Zkontroluj je v seznamu použití.",
   "railways_unlimited.rules.moved_params.title": "Posunuté parametry",
   "railways_unlimited.rules.param_required_after_optional": "{%s} nemá výchozí hodnotu, ale je za parametrem, který ji má: parametry s výchozí hodnotou patří na konec.",

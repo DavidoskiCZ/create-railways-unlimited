@@ -50,6 +50,14 @@ public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag
 		return TYPE;
 	}
 
+	private static final long TRY_COOLDOWN_MS = 1000;
+	private static final Map<java.util.UUID, Long> lastTry = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** Forgets a player who left. */
+	public static void forget(java.util.UUID player) {
+		lastTry.remove(player);
+	}
+
 	public static void handle(SpeakerRulesPayload payload, IPayloadContext context) {
 		context.enqueueWork(() -> {
 			if (!(context.player() instanceof ServerPlayer player))
@@ -59,12 +67,18 @@ public record SpeakerRulesPayload(SpeakerRef ref, CompoundTag rules, CompoundTag
 				return;
 			}
 			SpeakerTarget speaker = SpeakerTarget.find(player, payload.ref());
-			if (speaker == null)
+			if (speaker == null || !payload.play())
+				return; // saving goes through RulesEditPayload, one change at a time
+			// "Try" is heard by everyone around: at most once a second per player
+			long now = System.currentTimeMillis();
+			Long last = lastTry.get(player.getUUID());
+			if (last != null && now - last < TRY_COOLDOWN_MS) {
+				PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.rules.try_too_fast"));
 				return;
+			}
+			lastTry.put(player.getUUID(), now);
 			List<Rule> rules = Rule.readAll(payload.rules().getList("Rules", Tag.TAG_COMPOUND));
 			Jingles jingles = Jingles.readFrom(payload.rules());
-			if (!payload.play())
-				return; // saving goes through RulesEditPayload, one change at a time
 			if (rules.isEmpty())
 				return;
 			if (rules.getFirst().steps.isEmpty()) {
