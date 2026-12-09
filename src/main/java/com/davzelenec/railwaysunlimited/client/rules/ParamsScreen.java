@@ -41,7 +41,8 @@ class ParamsScreen extends EditorScreen {
 	@Override
 	protected void init() {
 		super.init();
-		int y = top + 40;
+		// below the help text, however many lines it wraps to
+		int y = top + 18 + font.wordWrapHeight(help(), W) + 8;
 		for (int i = 0; i < function.params.size(); i++) {
 			int index = i;
 			AnnouncementFunction.Param p = function.params.get(i);
@@ -76,7 +77,7 @@ class ParamsScreen extends EditorScreen {
 				rebuildWidgets();
 			}).bounds(left + W - 20, y, 20, 20).build());
 			delete.active = editable;
-			y += 24;
+			y += 26;
 		}
 		Button add = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.add_param"),
 			b -> {
@@ -91,7 +92,10 @@ class ParamsScreen extends EditorScreen {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
-		graphics.drawWordWrap(font, Component.translatable("railways_unlimited.rules.params_help"), left, top + 18, W,
-			0xAAAAAA);
+		graphics.drawWordWrap(font, help(), left, top + 18, W, 0xAAAAAA);
+	}
+
+	private static Component help() {
+		return Component.translatable("railways_unlimited.rules.params_help");
 	}
 }
