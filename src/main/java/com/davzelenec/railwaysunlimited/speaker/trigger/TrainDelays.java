@@ -57,6 +57,8 @@ public class TrainDelays extends SavedData {
 		 * when the journey starts afresh.
 		 */
 		final Map<String, Long> told = new HashMap<>();
+		/** Schedule entry seen last, to notice the train going past a terminus (stopping there or not). */
+		int lastEntry = -1;
 	}
 
 	/** Fastest time of each trip, by train and both stations. */
@@ -92,6 +94,15 @@ public class TrainDelays extends SavedData {
 			j.standing = null;
 			return;
 		}
+		int entry = runtime.currentEntry;
+		if (j.lastEntry >= 0 && entry != j.lastEntry && !j.told.isEmpty()
+			&& crosses(schedule.entries.size(), schedule.cyclic, j.lastEntry, entry,
+				i -> schedule.entries.get(i).instruction instanceof TerminusInstruction)) {
+			// past a terminus: a new part of the journey, every station tells its delay afresh
+			j.told.clear();
+			setDirty();
+		}
+		j.lastEntry = entry;
 		GlobalStation current = train.getCurrentStation();
 		if (current != null) {
 			if (j.from != null) {
@@ -214,6 +225,23 @@ public class TrainDelays extends SavedData {
 		return true;
 	}
 
+	/**
+	 * Whether going from schedule entry {@code from} on to {@code to} (forwards, round the end when cyclic) passes
+	 * an entry for which {@code terminus} holds, {@code to} included.
+	 */
+	public static boolean crosses(int size, boolean cyclic, int from, int to, java.util.function.IntPredicate terminus) {
+		if (size <= 0 || from < 0 || to < 0 || from >= size || to >= size || from == to)
+			return false;
+		if (to < from && !cyclic)
+			return false; // started over, not driven on
+		for (int i = (from + 1) % size; ; i = (i + 1) % size) {
+			if (terminus.test(i))
+				return true;
+			if (i == to)
+				return false;
+		}
+	}
+
 	/** Key of a station delay announcement: forgotten when the train arrives at a station of that name. */
 	public static String stationKey(String station, String group, long rule) {
 		return "s|" + station + "|" + group + "|" + rule;
@@ -277,6 +305,7 @@ public class TrainDelays extends SavedData {
 			if (t.hasUUID("Standing"))
 				j.standing = t.getUUID("Standing");
 			j.resetOnLeaving = t.getBoolean("Reset");
+			j.lastEntry = t.contains("Entry") ? t.getInt("Entry") : -1;
 			CompoundTag told = t.getCompound("Told");
 			for (String k : told.getAllKeys())
 				j.told.put(k, told.getLong(k));
@@ -307,6 +336,7 @@ public class TrainDelays extends SavedData {
 			if (j.standing != null)
 				t.putUUID("Standing", j.standing);
 			t.putBoolean("Reset", j.resetOnLeaving);
+			t.putInt("Entry", j.lastEntry);
 			if (!j.told.isEmpty()) {
 				CompoundTag told = new CompoundTag();
 				j.told.forEach(told::putLong);

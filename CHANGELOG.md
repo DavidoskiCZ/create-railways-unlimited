@@ -61,7 +61,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   clock is on. On the real clock Navigator's durations (departure in, transfer, journey) read in real time,
   e.g. "12m 30s" or "02h 24m 12s", and so do the boards' delays ("Delay approx. 1m 30s").
 - Delay announcements only tell a delay bigger than any they told before: at a station until the train arrives
-  there, on a train until its journey starts afresh (terminus, time-of-day wait); kept over restarts. A delay that
+  there, on a train until its journey starts afresh (terminus, time-of-day wait); kept over restarts. Going
+  past a terminus (stopping there or passing through) starts every station afresh, so each new run of a line
+  tells its delay at least once. A delay that
   shrinks and grows back, or wavers at a step's edge, is not told again, and a station linked with several
   platforms tells it once, not once per platform. A train on its way to another platform of the station (e.g.
   waiting at a signal before it) counts as coming too.

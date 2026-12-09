@@ -259,6 +259,17 @@ public final class SpeakerGameTests {
 			"after arriving at Praha its next delay is told afresh");
 		helper.assertTrue(!com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.forgetStation(told, "Prah"),
 			"another station's name does not touch it");
+		// schedule: 0 A, 1 B, 2 terminus mark, 3 C (cyclic)
+		java.util.function.IntPredicate mark = i -> i == 2;
+		helper.assertTrue(com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.crosses(4, true, 1, 3, mark)
+			&& com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.crosses(4, true, 1, 2, mark),
+			"leaving the terminus goes past its mark");
+		helper.assertTrue(!com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.crosses(4, true, 3, 1, mark)
+			&& !com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.crosses(4, true, 0, 1, mark),
+			"other legs, round the end too, do not");
+		helper.assertTrue(com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.crosses(4, true, 3, 3 - 1, mark)
+			&& !com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays.crosses(4, false, 3, 2, mark),
+			"round the end of a cyclic schedule it does; a schedule started over does not");
 		helper.succeed();
 	}
 
