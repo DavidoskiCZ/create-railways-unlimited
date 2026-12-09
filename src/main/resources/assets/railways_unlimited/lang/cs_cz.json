@@ -62,6 +62,8 @@
   "railways_unlimited.speaker.screen.section.stations": "Stanice",
   "railways_unlimited.speaker.screen.range": "Slyšet do %s bloků",
   "railways_unlimited.speaker.screen.range_tooltip": "Reproduktor uslyší jen hráči takhle blízko. Server povoluje nejvýš %s bloků.",
+  "railways_unlimited.speaker.screen.show_ranges": "Ukázat, kde je tato skupina slyšet: kolem tebe na zemi, vnější čára je hranice dosahu, vnitřní hranice plné hlasitosti (ve výšce tvých uší). Zůstane zapnuté i po zavření.",
+  "railways_unlimited.speaker.screen.hide_ranges": "Skrýt, kde je tato skupina slyšet",
   "railways_unlimited.speaker.screen.platform": "Nástupiště",
   "railways_unlimited.speaker.screen.missing": "(stanice chybí)",
   "railways_unlimited.speaker.screen.more": "…a další: %s",

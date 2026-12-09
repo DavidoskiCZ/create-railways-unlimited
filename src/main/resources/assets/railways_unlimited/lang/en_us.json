@@ -62,6 +62,8 @@
   "railways_unlimited.speaker.screen.section.stations": "Stations",
   "railways_unlimited.speaker.screen.range": "Heard within %s blocks",
   "railways_unlimited.speaker.screen.range_tooltip": "Only players this close hear the speaker. The server allows up to %s blocks.",
+  "railways_unlimited.speaker.screen.show_ranges": "Show where this group is heard: around you on the ground, the outer line is the edge of the range, the inner one of full volume (at your ear height). Stays on after closing.",
+  "railways_unlimited.speaker.screen.hide_ranges": "Hide where this group is heard",
   "railways_unlimited.speaker.screen.platform": "Platform",
   "railways_unlimited.speaker.screen.missing": "(station missing)",
   "railways_unlimited.speaker.screen.more": "…and %s more",

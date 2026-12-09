@@ -102,7 +102,10 @@ public class SpeakerScreen extends Screen {
 
 		int min = RUServerConfig.MIN_RANGE;
 		int max = RUServerConfig.maxRange();
-		AbstractSliderButton slider = addRenderableWidget(new AbstractSliderButton(left, top + 30, WIDTH, 20, Component.empty(),
+		// speakers on trains move with them: their range is not drawn
+		int sliderWidth = ref.onTrain() ? WIDTH : WIDTH - 22;
+		AbstractSliderButton slider = addRenderableWidget(new AbstractSliderButton(left, top + 30, sliderWidth, 20,
+			Component.empty(),
 			max == min ? 1 : (range - min) / (double) (max - min)) {
 			{
 				updateMessage();
@@ -118,9 +121,27 @@ public class SpeakerScreen extends Screen {
 			@Override
 			protected void applyValue() {
 				range = (int) Math.round(min + value * (max - min));
+				SpeakerRanges.preview(ref.pos(), range);
 			}
 		});
 		slider.active = editable;
+		if (!ref.onTrain()) {
+			SpeakerRanges.preview(ref.pos(), range);
+			SpeakerBlockEntity speaker = ClientSpeakers.get(ref);
+			boolean shown = speaker != null && SpeakerRanges.showing(speaker);
+			IconButton ranges = new IconButton(left + WIDTH - 20, top + 30, 20, 20,
+				shown ? AllIcons.I_FX_FIELD_ON : AllIcons.I_FX_FIELD_OFF);
+			ranges.setToolTip(Component.translatable(shown ? "railways_unlimited.speaker.screen.hide_ranges"
+				: "railways_unlimited.speaker.screen.show_ranges"));
+			ranges.withCallback(() -> {
+				SpeakerBlockEntity current = ClientSpeakers.get(ref);
+				if (current != null) {
+					SpeakerRanges.toggle(current);
+					rebuildWidgets();
+				}
+			});
+			addRenderableWidget(ranges);
+		}
 
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speaker.screen.rules"),
 				b -> openRules())
@@ -230,6 +251,12 @@ public class SpeakerScreen extends Screen {
 			numbers.add(platforms[i]);
 		}
 		PacketDistributor.sendToServer(new SpeakerSettingsPayload(ref, range, stations, numbers));
+	}
+
+	@Override
+	public void removed() {
+		SpeakerRanges.preview(null, -1);
+		super.removed();
 	}
 
 	@Override

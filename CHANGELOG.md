@@ -62,7 +62,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Each player hears an announcement once, the same in both ears anywhere in range of a speaker of the station
   group or train: at full volume up to 60 % of the nearest one's range and fading out beyond, so more speakers
   only widen the area. Client options: hear it from the direction of the speakers around (between them, nearer
-  ones pulling more, moving smoothly), and a speaker volume of up to 250 %.
+  ones pulling more, moving smoothly), and a speaker volume of up to 250 %. A button next to a speaker's range shows
+  where its group is heard: bands on the ground at the edge of the range and of full volume, around each of the
+  group's loaded speakers, until turned off again.
 - Announcements that are not yours are turned down (20 % by default, adjustable): on a train everything but its
   own announcements, elsewhere train announcements and those of farther stations playing at the same time.
 - Passing triggers: "Train passes through" for stations and "Passing a station" for trains, seconds or blocks

@@ -81,6 +81,7 @@ public class RailwaysUnlimitedClient {
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AnchorClicks::syncLook);
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> onClientTick());
 		NeoForge.EVENT_BUS.addListener(SpeakerOutlines::render);
+		NeoForge.EVENT_BUS.addListener(SpeakerRanges::render);
 		// per-save settings: forget the last world's values; the server sends this world's on join
 		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
 			ClientSnap.reset();
@@ -102,6 +103,7 @@ public class RailwaysUnlimitedClient {
 		LocalPlayer player = mc.player;
 		JointDebugView.tick();
 		SpeakerOutlines.tick();
+		SpeakerRanges.tick();
 		SpeakerSequencer.tick();
 
 		// the server needs to know the placement keys (straight, keep height, keep grade) when it handles the click
