@@ -326,8 +326,15 @@ public final class Announcer {
 			trace.add(new TraceLine(depth, kind, key, List.of(args)));
 	}
 
-	private static String prefix(String folder) {
-		return folder.isEmpty() || folder.endsWith("/") ? folder : folder + "/";
+	/**
+	 * The folder as library paths start: without leading slashes ("/numbers/" is "numbers/"), "\" as "/", ending
+	 * with "/" unless empty.
+	 */
+	static String prefix(String folder) {
+		String f = folder.trim().replace('\\', '/');
+		while (f.startsWith("/"))
+			f = f.substring(1);
+		return f.isEmpty() || f.endsWith("/") ? f : f + "/";
 	}
 
 	/** The library file named like the value inside the folder, trying OGG, WAV, MP3 in this order. */

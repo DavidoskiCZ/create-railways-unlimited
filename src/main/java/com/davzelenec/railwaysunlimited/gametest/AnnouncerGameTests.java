@@ -47,6 +47,18 @@ public final class AnnouncerGameTests {
 	}
 
 	@GameTest(template = TEMPLATE)
+	public static void foldersWithLeadingSlashFindTheirFiles(GameTestHelper helper) {
+		Rule rule = new Rule();
+		rule.steps.add(play("/cisla/jednotky/", lit("1")));
+		rule.steps.add(play("\\cisla\\jednotky", lit("2")));
+		List<String> files = paths(announcer(Map.of(), List.of(), Set.of("cisla/jednotky/1.mp3",
+			"cisla/jednotky/2.mp3")).announce(rule));
+		helper.assertTrue(files.equals(List.of("cisla/jednotky/1.mp3", "cisla/jednotky/2.mp3")),
+			"leading and back slashes do not matter: " + files);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
 	public static void listsPlayEveryItemAndLoopsCount(GameTestHelper helper) {
 		Rule rule = new Rule();
 		rule.steps.add(set("digits", builtin(Builtin.DIGITS, lit("125"))));
