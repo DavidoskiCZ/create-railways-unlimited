@@ -2,32 +2,49 @@ package com.davzelenec.railwaysunlimited.client.sound;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.config.RUClientConfig;
 import com.davzelenec.railwaysunlimited.network.SoundRequestPayload;
 import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The client's copy of the server's sound library. Files are kept in {@code railways_unlimited/sound_cache} of the
  * game folder, named by their hash, so they are downloaded once and shared between servers that use the same file.
+ * Names never come from the server: a hash and a known extension only. One server may fill at most the configured
+ * cache size; files no server used for a month are deleted.
  */
 public final class ClientSoundCache {
 	/** Hard limit for one download, whatever the server says. */
 	private static final int MAX_FILE_BYTES = 64 * 1024 * 1024;
+	private static final long DAY = 24L * 60 * 60 * 1000;
+	/** Files no server the player joined used for this long are deleted. */
+	private static final long UNUSED_DAYS = 30;
 
 	private static final class Download {
 		final SoundEntry entry;
@@ -73,15 +90,46 @@ public final class ClientSoundCache {
 	public static void receiveIndex(List<SoundEntry> entries) {
 		List<SoundEntry> valid = new ArrayList<>();
 		Map<String, SoundEntry> paths = new HashMap<>();
+		// what this server makes the player keep: at most the cache limit, in the server's order
+		long limit = RUClientConfig.soundCacheBytes();
+		long total = 0;
+		int left = 0;
+		Set<String> kept = new HashSet<>();
 		for (SoundEntry entry : entries) {
 			if (!SoundEntry.isValidHash(entry.hash()) || !SoundEntry.isSupported(entry.path())
 				|| entry.size() <= 0 || entry.size() > MAX_FILE_BYTES)
 				continue;
+			if (!kept.contains(entry.hash())) {
+				if (total + entry.size() > limit) {
+					left++;
+					continue;
+				}
+				total += entry.size();
+				kept.add(entry.hash());
+			}
 			valid.add(entry);
 			paths.putIfAbsent(entry.path(), entry);
 		}
 		index = List.copyOf(valid);
 		byPath = Map.copyOf(paths);
+		if (left > 0) {
+			RailwaysUnlimited.LOGGER.warn("{} speaker sounds of this server are over the cache limit of {} MB and"
+				+ " are left out", left, limit / (1024 * 1024));
+			Component message = Component.translatable("railways_unlimited.sound.cache_full", left,
+				limit / (1024 * 1024)).withStyle(ChatFormatting.GOLD);
+			Minecraft mc = Minecraft.getInstance();
+			mc.execute(() -> {
+				if (mc.player != null)
+					mc.player.displayClientMessage(message, false);
+			});
+		}
+		Set<String> keep = new HashSet<>();
+		for (SoundEntry entry : valid) {
+			Path file = cacheFile(entry);
+			if (file != null)
+				keep.add(file.getFileName().toString());
+		}
+		Util.ioPool().execute(() -> cleanUp(keep, limit));
 
 		downloads.clear();
 		for (SoundEntry entry : valid) {
@@ -116,6 +164,8 @@ public final class ClientSoundCache {
 			return;
 		}
 		Path file = cacheFile(download.entry);
+		if (file == null)
+			return;
 		try {
 			Files.createDirectories(file.getParent());
 			Path temp = file.resolveSibling(file.getFileName() + ".part");
@@ -123,6 +173,52 @@ public final class ClientSoundCache {
 			Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		} catch (IOException e) {
 			RailwaysUnlimited.LOGGER.warn("Cannot save speaker sound {}", download.entry.path(), e);
+		}
+	}
+
+	/**
+	 * Keeps the cache small: the current server's files ({@code keep}) are marked as used now and never touched;
+	 * other files unused for {@link #UNUSED_DAYS} days go, and then the oldest others while the cache is larger than
+	 * {@code limit}. Half-written downloads left by a crash go after a day. Runs off the game thread.
+	 */
+	private static void cleanUp(Set<String> keep, long limit) {
+		Path root = folder();
+		if (!Files.isDirectory(root))
+			return;
+		long now = System.currentTimeMillis();
+		record CachedFile(Path path, long size, long used) {}
+		List<CachedFile> others = new ArrayList<>();
+		long total = 0;
+		try (Stream<Path> list = Files.list(root)) {
+			for (Path file : (Iterable<Path>) list::iterator) {
+				if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
+					continue;
+				String name = file.getFileName().toString();
+				long size = Files.size(file);
+				if (keep.contains(name)) {
+					Files.setLastModifiedTime(file, FileTime.fromMillis(now));
+					total += size;
+					continue;
+				}
+				long used = Files.getLastModifiedTime(file).toMillis();
+				if (name.endsWith(".part") ? now - used > DAY : now - used > UNUSED_DAYS * DAY) {
+					Files.deleteIfExists(file);
+					continue;
+				}
+				if (!name.endsWith(".part")) {
+					others.add(new CachedFile(file, size, used));
+					total += size;
+				}
+			}
+			others.sort(Comparator.comparingLong(CachedFile::used));
+			for (CachedFile file : others) {
+				if (total <= limit)
+					break;
+				Files.deleteIfExists(file.path());
+				total -= file.size();
+			}
+		} catch (IOException | UncheckedIOException e) {
+			RailwaysUnlimited.LOGGER.warn("Cannot clean up the speaker sound cache {}", root, e);
 		}
 	}
 

@@ -14,6 +14,7 @@ public final class RUClientConfig {
 	public static final ModConfigSpec.IntValue SPEAKER_DUCK_VOLUME;
 	public static final ModConfigSpec.BooleanValue NAVIGATOR_SECONDS;
 	public static final ModConfigSpec.BooleanValue NAVIGATOR_BOTH_TIMES;
+	public static final ModConfigSpec.IntValue SOUND_CACHE_MB;
 	/** Below 256 steps NeoForge's config screen shows a slider. */
 	public static final int MAX_SPEAKER_VOLUME = 250;
 
@@ -48,6 +49,12 @@ public final class RUClientConfig {
 				"Navigator shows only one of them.")
 			.translation("railways_unlimited.configuration.navigatorBothTimes")
 			.define("navigatorArrivalDeparture", false);
+		SOUND_CACHE_MB = builder
+			.comment("Most speaker sounds one server may make you download, in MB; files beyond it are left out",
+				"(and do not play). Sounds no server you joined used for 30 days are deleted, and the oldest unused",
+				"ones also when the cache grows past this size.")
+			.translation("railways_unlimited.configuration.soundCacheMegabytes")
+			.defineInRange("soundCacheMegabytes", 512, 16, 16384);
 		SPEC = builder.build();
 	}
 
@@ -58,6 +65,10 @@ public final class RUClientConfig {
 
 	public static float duckGain() {
 		return SPEC.isLoaded() ? SPEAKER_DUCK_VOLUME.get() / 100f : 0.2f;
+	}
+
+	public static long soundCacheBytes() {
+		return (SPEC.isLoaded() ? SOUND_CACHE_MB.get() : 512) * 1024L * 1024L;
 	}
 
 	private RUClientConfig() {}
