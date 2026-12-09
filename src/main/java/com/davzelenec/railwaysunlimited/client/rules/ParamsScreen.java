@@ -34,6 +34,12 @@ class ParamsScreen extends EditorScreen {
 
 	@Override
 	protected void done() {
+		AnnouncementFunction.Param misplaced = function.requiredAfterOptional();
+		if (misplaced != null) {
+			EditorMessages.show(Component.translatable("railways_unlimited.rules.param_required_after_optional",
+				misplaced.name()), true);
+			return;
+		}
 		onDone.accept(function.params);
 		super.done();
 	}

@@ -15,7 +15,8 @@ import net.minecraft.network.chat.Component;
 /** A shared function or a built-in one, as the editor shows it. */
 record FunctionView(String key, boolean builtin, String name, String description, List<String> params,
 	List<AnnouncementFunction.ParamType> paramTypes, @Nullable AnnouncementFunction.ParamType returns,
-	@Nullable Builtin.Group group, String example, List<Step> body, @Nullable AnnouncementFunction user) {
+	@Nullable Builtin.Group group, String example, List<Step> body, @Nullable AnnouncementFunction user,
+	List<String> signatureParams) {
 	static final int USER_COLOR = 0x8FD3FF;
 	static final int BUILTIN_COLOR = 0xC9A0FF;
 
@@ -26,7 +27,11 @@ record FunctionView(String key, boolean builtin, String name, String description
 			names.add(p.name());
 			types.add(p.type());
 		}
-		return new FunctionView(f.name, false, f.name, f.description, names, types, null, null, "", f.body, f);
+		List<String> shown = new ArrayList<>();
+		for (AnnouncementFunction.Param p : f.params)
+			shown.add(AnnouncementFunction.paramText(p));
+		return new FunctionView(f.name, false, f.name, f.description, names, types, null, null, "", f.body, f,
+			shown);
 	}
 
 	static FunctionView of(Builtin b) {
@@ -38,7 +43,7 @@ record FunctionView(String key, boolean builtin, String name, String description
 			types.add(null);
 		return new FunctionView(b.key, true, Component.translatable(b.translationKey()).getString(),
 			Component.translatable(b.translationKey() + ".description").getString(), names, types, b.returns,
-			b.group, Component.translatable(b.translationKey() + ".example").getString(), List.of(), null);
+			b.group, Component.translatable(b.translationKey() + ".example").getString(), List.of(), null, names);
 	}
 
 	static List<FunctionView> users() {
@@ -114,7 +119,7 @@ record FunctionView(String key, boolean builtin, String name, String description
 	}
 
 	Component signature() {
-		return Component.literal("ƒ " + name + "(" + String.join(", ", params) + ")"
+		return Component.literal("ƒ " + name + "(" + String.join(", ", signatureParams) + ")"
 			+ (returns == null ? "" : " → " + typeName(returns)));
 	}
 

@@ -125,6 +125,27 @@ public final class AnnouncementFunction {
 		return functions;
 	}
 
+	/**
+	 * A parameter without a default after one with a default, or null. Not allowed: calls leave out the optional
+	 * parameters at the end, so the required ones come first.
+	 */
+	@Nullable
+	public Param requiredAfterOptional() {
+		boolean optional = false;
+		for (Param p : params) {
+			if (!p.fallback().isEmpty())
+				optional = true;
+			else if (optional)
+				return p;
+		}
+		return null;
+	}
+
+	/** "name" or "name = default", as signatures show a parameter. */
+	public static String paramText(Param p) {
+		return p.fallback().isEmpty() ? p.name() : p.name() + " = " + Value.quote(p.fallback());
+	}
+
 	/** The function a call runs: by its id, else (calls saved before ids, a function made anew) by name. */
 	@Nullable
 	public static AnnouncementFunction find(List<AnnouncementFunction> functions, Step.Call call) {

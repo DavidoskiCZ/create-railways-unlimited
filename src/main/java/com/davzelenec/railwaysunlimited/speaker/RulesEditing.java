@@ -162,6 +162,13 @@ public final class RulesEditing {
 		switch (op.getString("Op")) {
 			case "save_function" -> {
 				AnnouncementFunction function = AnnouncementFunction.read(op.getCompound("Function"));
+				AnnouncementFunction.Param misplaced = function.requiredAfterOptional();
+				if (misplaced != null) {
+					PacketDistributor.sendToPlayer(player, new EditorMessagePayload(
+						"railways_unlimited.rules.param_required_after_optional", misplaced.name(), true));
+					reply(player, request, EditReplyPayload.FAILED, new CompoundTag());
+					return;
+				}
 				if (!RulesLimits.validName(function.name)) {
 					PacketDistributor.sendToPlayer(player, EditorMessagePayload.error("railways_unlimited.rules.name_invalid"));
 					reply(player, request, EditReplyPayload.FAILED, new CompoundTag());

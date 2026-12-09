@@ -82,10 +82,14 @@ final class RuleText {
 		AnnouncementFunction f = AnnouncementFunction.find(ClientFunctions.functions(), call);
 		// a shared function: its parameters in their order now, with what the call hands them
 		List<ValueRef> args = new java.util.ArrayList<>();
-		if (f != null)
-			for (AnnouncementFunction.Param p : f.params)
+		if (f != null) {
+			// optional parameters at the end the call passes nothing to are left out, like in code
+			int last = f.params.size();
+			while (last > 0 && passesNothing(call, f.params.get(last - 1)))
+				last--;
+			for (AnnouncementFunction.Param p : f.params.subList(0, last))
 				args.add(AnnouncementFunction.argFor(call, p));
-		else
+		} else
 			args.addAll(call.args);
 		for (int i = 0; i < args.size(); i++) {
 			if (i > 0)
@@ -93,6 +97,11 @@ final class RuleText {
 			text.append(value(args.get(i)));
 		}
 		return text.append(")");
+	}
+
+	private static boolean passesNothing(Step.Call call, AnnouncementFunction.Param p) {
+		ValueRef arg = call.arg(p.id());
+		return !p.fallback().isEmpty() && (arg == null || arg.kind() == ValueRef.Kind.LITERAL && arg.text().isEmpty());
 	}
 
 	/** The call inside a step, if it has one. */
@@ -140,7 +149,7 @@ final class RuleText {
 		for (int i = 0; i < f.params.size(); i++) {
 			if (i > 0)
 				sb.append(", ");
-			sb.append(f.params.get(i).name());
+			sb.append(AnnouncementFunction.paramText(f.params.get(i)));
 		}
 		return Component.literal(sb.append(")").toString());
 	}

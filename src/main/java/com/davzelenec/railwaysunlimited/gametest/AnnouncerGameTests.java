@@ -131,12 +131,12 @@ public final class AnnouncerGameTests {
 		call.argParams.addAll(List.of(a.id(), b.id()));
 		AnnouncementFunction.link(List.of(call), List.of(f));
 		helper.assertTrue(call.functionId == f.id, "linking points the call at the function's id");
-		// renamed, parameters swapped, a new one with a default and one with a default the call overrides
+		// renamed, parameters swapped, a new one with a default
 		f.name = "renamed";
 		AnnouncementFunction.Param c = new AnnouncementFunction.Param("c", AnnouncementFunction.ParamType.TEXT)
 			.withFallback("9");
 		f.params.clear();
-		f.params.addAll(List.of(b.withFallback("8"), a, c));
+		f.params.addAll(List.of(b, a, c));
 		f.body.add(play("n", local("a")));
 		f.body.add(play("n", local("b")));
 		f.body.add(play("n", local("c")));
@@ -146,6 +146,10 @@ public final class AnnouncerGameTests {
 		List<String> played = paths(announcer(Map.of(), List.of(f), files).announce(rule));
 		helper.assertTrue(played.equals(List.of("n/1.ogg", "n/2.ogg", "n/9.ogg")),
 			"found by id after renaming, values by parameter, the new one gets its default: " + played);
+		helper.assertTrue(f.requiredAfterOptional() == null, "only the last one has a default");
+		AnnouncementFunction wrong = new AnnouncementFunction();
+		wrong.params.addAll(List.of(c, a));
+		helper.assertTrue(wrong.requiredAfterOptional() == a, "a required parameter after an optional one is found");
 		// a parameter removed: its value is left over, and noted
 		f.params.remove(0);
 		helper.assertTrue(f.leftOver(call).size() == 1, "the value for b is left over");
