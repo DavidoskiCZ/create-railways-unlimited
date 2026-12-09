@@ -19,6 +19,7 @@ import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 import com.davzelenec.railwaysunlimited.speaker.rules.Step;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -152,6 +153,22 @@ public final class RulesEditing {
 				result.put("Usages", FunctionUsages.find(player.server, library.functions().get(index), from));
 			}
 			reply(player, request, EditReplyPayload.OK, result);
+			return;
+		}
+		if (op.getString("Op").equals("usages_clipboard")) {
+			String title = op.getString("Title");
+			ListTag given = op.getList("Lines", Tag.TAG_STRING);
+			List<String> lines = new ArrayList<>();
+			for (int i = 0; i < Math.min(given.size(), UsagesClipboard.MAX_LINES + 1); i++) {
+				String line = given.getString(i);
+				lines.add(line.length() > UsagesClipboard.MAX_LINE ? line.substring(0, UsagesClipboard.MAX_LINE) : line);
+			}
+			boolean written = UsagesClipboard.write(player,
+				title.length() > UsagesClipboard.MAX_LINE ? title.substring(0, UsagesClipboard.MAX_LINE) : title, lines);
+			PacketDistributor.sendToPlayer(player, new EditorMessagePayload(written
+				? "railways_unlimited.rules.usages.written" : "railways_unlimited.rules.usages.no_clipboard", "",
+				!written));
+			reply(player, request, written ? EditReplyPayload.OK : EditReplyPayload.FAILED, new CompoundTag());
 			return;
 		}
 		List<AnnouncementFunction> functions = new ArrayList<>();

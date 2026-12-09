@@ -75,7 +75,6 @@ class FunctionEditScreen extends SavedStepListScreen {
 				save.run();
 				return;
 			}
-			Component subtitle = Component.literal("ƒ " + function.name);
 			minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.moved_params.title"),
 				Component.translatable("railways_unlimited.rules.moved_params.message", calls, usages.size()), List.of(
 					ChoiceScreen.choice("railways_unlimited.rules.save", () -> {
@@ -83,7 +82,7 @@ class FunctionEditScreen extends SavedStepListScreen {
 						save.run();
 					}),
 					ChoiceScreen.choice("railways_unlimited.rules.usages.show", () -> minecraft.setScreen(
-						new UsagesScreen(minecraft.screen, subtitle, usages))),
+						new UsagesScreen(minecraft.screen, function.name, usages))),
 					ChoiceScreen.choice("railways_unlimited.rules.back", this::showAgain))));
 		});
 	}

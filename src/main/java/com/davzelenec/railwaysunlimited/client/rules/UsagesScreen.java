@@ -11,10 +11,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -24,12 +26,14 @@ import net.minecraft.network.chat.MutableComponent;
  * jingle, and other functions. "Copy" puts the list on the clipboard, to go through the places one by one.
  */
 class UsagesScreen extends EditorScreen {
+	private final String functionName;
 	private final Component subtitle;
 	private final List<Component> lines = new ArrayList<>();
 
-	UsagesScreen(Screen parent, Component subtitle, ListTag usages) {
+	UsagesScreen(Screen parent, String functionName, ListTag usages) {
 		super(Component.translatable("railways_unlimited.rules.usages.title"), parent);
-		this.subtitle = subtitle;
+		this.functionName = functionName;
+		this.subtitle = Component.literal("ƒ " + functionName);
 		for (int i = 0; i < usages.size(); i++)
 			lines.add(line(usages.getCompound(i)));
 	}
@@ -78,7 +82,7 @@ class UsagesScreen extends EditorScreen {
 	protected void init() {
 		super.init();
 		addRenderableWidget(new UsageList(minecraft, W, height - 60 - (top + 40), top + 40));
-		addRenderableWidget(Button.builder(back(), b -> onClose()).bounds(width / 2 - 122, height - 30, 120, 20)
+		addRenderableWidget(Button.builder(back(), b -> onClose()).bounds(width / 2 - 183, height - 30, 120, 20)
 			.build());
 		Button copy = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.usages.copy"),
 			b -> {
@@ -87,8 +91,26 @@ class UsagesScreen extends EditorScreen {
 					sb.append(line.getString()).append('\n');
 				minecraft.keyboardHandler.setClipboard(sb.toString());
 				EditorMessages.show(Component.translatable("railways_unlimited.rules.usages.copied"), false);
-			}).bounds(width / 2 + 2, height - 30, 120, 20).build());
+			}).bounds(width / 2 - 60, height - 30, 120, 20).build());
 		copy.active = !lines.isEmpty();
+		Button write = addRenderableWidget(Button.builder(
+			Component.translatable("railways_unlimited.rules.usages.write_clipboard"), b -> writeClipboard())
+			.bounds(width / 2 + 63, height - 30, 120, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.usages.write_clipboard_help")))
+			.build());
+		write.active = !lines.isEmpty();
+	}
+
+	/** Has the server write the list into an empty Create clipboard in the inventory, named after the function. */
+	private void writeClipboard() {
+		CompoundTag op = EditRequests.op("usages_clipboard");
+		op.putString("Title", Component.translatable("railways_unlimited.rules.usages.clipboard_title", functionName)
+			.getString());
+		ListTag list = new ListTag();
+		for (Component line : lines)
+			list.add(StringTag.valueOf(line.getString()));
+		op.put("Lines", list);
+		EditRequests.function(op, null);
 	}
 
 	@Override

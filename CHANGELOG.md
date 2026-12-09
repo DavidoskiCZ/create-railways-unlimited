@@ -36,7 +36,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   shown as "name = default"; such parameters go last, and calls leave out the ones they pass nothing to. Calls of
   a deleted function, or with more values than it has parameters, are shown in red with ⚠.
   "Usages" in the function list shows where a function is called (speaker groups with the announcement or jingle,
-  speakers linked to no station, trains, other functions) and copies the list to the clipboard; deleting a function offers it too.
+  speakers linked to no station, trains, other functions) and copies the list to the clipboard or writes it on an
+  empty Create clipboard in the inventory, named after the function; deleting a function offers it too.
   Built-in functions and game values that may become deprecated in later versions keep working in existing
   announcements; they are no longer offered and are shown in orange with ⚠ and the replacement to use.
   Steps can be copied, cut and pasted (buttons or Ctrl+C / Ctrl+X / Ctrl+V, Delete deletes); shift+click selects

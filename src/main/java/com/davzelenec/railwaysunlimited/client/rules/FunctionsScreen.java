@@ -177,8 +177,7 @@ class FunctionsScreen extends EditorScreen {
 		if (selected < 0 || selected >= functions.size())
 			return;
 		AnnouncementFunction f = functions.get(selected);
-		UsagesScreen.request(f.id, -1, usages -> minecraft.setScreen(new UsagesScreen(this,
-			Component.literal("ƒ " + f.name), usages)));
+		UsagesScreen.request(f.id, -1, usages -> minecraft.setScreen(new UsagesScreen(this, f.name, usages)));
 	}
 
 	/** Asks (saying where the function is called), then deletes on the server right away. */
@@ -197,7 +196,7 @@ class FunctionsScreen extends EditorScreen {
 			}));
 			if (calls > 0)
 				choices.add(ChoiceScreen.choice("railways_unlimited.rules.usages.show", () -> minecraft.setScreen(
-					new UsagesScreen(minecraft.screen, Component.literal("ƒ " + f.name), usages))));
+					new UsagesScreen(minecraft.screen, f.name, usages))));
 			choices.add(ChoiceScreen.choice("railways_unlimited.rules.back", () -> minecraft.setScreen(this)));
 			Component message = Component.translatable("railways_unlimited.rules.delete_confirm.function", f.name);
 			if (calls > 0)
