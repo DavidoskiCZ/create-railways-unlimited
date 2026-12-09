@@ -171,6 +171,23 @@ public final class AnnouncerGameTests {
 	}
 
 	@GameTest(template = TEMPLATE)
+	public static void savedKeysFindTheirValues(GameTestHelper helper) {
+		java.util.Set<String> keys = new java.util.HashSet<>();
+		for (Builtin b : Builtin.values()) {
+			helper.assertTrue(keys.add(b.key), "built-in key used twice: " + b.key);
+			helper.assertTrue(Builtin.byKey(b.key) == b, "key finds its function: " + b.key);
+			helper.assertTrue(!b.deprecated() || b.replacement() != b, "a function is not its own replacement");
+		}
+		keys.clear();
+		for (Variable v : Variable.values()) {
+			helper.assertTrue(keys.add(v.key), "game value key used twice: " + v.key);
+			helper.assertTrue(Variable.byKey(v.key) == v, "key finds its value: " + v.key);
+		}
+		helper.assertTrue(Variable.byKey("current_station") == Variable.STATION_NAME, "renamed keys still work");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
 	public static void elseIfAndAnyConditions(GameTestHelper helper) {
 		Step.If s = new Step.If();
 		s.branches.getFirst().conditions = Conditions.of(condition(ValueRef.variable(Variable.TRAIN_NAME),

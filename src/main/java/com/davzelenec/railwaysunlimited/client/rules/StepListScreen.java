@@ -274,10 +274,9 @@ class StepListScreen extends EditorScreen {
 				String text = font.plainSubstrByWidth(row.text().getString(), rowWidth - 6 - indent);
 				graphics.drawString(font, text, x + 3 + indent, y + 1, row.color());
 				if (hovered && row.kind == StepTree.Kind.STEP) {
-					Step.Call call = RuleText.callOf(row.step());
-					Component problem = call == null ? null : FunctionView.problem(call);
-					if (problem != null)
-						setTooltipForNextRenderPass(problem);
+					Component warning = RuleText.warning(row.step());
+					if (warning != null)
+						setTooltipForNextRenderPass(warning);
 				}
 			}
 

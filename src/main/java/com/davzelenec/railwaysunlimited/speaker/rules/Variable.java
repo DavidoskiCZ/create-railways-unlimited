@@ -43,13 +43,29 @@ public enum Variable {
 		return "railways_unlimited.rules.variable." + key;
 	}
 
+	/**
+	 * Kept only so older announcements keep working: not offered when picking, shown with a warning naming the
+	 * replacement (or none). A key is never removed or renamed; see {@link RulesLimits#FORMAT}.
+	 */
+	private static final java.util.Map<Variable, java.util.Optional<Variable>> DEPRECATED = java.util.Map.of();
+	/** Keys renamed or merged with the same meaning: old key to new. */
+	private static final java.util.Map<String, Variable> RENAMED = java.util.Map.of("current_station", STATION_NAME);
+
+	public boolean deprecated() {
+		return DEPRECATED.containsKey(this);
+	}
+
+	/** What to use instead of a {@link #deprecated()} value, if anything. */
+	@Nullable
+	public Variable replacement() {
+		return DEPRECATED.getOrDefault(this, java.util.Optional.empty()).orElse(null);
+	}
+
 	@Nullable
 	public static Variable byKey(String key) {
-		if ("current_station".equals(key))
-			return STATION_NAME; // merged into the station
 		for (Variable v : values())
 			if (v.key.equals(key))
 				return v;
-		return null;
+		return RENAMED.get(key);
 	}
 }

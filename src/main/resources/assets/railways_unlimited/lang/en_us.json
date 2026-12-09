@@ -151,6 +151,8 @@
   "railways_unlimited.rules.params": "Parameters",
   "railways_unlimited.rules.params_button": "Parameters (%s)…",
   "railways_unlimited.rules.params_help": "Inside the function, parameters are used like variables, shown as {name}. Calls pass a value for each; a call that passes nothing (or an empty value) gives the default.",
+  "railways_unlimited.rules.deprecated": "⚠ %s is deprecated: it still works, but is no longer offered.",
+  "railways_unlimited.rules.deprecated_use": "⚠ %s is deprecated: it still works, but use %s instead.",
   "railways_unlimited.rules.usages": "Usages",
   "railways_unlimited.rules.usages.tooltip": "Where this function is called",
   "railways_unlimited.rules.usages.title": "Function usages",

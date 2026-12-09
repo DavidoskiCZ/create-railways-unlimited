@@ -220,12 +220,30 @@ public enum Builtin {
 		return body.apply(all, warnings);
 	}
 
+	/**
+	 * Kept only so older announcements keep working: not offered when picking, shown with a warning naming the
+	 * replacement (or none: null). A key is never removed or renamed; see {@link RulesLimits#FORMAT}.
+	 */
+	private static final java.util.Map<Builtin, java.util.Optional<Builtin>> DEPRECATED = java.util.Map.of();
+	/** Keys renamed with the same meaning: old key to new. */
+	private static final java.util.Map<String, Builtin> RENAMED = java.util.Map.of();
+
+	public boolean deprecated() {
+		return DEPRECATED.containsKey(this);
+	}
+
+	/** What to use instead of a {@link #deprecated()} function, if anything. */
+	@Nullable
+	public Builtin replacement() {
+		return DEPRECATED.getOrDefault(this, java.util.Optional.empty()).orElse(null);
+	}
+
 	@Nullable
 	public static Builtin byKey(String key) {
 		for (Builtin b : values())
 			if (b.key.equals(key))
 				return b;
-		return null;
+		return RENAMED.get(key);
 	}
 
 	private static List<String> p(String... names) {

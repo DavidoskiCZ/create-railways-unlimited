@@ -151,6 +151,8 @@
   "railways_unlimited.rules.params": "Parametry",
   "railways_unlimited.rules.params_button": "Parametry (%s)…",
   "railways_unlimited.rules.params_help": "Uvnitř funkce se parametry používají jako proměnné, zobrazené jako {název}. Volání předá hodnotu pro každý; když nepředá nic (nebo prázdnou hodnotu), parametr dostane výchozí.",
+  "railways_unlimited.rules.deprecated": "⚠ %s je zastaralé: stále funguje, ale už se nenabízí.",
+  "railways_unlimited.rules.deprecated_use": "⚠ %s je zastaralé: stále funguje, ale použij raději %s.",
   "railways_unlimited.rules.usages": "Použití",
   "railways_unlimited.rules.usages.tooltip": "Kde se tato funkce volá",
   "railways_unlimited.rules.usages.title": "Použití funkce",

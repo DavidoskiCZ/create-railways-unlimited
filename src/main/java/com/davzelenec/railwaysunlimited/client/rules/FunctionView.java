@@ -51,7 +51,8 @@ record FunctionView(String key, boolean builtin, String name, String description
 	static List<FunctionView> builtins() {
 		List<FunctionView> views = new ArrayList<>();
 		for (Builtin b : Builtin.values())
-			views.add(of(b));
+			if (!b.deprecated())
+				views.add(of(b));
 		return views;
 	}
 
@@ -82,6 +83,18 @@ record FunctionView(String key, boolean builtin, String name, String description
 			return Component.translatable("railways_unlimited.rules.problem.no_function", call.function);
 		int left = f.leftOver(call).size();
 		return left == 0 ? null : Component.translatable("railways_unlimited.rules.problem.removed_params", left);
+	}
+
+	/** For a call of a deprecated built-in function: what to say about it. Null when it is not deprecated. */
+	@Nullable
+	static Component deprecation(Step.Call call) {
+		Builtin b = call.builtin ? Builtin.byKey(call.function) : null;
+		if (b == null || !b.deprecated())
+			return null;
+		Builtin instead = b.replacement();
+		return instead == null ? Component.translatable("railways_unlimited.rules.deprecated", callName(call))
+			: Component.translatable("railways_unlimited.rules.deprecated_use", callName(call),
+				Component.translatable(instead.translationKey()));
 	}
 
 	/** How a call is named in the editor: the translated name of a built-in function. */

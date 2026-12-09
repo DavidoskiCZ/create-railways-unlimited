@@ -24,6 +24,8 @@ final class RuleText {
 	static final int MUTED = 0x777777;
 	/** A call of a function that is gone, or with values for removed parameters. */
 	static final int PROBLEM = 0xFF6B6B;
+	/** Uses a deprecated built-in function or game value: works, but has a replacement. */
+	static final int DEPRECATED = 0xFFA040;
 
 	private RuleText() {}
 
@@ -32,8 +34,8 @@ final class RuleText {
 			case LITERAL -> Component.literal(Value.quote(ref.text()));
 			case VARIABLE -> {
 				Variable v = Variable.byKey(ref.text());
-				yield Component.literal("[").append(v == null ? Component.literal("?") : Component.translatable(
-					v.translationKey())).append("]");
+				yield Component.literal("[" + (v != null && v.deprecated() ? "⚠ " : "")).append(v == null
+					? Component.literal("?") : Component.translatable(v.translationKey())).append("]");
 			}
 			case LOCAL -> Component.literal("{" + ref.text() + "}");
 		};
@@ -74,7 +76,8 @@ final class RuleText {
 	}
 
 	static Component call(Step.Call call) {
-		MutableComponent text = Component.literal((FunctionView.problem(call) != null ? "⚠ " : "") + "ƒ "
+		boolean warn = FunctionView.problem(call) != null || FunctionView.deprecation(call) != null;
+		MutableComponent text = Component.literal((warn ? "⚠ " : "") + "ƒ "
 			+ FunctionView.callName(call) + "(");
 		AnnouncementFunction f = AnnouncementFunction.find(ClientFunctions.functions(), call);
 		// a shared function: its parameters in their order now, with what the call hands them
@@ -142,10 +145,71 @@ final class RuleText {
 		return Component.literal(sb.append(")").toString());
 	}
 
+	/** What to say about a deprecated game value; null when it is not deprecated. */
+	@org.jetbrains.annotations.Nullable
+	static Component deprecation(Variable v) {
+		if (!v.deprecated())
+			return null;
+		Variable instead = v.replacement();
+		return instead == null ? Component.translatable("railways_unlimited.rules.deprecated",
+			Component.translatable(v.translationKey())) : Component.translatable("railways_unlimited.rules.deprecated_use",
+			Component.translatable(v.translationKey()), Component.translatable(instead.translationKey()));
+	}
+
+	/**
+	 * What is wrong with a step itself (not the blocks inside it), for a warning: a call of a missing function, or
+	 * values for removed parameters, else a deprecated function or game value. Null when nothing is.
+	 */
+	@org.jetbrains.annotations.Nullable
+	static Component warning(Step step) {
+		Step.Call call = callOf(step);
+		Component problem = call == null ? null : FunctionView.problem(call);
+		if (problem != null)
+			return problem;
+		Component deprecation = call == null ? null : FunctionView.deprecation(call);
+		if (deprecation != null)
+			return deprecation;
+		for (ValueRef ref : values(step)) {
+			Variable v = ref.kind() == ValueRef.Kind.VARIABLE ? Variable.byKey(ref.text()) : null;
+			if (v != null && v.deprecated())
+				return deprecation(v);
+		}
+		return null;
+	}
+
+	/** The values a step uses itself (conditions and call arguments included, blocks inside not). */
+	static List<ValueRef> values(Step step) {
+		List<ValueRef> refs = new java.util.ArrayList<>();
+		Step.Call call = callOf(step);
+		if (call != null)
+			refs.addAll(call.args);
+		switch (step) {
+			case Step.PlayByValue s -> refs.add(s.value);
+			case Step.Set s -> {
+				if (!s.fromCall)
+					refs.add(s.value);
+			}
+			case Step.If s -> {
+				for (Step.If.Branch b : s.branches)
+					for (Condition c : b.conditions.list) {
+						refs.add(c.left);
+						refs.add(c.right);
+					}
+			}
+			case Step.ForEach s -> refs.add(s.list);
+			case Step.Repeat s -> refs.add(s.count);
+			case Step.Return s -> refs.add(s.value);
+			default -> {}
+		}
+		return refs;
+	}
+
 	static int color(Step step) {
 		Step.Call call = callOf(step);
 		if (call != null && FunctionView.problem(call) != null)
 			return PROBLEM;
+		if (warning(step) != null)
+			return DEPRECATED;
 		return switch (step) {
 			case Step.PlayFile s -> PLAY;
 			case Step.PlayByValue s -> PLAY;

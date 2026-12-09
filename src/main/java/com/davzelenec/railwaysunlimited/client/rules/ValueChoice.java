@@ -51,12 +51,14 @@ final class ValueChoice {
 		}
 
 		Component description() {
-			return Component.translatable(switch (kind) {
+			Component text = Component.translatable(switch (kind) {
 				case LITERAL -> "railways_unlimited.rules.value.text.description";
 				case LOCAL -> "railways_unlimited.rules.value.local.description";
 				case VARIABLE -> variable == null ? "railways_unlimited.rules.no_description"
 					: variable.translationKey() + ".description";
 			});
+			Component deprecation = variable == null ? null : RuleText.deprecation(variable);
+			return deprecation == null ? text : Component.empty().append(deprecation).append("\n").append(text);
 		}
 
 		boolean same(Option other) {
@@ -88,11 +90,15 @@ final class ValueChoice {
 			options.add(new Option(ValueRef.Kind.LOCAL, name, Component.literal("{" + name + "}"), Group.LOCALS,
 				null));
 		for (Variable v : Variable.values())
-			options.add(new Option(ValueRef.Kind.VARIABLE, v.key,
-				Component.literal("[").append(Component.translatable(v.translationKey())).append("]"), Group.GAME, v));
+			if (!v.deprecated() || initial.kind() == ValueRef.Kind.VARIABLE && Variable.byKey(initial.text()) == v)
+				options.add(new Option(ValueRef.Kind.VARIABLE, v.key,
+					Component.literal("[").append(Component.translatable(v.translationKey())).append("]"), Group.GAME,
+					v));
 
 		Option initialOption = options.getFirst();
-		Option probe = new Option(initial.kind(), initial.text(), Component.empty(), Group.TEXT, null);
+		Variable known = initial.kind() == ValueRef.Kind.VARIABLE ? Variable.byKey(initial.text()) : null;
+		Option probe = new Option(initial.kind(), known != null ? known.key : initial.text(), Component.empty(),
+			Group.TEXT, null); // a renamed key finds its value
 		for (Option o : options)
 			if (o.same(probe))
 				initialOption = o;
