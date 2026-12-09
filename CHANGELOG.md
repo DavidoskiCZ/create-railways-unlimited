@@ -63,7 +63,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Delay announcements only tell a delay bigger than any they told before: at a station until the train arrives
   there, on a train until its journey starts afresh (terminus, time-of-day wait); kept over restarts. A delay that
   shrinks and grows back, or wavers at a step's edge, is not told again, and a station linked with several
-  platforms tells it once, not once per platform.
+  platforms tells it once, not once per platform. A train on its way to another platform of the station (e.g.
+  waiting at a signal before it) counts as coming too.
 - Client option "Navigator: arrival and departure": Create Railways Navigator shows both times of a stop where it
   shows only one (Travel Companion, Route Details, station boards, passenger information, station departures,
   journey notifications). New announcement values [arrival h/min/s] and [departure h/min/s] (seconds with the real

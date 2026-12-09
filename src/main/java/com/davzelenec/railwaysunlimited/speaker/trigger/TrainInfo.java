@@ -71,8 +71,9 @@ public final class TrainInfo {
 		List<ScheduleEntry> entries = schedule.entries;
 		int size = entries.size();
 		int current = Math.clamp(runtime.currentEntry, 0, size - 1);
-		// in transit, the current entry is where it heads (checked above); standing, it is where it stands
-		for (int offset = 1; offset < size; offset++) {
+		// in transit (or setting off) the current entry is where it heads: it counts too, by name, as the train may
+		// head for another platform of the station; standing, it is where it stands
+		for (int offset = standing ? 1 : 0; offset < size; offset++) {
 			int index = current + offset;
 			if (index >= size) {
 				if (!schedule.cyclic)
