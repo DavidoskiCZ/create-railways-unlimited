@@ -14,8 +14,9 @@ public final class AnnouncementFunction {
 	public enum ParamType { TEXT, NUMBER, LIST }
 
 	/**
-	 * A parameter. Calls hand their values over by {@code id}, so renaming, reordering or adding parameters keeps the
-	 * calls working; {@code fallback} is what a call that hands nothing (or an empty value) over gives it.
+	 * A parameter. Calls hand their values over in order (the first value to the first parameter); {@code id} only
+	 * tells, when the function is saved, whether parameters were moved or removed. {@code fallback} is what a call
+	 * that hands nothing (or an empty value) over gives it.
 	 */
 	public record Param(long id, String name, ParamType type, String fallback) {
 		public Param(String name, ParamType type) {
@@ -95,7 +96,6 @@ public final class AnnouncementFunction {
 			} catch (IllegalArgumentException e) {
 				type = ParamType.TEXT;
 			}
-			// before ids, calls handed values over by position; ids 1, 2, ... stand for those places
 			long id = pt.contains("Id") ? pt.getLong("Id") : i + 1;
 			for (Param other : f.params)
 				if (other.id() == id)
@@ -173,24 +173,33 @@ public final class AnnouncementFunction {
 		});
 	}
 
-	/** What the call hands to parameter {@code p}: its value, or the parameter's default when it hands nothing. */
-	public static ValueRef argFor(Step.Call call, Param p) {
-		ValueRef arg = call.arg(p.id());
+	/** What the call hands to parameter {@code index}: its value, or the parameter's default when it hands nothing. */
+	public ValueRef argFor(Step.Call call, int index) {
+		ValueRef arg = index < call.args.size() ? call.args.get(index) : null;
 		boolean none = arg == null || arg.kind() == ValueRef.Kind.LITERAL && arg.text().isEmpty();
-		return none ? ValueRef.literal(p.fallback()) : arg;
+		return none ? ValueRef.literal(params.get(index).fallback()) : arg;
 	}
 
-	/** Values the call hands to parameters this function no longer has (they are not used). */
+	/** Values the call hands beyond the parameters this function has (they are not used). */
 	public List<ValueRef> leftOver(Step.Call call) {
 		List<ValueRef> left = new ArrayList<>();
-		for (int i = 0; i < Math.min(call.args.size(), call.argParams.size()); i++) {
-			long param = call.argParams.get(i);
+		for (int i = params.size(); i < call.args.size(); i++) {
 			ValueRef arg = call.args.get(i);
-			boolean empty = arg.kind() == ValueRef.Kind.LITERAL && arg.text().isEmpty();
-			if (!empty && params.stream().noneMatch(p -> p.id() == param))
+			if (!(arg.kind() == ValueRef.Kind.LITERAL && arg.text().isEmpty()))
 				left.add(arg);
 		}
 		return left;
+	}
+
+	/**
+	 * The first place where {@code now} has a different parameter than {@code before} (moved, removed or put in
+	 * between), so calls hand their values there to another one; -1 when only parameters were added at the end.
+	 */
+	public static int firstMoved(List<Param> before, List<Param> now) {
+		for (int i = 0; i < before.size(); i++)
+			if (i >= now.size() || now.get(i).id() != before.get(i).id())
+				return i;
+		return -1;
 	}
 
 	/** The function with this id, or -1. */

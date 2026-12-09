@@ -148,10 +148,8 @@ public final class RulesEditing {
 			int index = AnnouncementFunction.indexOf(library.functions(), op.getLong("Id"));
 			CompoundTag result = new CompoundTag();
 			if (index >= 0) {
-				java.util.Set<Long> removed = new java.util.HashSet<>();
-				for (long id : op.getLongArray("Removed"))
-					removed.add(id);
-				result.put("Usages", FunctionUsages.find(player.server, library.functions().get(index), removed));
+				int from = op.contains("From") ? op.getInt("From") : -1;
+				result.put("Usages", FunctionUsages.find(player.server, library.functions().get(index), from));
 			}
 			reply(player, request, EditReplyPayload.OK, result);
 			return;

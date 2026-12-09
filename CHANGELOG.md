@@ -29,13 +29,13 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   about unsaved changes. Switching, moving and deleting (after asking) in the lists save right away, so the lists
   only have "Close". Several players can edit at once: open lists show the others' changes as they come, and
   saving over something someone else saved in the meantime asks whether to overwrite it or load their version.
-  Calls keep working when a shared function is renamed, and its parameters are matched by themselves, not by
-  their order: reordering and adding parameters changes no call. A parameter can have a default value for calls
-  that pass nothing, shown as "name = default"; such parameters go last, and calls leave out the ones they pass
-  nothing to. Calls of a deleted function, or with values for removed parameters, are shown in red with ⚠.
+  Calls keep working when a shared function is renamed. Values go to parameters in their order, like in code;
+  saving a function whose parameters were moved, removed or put in between says how many calls pass values that
+  now go elsewhere and offers the list of them. A parameter can have a default value for calls that pass nothing,
+  shown as "name = default"; such parameters go last, and calls leave out the ones they pass nothing to. Calls of
+  a deleted function, or with more values than it has parameters, are shown in red with ⚠.
   "Usages" in the function list shows where a function is called (speaker groups with the announcement or jingle,
-  trains, other functions) and copies the list to the clipboard; deleting a function, or saving it with removed
-  parameters that calls still pass values to, says how many calls are affected and offers the list.
+  trains, other functions) and copies the list to the clipboard; deleting a function offers it too.
   Built-in functions and game values that may become deprecated in later versions keep working in existing
   announcements; they are no longer offered and are shown in orange with ⚠ and the replacement to use.
   Steps can be copied, cut and pasted (buttons or Ctrl+C / Ctrl+X / Ctrl+V, Delete deletes); shift+click selects

@@ -28,7 +28,7 @@ public final class RulesLimits {
 	 * (mark it deprecated instead).
 	 * <ul>
 	 * <li>1: the first.</li>
-	 * <li>2: calls point at shared functions by id and hand values to parameters by their id.</li>
+	 * <li>2: calls point at shared functions by id; parameters have ids and defaults.</li>
 	 * </ul>
 	 */
 	public static final int FORMAT = 2;

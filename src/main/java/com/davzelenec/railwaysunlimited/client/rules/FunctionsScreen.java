@@ -177,7 +177,7 @@ class FunctionsScreen extends EditorScreen {
 		if (selected < 0 || selected >= functions.size())
 			return;
 		AnnouncementFunction f = functions.get(selected);
-		UsagesScreen.request(f.id, new long[0], usages -> minecraft.setScreen(new UsagesScreen(this,
+		UsagesScreen.request(f.id, -1, usages -> minecraft.setScreen(new UsagesScreen(this,
 			Component.literal("ƒ " + f.name), usages)));
 	}
 
@@ -186,7 +186,7 @@ class FunctionsScreen extends EditorScreen {
 		if (selected < 0 || selected >= functions.size())
 			return;
 		AnnouncementFunction f = functions.get(selected);
-		UsagesScreen.request(f.id, new long[0], usages -> {
+		UsagesScreen.request(f.id, -1, usages -> {
 			int calls = UsagesScreen.calls(usages);
 			List<ChoiceScreen.Choice> choices = new ArrayList<>();
 			choices.add(ChoiceScreen.choice("railways_unlimited.rules.delete", () -> {

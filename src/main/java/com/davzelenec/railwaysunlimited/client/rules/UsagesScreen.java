@@ -34,11 +34,14 @@ class UsagesScreen extends EditorScreen {
 			lines.add(line(usages.getCompound(i)));
 	}
 
-	/** Asks the server where function {@code id} is called; with {@code removed}: only calls handing values to them. */
-	static void request(long id, long[] removed, Consumer<ListTag> onUsages) {
+	/**
+	 * Asks the server where function {@code id} is called; with {@code from} at least 0 only calls handing a value
+	 * to the parameter at that place or a later one.
+	 */
+	static void request(long id, int from, Consumer<ListTag> onUsages) {
 		CompoundTag op = EditRequests.op("usages");
 		op.putLong("Id", id);
-		op.putLongArray("Removed", removed);
+		op.putInt("From", from);
 		EditRequests.function(op, reply -> onUsages.accept(reply.current().getList("Usages", Tag.TAG_COMPOUND)));
 	}
 

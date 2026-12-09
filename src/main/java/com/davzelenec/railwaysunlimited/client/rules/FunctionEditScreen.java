@@ -56,32 +56,28 @@ class FunctionEditScreen extends SavedStepListScreen {
 		EditRequests.function(op, onReply);
 	}
 
-	/** Parameters removed since the last save that calls still hand values to: asks before saving. */
+	/**
+	 * Parameters moved, removed or put in between since the last save: calls hand their values in order, so from
+	 * that place on they go to other parameters. Asks first, showing where the function is called.
+	 */
 	@Override
 	protected void confirmSave(Runnable save) {
 		CompoundTag saved = savedContent();
-		if (saved == null) {
+		int from = saved == null ? -1
+			: AnnouncementFunction.firstMoved(AnnouncementFunction.read(saved).params, function.params);
+		if (from < 0) {
 			save.run();
 			return;
 		}
-		List<Long> removed = new ArrayList<>();
-		for (AnnouncementFunction.Param p : AnnouncementFunction.read(saved).params)
-			if (function.params.stream().noneMatch(q -> q.id() == p.id()))
-				removed.add(p.id());
-		if (removed.isEmpty()) {
-			save.run();
-			return;
-		}
-		long[] ids = removed.stream().mapToLong(Long::longValue).toArray();
-		UsagesScreen.request(function.id, ids, usages -> {
+		UsagesScreen.request(function.id, from, usages -> {
 			int calls = UsagesScreen.calls(usages);
 			if (calls == 0) {
 				save.run();
 				return;
 			}
 			Component subtitle = Component.literal("ƒ " + function.name);
-			minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.removed_params.title"),
-				Component.translatable("railways_unlimited.rules.removed_params.message", calls, usages.size()), List.of(
+			minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.moved_params.title"),
+				Component.translatable("railways_unlimited.rules.moved_params.message", calls, usages.size()), List.of(
 					ChoiceScreen.choice("railways_unlimited.rules.save", () -> {
 						showAgain();
 						save.run();

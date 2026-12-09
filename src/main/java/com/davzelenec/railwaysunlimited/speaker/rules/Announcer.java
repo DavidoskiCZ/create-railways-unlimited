@@ -279,8 +279,8 @@ public final class Announcer {
 		if (tooDeep(depth))
 			return Value.EMPTY;
 		Frame inner = new Frame();
-		for (AnnouncementFunction.Param p : f.params)
-			inner.locals.put(p.name(), resolve(AnnouncementFunction.argFor(call, p), frame));
+		for (int i = 0; i < f.params.size(); i++)
+			inner.locals.put(f.params.get(i).name(), resolve(f.argFor(call, i), frame));
 		if (!f.leftOver(call).isEmpty())
 			warn(depth, "removed_param", f.name);
 		note(depth, TraceKind.STEP, "call", f.name);

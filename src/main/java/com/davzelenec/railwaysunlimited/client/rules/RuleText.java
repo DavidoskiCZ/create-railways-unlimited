@@ -22,7 +22,7 @@ final class RuleText {
 	static final int FLOW = 0xF7CB6C;
 	static final int SET = 0x9FE59F;
 	static final int MUTED = 0x777777;
-	/** A call of a function that is gone, or with values for removed parameters. */
+	/** A call of a function that is gone, or with more values than it has parameters. */
 	static final int PROBLEM = 0xFF6B6B;
 	/** Uses a deprecated built-in function or game value: works, but has a replacement. */
 	static final int DEPRECATED = 0xFFA040;
@@ -85,10 +85,10 @@ final class RuleText {
 		if (f != null) {
 			// optional parameters at the end the call passes nothing to are left out, like in code
 			int last = f.params.size();
-			while (last > 0 && passesNothing(call, f.params.get(last - 1)))
+			while (last > 0 && passesNothing(call, f, last - 1))
 				last--;
-			for (AnnouncementFunction.Param p : f.params.subList(0, last))
-				args.add(AnnouncementFunction.argFor(call, p));
+			for (int i = 0; i < last; i++)
+				args.add(f.argFor(call, i));
 		} else
 			args.addAll(call.args);
 		for (int i = 0; i < args.size(); i++) {
@@ -99,9 +99,10 @@ final class RuleText {
 		return text.append(")");
 	}
 
-	private static boolean passesNothing(Step.Call call, AnnouncementFunction.Param p) {
-		ValueRef arg = call.arg(p.id());
-		return !p.fallback().isEmpty() && (arg == null || arg.kind() == ValueRef.Kind.LITERAL && arg.text().isEmpty());
+	private static boolean passesNothing(Step.Call call, AnnouncementFunction f, int index) {
+		ValueRef arg = index < call.args.size() ? call.args.get(index) : null;
+		return !f.params.get(index).fallback().isEmpty()
+			&& (arg == null || arg.kind() == ValueRef.Kind.LITERAL && arg.text().isEmpty());
 	}
 
 	/** The call inside a step, if it has one. */

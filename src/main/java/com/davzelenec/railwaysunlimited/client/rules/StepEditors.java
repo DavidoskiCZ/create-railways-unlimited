@@ -612,14 +612,12 @@ final class StepEditors {
 			return new FunctionPickerScreen(parent, functions, builtin, current, (picker, f) -> {
 				if (now == null || !now.key().equals(f.key()) || now.builtin() != f.builtin()) {
 					step.args = new ArrayList<>(); // another function: the values were for the old one
-					step.argParams = new ArrayList<>();
 				}
 				step.builtin = f.builtin();
 				step.function = f.key();
 				step.functionId = f.user() == null ? 0 : f.user().id;
 				if (f.params().isEmpty() && editable) {
 					step.args = new ArrayList<>();
-					step.argParams = new ArrayList<>();
 					onDone.accept(step);
 					Minecraft.getInstance().setScreen(end);
 				} else
@@ -638,31 +636,17 @@ final class StepEditors {
 			this.context = context;
 			this.editable = editable;
 			this.onDone = onDone;
-			if (function.user() == null) { // built-in: by position
-				List<ValueRef> args = new ArrayList<>(step.args);
-				while (args.size() < function.params().size())
-					args.add(ValueRef.EMPTY);
-				while (args.size() > function.params().size())
-					args.removeLast();
-				step.args = args;
-				step.argParams = new ArrayList<>();
-				leftOver = 0;
-				return;
-			}
-			// shared: one value per parameter it has now, found by the parameter's id
-			leftOver = function.user().leftOver(step).size();
-			List<ValueRef> args = new ArrayList<>();
-			List<Long> ids = new ArrayList<>();
-			for (AnnouncementFunction.Param p : function.user().params) {
-				ValueRef arg = step.arg(p.id());
-				args.add(arg == null ? ValueRef.EMPTY : arg);
-				ids.add(p.id());
-			}
+			leftOver = function.user() == null ? 0 : function.user().leftOver(step).size();
+			// one value per parameter, in their order; values beyond them are left out when saved here
+			List<ValueRef> args = new ArrayList<>(step.args);
+			while (args.size() < function.params().size())
+				args.add(ValueRef.EMPTY);
+			while (args.size() > function.params().size())
+				args.removeLast();
 			step.args = args;
-			step.argParams = ids;
 		}
 
-		/** Values the call handed to parameters the function no longer has; saving here leaves them out. */
+		/** Values the call hands beyond the function's parameters; saving here leaves them out. */
 		private final int leftOver;
 
 		@Override
