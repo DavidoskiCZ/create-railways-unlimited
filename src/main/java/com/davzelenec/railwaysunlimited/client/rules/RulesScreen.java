@@ -45,6 +45,7 @@ public class RulesScreen extends EditorScreen {
 	private Button downButton;
 	private Button deleteButton;
 	private Button toggleButton;
+	private Button copyButton;
 
 	public RulesScreen(Screen parent, SpeakerRef ref, boolean stationMode, boolean editable, List<Rule> rules,
 		Jingles jingles) {
@@ -138,9 +139,66 @@ public class RulesScreen extends EditorScreen {
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.examples"),
 			b -> minecraft.setScreen(new ExamplesScreen(this))).bounds(left + 2 * (third2 + 4), by + 24, third2, 20)
 			.build());
+		copyButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.copy"),
+				b -> copy()).bounds(left, by + 48, third2, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.copy_rule.tooltip"))).build());
+		Button paste = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.paste"),
+				b -> paste()).bounds(left + third2 + 4, by + 48, third2, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.paste_rule.tooltip"))).build());
+		paste.active = editable && rules.size() < RulesLimits.MAX_RULES;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.close"), b -> onClose())
-			.bounds(left, by + 48, W, 20).build());
+			.bounds(left + 2 * (third2 + 4), by + 48, third2, 20).build());
 		updateButtons();
+	}
+
+	/** Copies the selected announcement to the clipboard as text. */
+	private void copy() {
+		Rule rule = selectedRule();
+		if (rule == null)
+			return;
+		CodeClipboard.copyRule(rule);
+		EditorMessages.show(Component.translatable("railways_unlimited.rules.copied_rule"), false);
+	}
+
+	/**
+	 * Opens a copied announcement (or copied steps as a new one) in the editor as a new announcement; it is saved
+	 * with "Save" there.
+	 */
+	private void paste() {
+		if (!editable || rules.size() >= RulesLimits.MAX_RULES)
+			return;
+		CodeClipboard.Content content = CodeClipboard.read();
+		if (content.error() != null) {
+			EditorMessages.show(content.error(), true);
+			return;
+		}
+		Rule rule;
+		if (content.kind() == CodeClipboard.Kind.ANNOUNCEMENT) {
+			rule = Rule.read(content.data());
+			if (Rule.indexOf(rules, rule.id) >= 0)
+				rule.id = Rule.newId(); // a copy here: a new one
+		} else {
+			rule = new Rule();
+			rule.trigger.type = stationMode ? Trigger.Type.STATION_TRAIN_APPROACHING
+				: Trigger.Type.TRAIN_APPROACHING_STATION;
+			rule.steps = CodeClipboard.steps(content);
+		}
+		minecraft.setScreen(new RuleEditScreen(this, rule, true));
+	}
+
+	@Override
+	public boolean keyPressed(int key, int scanCode, int modifiers) {
+		if (hasControlDown() && !hasShiftDown() && !hasAltDown()) {
+			if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_C) {
+				copy();
+				return true;
+			}
+			if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_V) {
+				paste();
+				return true;
+			}
+		}
+		return super.keyPressed(key, scanCode, modifiers);
 	}
 
 	private void updateButtons() {
@@ -155,6 +213,7 @@ public class RulesScreen extends EditorScreen {
 		upButton.active = editable && has && selected > 0;
 		downButton.active = editable && has && selected < rules.size() - 1;
 		deleteButton.active = editable && has;
+		copyButton.active = has;
 	}
 
 	private void edit() {

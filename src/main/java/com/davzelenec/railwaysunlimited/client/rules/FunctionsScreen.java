@@ -28,6 +28,7 @@ class FunctionsScreen extends EditorScreen {
 	private Button editButton;
 	private Button deleteButton;
 	private Button usagesButton;
+	private Button copyButton;
 
 	FunctionsScreen(Screen parent) {
 		super(Component.translatable("railways_unlimited.rules.functions_title"), parent);
@@ -76,8 +77,16 @@ class FunctionsScreen extends EditorScreen {
 			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.usages.tooltip"))).build());
 		deleteButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.delete"),
 			b -> delete()).bounds(left + 3 * (quarter + 4), by, quarter, 20).build());
+		int third = (W - 8) / 3;
+		copyButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.copy"),
+				b -> copy()).bounds(left, by + 24, third, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.copy_function.tooltip"))).build());
+		Button paste = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.paste"),
+				b -> paste()).bounds(left + third + 4, by + 24, third, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.paste_function.tooltip"))).build());
+		paste.active = editable && functions.size() < RulesLimits.MAX_FUNCTIONS;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.close"), b -> onClose())
-			.bounds(left, by + 24, W, 20).build());
+			.bounds(left + 2 * (third + 4), by + 24, third, 20).build());
 		updateButtons();
 	}
 
@@ -94,6 +103,68 @@ class FunctionsScreen extends EditorScreen {
 		editButton.active = has;
 		usagesButton.active = editable && has; // where it is called: for those who may change it
 		deleteButton.active = editable && has;
+		copyButton.active = has;
+	}
+
+	private void copy() {
+		if (selected < 0 || selected >= functions.size())
+			return;
+		CodeClipboard.copyFunction(functions.get(selected));
+		EditorMessages.show(Component.translatable("railways_unlimited.rules.copied_function"), false);
+	}
+
+	/**
+	 * Opens a copied function (or copied steps as the body of a new one) in the editor as a new function; it is saved
+	 * with "Save" there. It keeps its id when that is free, so announcements copied along with it (from another
+	 * world) find it by id.
+	 */
+	private void paste() {
+		if (!editable || functions.size() >= RulesLimits.MAX_FUNCTIONS)
+			return;
+		CodeClipboard.Content content = CodeClipboard.read();
+		if (content.error() != null) {
+			EditorMessages.show(content.error(), true);
+			return;
+		}
+		AnnouncementFunction f;
+		if (content.kind() == CodeClipboard.Kind.FUNCTION) {
+			f = AnnouncementFunction.read(content.data());
+			if (AnnouncementFunction.indexOf(functions, f.id) >= 0)
+				f.id = com.davzelenec.railwaysunlimited.speaker.rules.Rule.newId();
+			if (functions.stream().anyMatch(o -> o.name.equals(f.name)))
+				f.name = uniqueName(f.name);
+		} else {
+			f = new AnnouncementFunction();
+			f.name = uniqueName();
+			f.body = CodeClipboard.steps(content);
+		}
+		minecraft.setScreen(new FunctionEditScreen(this, f, true, true));
+	}
+
+	/** {@code base} with a number added that no function has yet. */
+	private String uniqueName(String base) {
+		for (int i = 2; ; i++) {
+			String suffix = "_" + i;
+			String name = (base.length() + suffix.length() > RulesLimits.MAX_NAME
+				? base.substring(0, RulesLimits.MAX_NAME - suffix.length()) : base) + suffix;
+			if (functions.stream().noneMatch(f -> f.name.equals(name)))
+				return name;
+		}
+	}
+
+	@Override
+	public boolean keyPressed(int key, int scanCode, int modifiers) {
+		if (hasControlDown() && !hasShiftDown() && !hasAltDown()) {
+			if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_C) {
+				copy();
+				return true;
+			}
+			if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_V) {
+				paste();
+				return true;
+			}
+		}
+		return super.keyPressed(key, scanCode, modifiers);
 	}
 
 	private void edit() {

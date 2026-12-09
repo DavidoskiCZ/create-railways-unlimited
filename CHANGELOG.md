@@ -40,6 +40,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   Steps can be copied, cut and pasted (buttons or Ctrl+C / Ctrl+X / Ctrl+V, Delete deletes); shift+click selects
   several steps in a row, which also move and delete together. The clipboard holds them as text, so they can be
   pasted in another speaker, world or server, or sent to someone; pasting checks the usual limits.
+  Whole announcements and functions copy and paste the same way in their lists; a pasted one opens in the editor
+  as a new one and is added with "Save".
 - Speakers linked to stations announce on their own: a train approaching this very platform (seconds or blocks
   before it arrives), the departure of a standing train coming close (for timed waits) and periodically. Every
   matching announcement plays, queued one after another.
