@@ -182,6 +182,7 @@
   "railways_unlimited.rules.usages.copied": "Copied to the clipboard.",
   "railways_unlimited.rules.usages.show": "Show usages",
   "railways_unlimited.rules.usages.group": "Speakers at %s",
+  "railways_unlimited.rules.usages.speaker": "Speaker without stations%s",
   "railways_unlimited.rules.usages.train": "Train %s",
   "railways_unlimited.rules.usages.function": "Function %s",
   "railways_unlimited.rules.usages.rule": "announcement %s: %s",

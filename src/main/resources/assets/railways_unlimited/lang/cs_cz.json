@@ -182,6 +182,7 @@
   "railways_unlimited.rules.usages.copied": "Zkopírováno do schránky.",
   "railways_unlimited.rules.usages.show": "Zobrazit použití",
   "railways_unlimited.rules.usages.group": "Speakery u %s",
+  "railways_unlimited.rules.usages.speaker": "Speaker bez stanic%s",
   "railways_unlimited.rules.usages.train": "Vlak %s",
   "railways_unlimited.rules.usages.function": "Funkce %s",
   "railways_unlimited.rules.usages.rule": "hlášení %s: %s",

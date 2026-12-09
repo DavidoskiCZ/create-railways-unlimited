@@ -59,7 +59,7 @@ class ParamsScreen extends EditorScreen {
 			name.setResponder(text -> function.params.set(index, function.params.get(index).withName(text)));
 			name.active = editable;
 			addRenderableWidget(name);
-			EditBox fallback = new EditBox(font, left + 100, y + 1, W - 230, 18, Component.empty());
+			EditBox fallback = new EditBox(font, left + 100, y + 1, 84, 18, Component.empty());
 			fallback.setMaxLength(RulesLimits.MAX_TEXT);
 			fallback.setValue(p.fallback());
 			fallback.setHint(Component.translatable("railways_unlimited.rules.param_default")
@@ -74,14 +74,20 @@ class ParamsScreen extends EditorScreen {
 				.withValues(AnnouncementFunction.ParamType.values())
 				.withInitialValue(p.type())
 				.displayOnlyValue()
-				.create(left + W - 126, y, 100, 20, Component.empty(), (b, t) -> function.params.set(index,
+				.create(left + 188, y, 74, 20, Component.empty(), (b, t) -> function.params.set(index,
 					function.params.get(index).withType(t)));
 			type.active = editable;
 			addRenderableWidget(type);
+			Button up = addRenderableWidget(Button.builder(Component.literal("↑"), b -> move(index, -1))
+				.bounds(left + 265, y, 16, 20).build());
+			up.active = editable && index > 0;
+			Button down = addRenderableWidget(Button.builder(Component.literal("↓"), b -> move(index, 1))
+				.bounds(left + 282, y, 16, 20).build());
+			down.active = editable && index < function.params.size() - 1;
 			Button delete = addRenderableWidget(Button.builder(Component.literal("✕"), b -> {
 				function.params.remove(index);
 				rebuildWidgets();
-			}).bounds(left + W - 20, y, 20, 20).build());
+			}).bounds(left + W - 19, y, 19, 20).build());
 			delete.active = editable;
 			y += 26;
 		}
@@ -93,6 +99,15 @@ class ParamsScreen extends EditorScreen {
 			}).bounds(left, y + 4, 140, 20).build());
 		add.active = editable && function.params.size() < RulesLimits.MAX_PARAMS;
 		addBackDone(editable);
+	}
+
+	/** Moves a parameter one place; calls pass values in order, so saving the function asks about its calls. */
+	private void move(int index, int delta) {
+		int to = index + delta;
+		if (to < 0 || to >= function.params.size())
+			return;
+		function.params.add(to, function.params.remove(index));
+		rebuildWidgets();
 	}
 
 	@Override

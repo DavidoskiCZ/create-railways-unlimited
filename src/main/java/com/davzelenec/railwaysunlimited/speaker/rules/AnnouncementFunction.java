@@ -192,13 +192,19 @@ public final class AnnouncementFunction {
 	}
 
 	/**
-	 * The first place where {@code now} has a different parameter than {@code before} (moved, removed or put in
-	 * between), so calls hand their values there to another one; -1 when only parameters were added at the end.
+	 * The first place where {@code now} has a different parameter than {@code before} (moved, removed, put in
+	 * between, or names swapped), so calls hand their values there to another one; -1 when parameters were only
+	 * added at the end or renamed to new names.
 	 */
 	public static int firstMoved(List<Param> before, List<Param> now) {
-		for (int i = 0; i < before.size(); i++)
+		for (int i = 0; i < before.size(); i++) {
 			if (i >= now.size() || now.get(i).id() != before.get(i).id())
 				return i;
+			// renamed to the name another place had (names swapped): the steps inside use the value differently
+			for (int j = 0; j < before.size(); j++)
+				if (j != i && before.get(j).name().equals(now.get(i).name()))
+					return Math.min(i, j);
+		}
 		return -1;
 	}
 

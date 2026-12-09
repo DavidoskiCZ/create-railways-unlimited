@@ -37,6 +37,8 @@ public class SpeakerGroups extends SavedData {
 
 	/** Loaded speakers by group, to update them right away. Server thread only. */
 	private static final Map<String, Set<SpeakerBlockEntity>> loaded = new HashMap<>();
+	/** Loaded speakers linked to no station: their announcements live only in themselves. Server thread only. */
+	private static final Set<SpeakerBlockEntity> alone = new HashSet<>();
 
 	private final Map<String, Entry> groups = new HashMap<>();
 	private long lastRevision;
@@ -47,13 +49,26 @@ public class SpeakerGroups extends SavedData {
 
 	public static void clearLoaded() {
 		loaded.clear();
+		alone.clear();
+	}
+
+	/** The loaded speakers linked to no station (not removed). */
+	public static List<SpeakerBlockEntity> loadedAlone() {
+		List<SpeakerBlockEntity> list = new ArrayList<>();
+		for (SpeakerBlockEntity speaker : alone)
+			if (!speaker.isRemoved())
+				list.add(speaker);
+		return list;
 	}
 
 	/** Called when a speaker loads or its stations change. */
 	public static void join(MinecraftServer server, SpeakerBlockEntity speaker) {
 		String key = speaker.groupKey();
-		if (key == null)
+		if (key == null) {
+			alone.add(speaker);
 			return;
+		}
+		alone.remove(speaker);
 		loaded.computeIfAbsent(key, k -> new HashSet<>()).add(speaker);
 		SpeakerGroups store = get(server);
 		Entry entry = store.groups.get(key);
@@ -66,6 +81,7 @@ public class SpeakerGroups extends SavedData {
 	}
 
 	public static void leave(SpeakerBlockEntity speaker, @Nullable String key) {
+		alone.remove(speaker);
 		if (key == null)
 			return;
 		Set<SpeakerBlockEntity> members = loaded.get(key);

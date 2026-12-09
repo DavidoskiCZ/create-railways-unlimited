@@ -148,6 +148,10 @@ public final class AnnouncerGameTests {
 		AnnouncementFunction wrong = new AnnouncementFunction();
 		wrong.params.addAll(List.of(c, a));
 		helper.assertTrue(wrong.requiredAfterOptional() == a, "a required parameter after an optional one is found");
+		helper.assertTrue(AnnouncementFunction.firstMoved(List.of(a, b), List.of(a.withName("x"), b)) < 0,
+			"renaming to a new name moves nothing");
+		helper.assertTrue(AnnouncementFunction.firstMoved(List.of(a, b), List.of(a.withName("b"), b.withName("a")))
+			== 0, "swapping names counts as moving");
 		// swapped: values go in order, so to the other parameter; saving tells from where
 		f.params.clear();
 		f.params.addAll(List.of(b, a, c));

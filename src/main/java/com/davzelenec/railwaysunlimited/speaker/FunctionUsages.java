@@ -26,7 +26,7 @@ import net.minecraft.server.MinecraftServer;
 
 /**
  * Where a shared function is called: announcements and jingles of speaker groups (kept for the whole world, loaded
- * or not), of trains whose carriages are loaded, and other functions. So a player can go through them after
+ * or not), of loaded speakers linked to no station, of trains whose carriages are loaded, and other functions. So a player can go through them after
  * changing or before deleting it.
  */
 public final class FunctionUsages {
@@ -55,6 +55,14 @@ public final class FunctionUsages {
 			add(out, where, Rule.readAll(data.getList("Rules", Tag.TAG_COMPOUND)), Jingles.readFrom(data), functions,
 				function, from);
 		});
+		for (SpeakerBlockEntity speaker : SpeakerGroups.loadedAlone()) {
+			CompoundTag where = new CompoundTag();
+			where.putString("Kind", "speaker");
+			where.putString("Where", "");
+			where.putString("Dim", speaker.getLevel().dimension().location().toString());
+			where.putLong("Pos", speaker.getBlockPos().asLong());
+			add(out, where, speaker.rules(), speaker.jingles(), functions, function, from);
+		}
 		for (Train train : Create.RAILWAYS.trains.values()) {
 			List<TrainSpeakers.Speaker> speakers = TrainSpeakers.speakers(train);
 			if (speakers.isEmpty())
