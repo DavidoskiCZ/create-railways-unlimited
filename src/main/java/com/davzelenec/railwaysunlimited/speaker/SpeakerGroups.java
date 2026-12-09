@@ -141,6 +141,11 @@ public class SpeakerGroups extends SavedData {
 				member.adoptRules(Rule.copyAll(rules), jingles.copy(), revision, true);
 	}
 
+	/** Every group's key and data ("Rules", "Jingles"), loaded or not. */
+	public void forEachGroup(java.util.function.BiConsumer<String, CompoundTag> action) {
+		groups.forEach((key, entry) -> action.accept(key, entry.data));
+	}
+
 	private void put(String key, long revision, List<Rule> rules, Jingles jingles) {
 		CompoundTag data = new CompoundTag();
 		data.put("Rules", Rule.writeAll(rules));

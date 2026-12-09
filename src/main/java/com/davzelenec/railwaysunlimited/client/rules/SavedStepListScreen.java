@@ -76,7 +76,18 @@ abstract class SavedStepListScreen extends StepListScreen {
 			EditorMessages.show(Component.translatable(problem), true);
 			return;
 		}
-		save(false);
+		confirmSave(() -> save(false));
+	}
+
+	/** Runs {@code save} once the player agrees, if there is anything to ask first; by default right away. */
+	protected void confirmSave(Runnable save) {
+		save.run();
+	}
+
+	/** As last saved or loaded; null while a new one was never saved. */
+	@Nullable
+	protected CompoundTag savedContent() {
+		return saved;
 	}
 
 	private void save(boolean force) {
@@ -118,7 +129,7 @@ abstract class SavedStepListScreen extends StepListScreen {
 	}
 
 	/** Shows this editor again (rebuilt from what it edits). */
-	private void showAgain() {
+	protected void showAgain() {
 		if (minecraft.screen == this)
 			rebuildWidgets();
 		else

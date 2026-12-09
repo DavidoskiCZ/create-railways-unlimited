@@ -1,5 +1,7 @@
 package com.davzelenec.railwaysunlimited.client.rules;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
@@ -52,6 +54,42 @@ class FunctionEditScreen extends SavedStepListScreen {
 			op.put("Base", base);
 		op.putBoolean("Force", force);
 		EditRequests.function(op, onReply);
+	}
+
+	/** Parameters removed since the last save that calls still hand values to: asks before saving. */
+	@Override
+	protected void confirmSave(Runnable save) {
+		CompoundTag saved = savedContent();
+		if (saved == null) {
+			save.run();
+			return;
+		}
+		List<Long> removed = new ArrayList<>();
+		for (AnnouncementFunction.Param p : AnnouncementFunction.read(saved).params)
+			if (function.params.stream().noneMatch(q -> q.id() == p.id()))
+				removed.add(p.id());
+		if (removed.isEmpty()) {
+			save.run();
+			return;
+		}
+		long[] ids = removed.stream().mapToLong(Long::longValue).toArray();
+		UsagesScreen.request(function.id, ids, usages -> {
+			int calls = UsagesScreen.calls(usages);
+			if (calls == 0) {
+				save.run();
+				return;
+			}
+			Component subtitle = Component.literal("ƒ " + function.name);
+			minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.removed_params.title"),
+				Component.translatable("railways_unlimited.rules.removed_params.message", calls, usages.size()), List.of(
+					ChoiceScreen.choice("railways_unlimited.rules.save", () -> {
+						showAgain();
+						save.run();
+					}),
+					ChoiceScreen.choice("railways_unlimited.rules.usages.show", () -> minecraft.setScreen(
+						new UsagesScreen(minecraft.screen, subtitle, usages))),
+					ChoiceScreen.choice("railways_unlimited.rules.back", this::showAgain))));
+		});
 	}
 
 	@Override

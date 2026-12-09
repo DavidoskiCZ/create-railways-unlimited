@@ -32,6 +32,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   Calls keep working when a shared function is renamed, and its parameters are matched by themselves, not by
   their order: reordering and adding parameters changes no call. A parameter can have a default value for calls
   that pass nothing. Calls of a deleted function, or with values for removed parameters, are shown in red with ⚠.
+  "Usages" in the function list shows where a function is called (speaker groups with the announcement or jingle,
+  trains, other functions) and copies the list to the clipboard; deleting a function, or saving it with removed
+  parameters that calls still pass values to, says how many calls are affected and offers the list.
 - Speakers linked to stations announce on their own: a train approaching this very platform (seconds or blocks
   before it arrives), the departure of a standing train coming close (for timed waits) and periodically. Every
   matching announcement plays, queued one after another.

@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,7 @@ class FunctionsScreen extends EditorScreen {
 	private int selected = -1;
 	private Button editButton;
 	private Button deleteButton;
+	private Button usagesButton;
 
 	FunctionsScreen(Screen parent) {
 		super(Component.translatable("railways_unlimited.rules.functions_title"), parent);
@@ -57,20 +59,23 @@ class FunctionsScreen extends EditorScreen {
 		super.init();
 		addRenderableWidget(new FunctionList(minecraft, W, height - 86 - (top + 30), top + 30));
 		int by = height - 50;
-		int third = (W - 8) / 3;
+		int quarter = (W - 12) / 4;
 		Button add = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.add_function"),
 			b -> {
 				AnnouncementFunction f = new AnnouncementFunction();
 				f.name = uniqueName();
 				// on the server only once saved
 				minecraft.setScreen(new FunctionEditScreen(this, f, true, true));
-			}).bounds(left, by, third, 20).build());
+			}).bounds(left, by, quarter, 20).build());
 		add.active = editable && functions.size() < RulesLimits.MAX_FUNCTIONS;
 		editButton = addRenderableWidget(Button.builder(Component.translatable(editable
 				? "railways_unlimited.rules.edit" : "railways_unlimited.rules.view"), b -> edit())
-			.bounds(left + third + 4, by, third, 20).build());
+			.bounds(left + quarter + 4, by, quarter, 20).build());
+		usagesButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.usages"),
+			b -> usages()).bounds(left + 2 * (quarter + 4), by, quarter, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.usages.tooltip"))).build());
 		deleteButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.delete"),
-			b -> delete()).bounds(left + 2 * (third + 4), by, third, 20).build());
+			b -> delete()).bounds(left + 3 * (quarter + 4), by, quarter, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.close"), b -> onClose())
 			.bounds(left, by + 24, W, 20).build());
 		updateButtons();
@@ -87,6 +92,7 @@ class FunctionsScreen extends EditorScreen {
 	private void updateButtons() {
 		boolean has = selected >= 0 && selected < functions.size();
 		editButton.active = has;
+		usagesButton.active = editable && has; // where it is called: for those who may change it
 		deleteButton.active = editable && has;
 	}
 
@@ -96,20 +102,39 @@ class FunctionsScreen extends EditorScreen {
 			minecraft.setScreen(new FunctionEditScreen(this, functions.get(index), editable, false));
 	}
 
-	/** Asks, then deletes on the server right away. */
+	private void usages() {
+		if (selected < 0 || selected >= functions.size())
+			return;
+		AnnouncementFunction f = functions.get(selected);
+		UsagesScreen.request(f.id, new long[0], usages -> minecraft.setScreen(new UsagesScreen(this,
+			Component.literal("ƒ " + f.name), usages)));
+	}
+
+	/** Asks (saying where the function is called), then deletes on the server right away. */
 	private void delete() {
 		if (selected < 0 || selected >= functions.size())
 			return;
 		AnnouncementFunction f = functions.get(selected);
-		minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.delete_confirm"),
-			Component.translatable("railways_unlimited.rules.delete_confirm.function", f.name), List.of(
-				ChoiceScreen.choice("railways_unlimited.rules.delete", () -> {
-					CompoundTag op = EditRequests.op("delete_function");
-					op.putLong("Id", f.id);
-					EditRequests.function(op, null);
-					minecraft.setScreen(this);
-				}),
-				ChoiceScreen.choice("railways_unlimited.rules.back", () -> minecraft.setScreen(this)))));
+		UsagesScreen.request(f.id, new long[0], usages -> {
+			int calls = UsagesScreen.calls(usages);
+			List<ChoiceScreen.Choice> choices = new ArrayList<>();
+			choices.add(ChoiceScreen.choice("railways_unlimited.rules.delete", () -> {
+				CompoundTag op = EditRequests.op("delete_function");
+				op.putLong("Id", f.id);
+				EditRequests.function(op, null);
+				minecraft.setScreen(this);
+			}));
+			if (calls > 0)
+				choices.add(ChoiceScreen.choice("railways_unlimited.rules.usages.show", () -> minecraft.setScreen(
+					new UsagesScreen(minecraft.screen, Component.literal("ƒ " + f.name), usages))));
+			choices.add(ChoiceScreen.choice("railways_unlimited.rules.back", () -> minecraft.setScreen(this)));
+			Component message = Component.translatable("railways_unlimited.rules.delete_confirm.function", f.name);
+			if (calls > 0)
+				message = message.copy().append("\n\n").append(Component.translatable(
+					"railways_unlimited.rules.usages.delete_warning", calls, usages.size()));
+			minecraft.setScreen(new ChoiceScreen(this, Component.translatable("railways_unlimited.rules.delete_confirm"),
+				message, choices));
+		});
 	}
 
 	@Override
