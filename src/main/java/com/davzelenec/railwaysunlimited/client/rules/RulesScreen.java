@@ -334,7 +334,7 @@ public class RulesScreen extends EditorScreen {
 						+ (rule.steps.size() > 1 ? "  … +" + (rule.steps.size() - 1) : "");
 				if (!rule.enabled)
 					steps = Component.translatable("railways_unlimited.rules.disabled").getString() + "  " + steps;
-				if (rule.trigger.type.station != stationMode)
+				if (!rule.trigger.type.playsFor(stationMode))
 					steps = Component.translatable("railways_unlimited.rules.wont_play").getString() + "  " + steps;
 				graphics.drawString(font, font.plainSubstrByWidth(steps, rowWidth - 14), x + 11, y + 13, 0x888888);
 			}

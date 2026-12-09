@@ -128,7 +128,7 @@ class RuleEditScreen extends SavedStepListScreen {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
-		if (rule.trigger.type.station != rules.stationMode)
+		if (!rule.trigger.type.playsFor(rules.stationMode))
 			graphics.drawString(font, Component.translatable(rules.stationMode
 				? "railways_unlimited.rules.trigger_train_only" : "railways_unlimited.rules.trigger_needs_station"),
 				left, top + 16 + 52, 0xFF8080);

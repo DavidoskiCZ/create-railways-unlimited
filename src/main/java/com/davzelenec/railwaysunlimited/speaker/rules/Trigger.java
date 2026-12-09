@@ -30,6 +30,19 @@ public final class Trigger {
 			this.distance = distance;
 		}
 
+		/**
+		 * "Every N seconds": plays wherever the speaker is (at a station, alone, on a train), whichever list it was
+		 * picked from; turn the announcement off to silence it.
+		 */
+		public boolean periodic() {
+			return this == STATION_PERIODIC || this == TRAIN_PERIODIC;
+		}
+
+		/** Can play for a speaker of this kind (linked to stations, or on a train / alone). */
+		public boolean playsFor(boolean stationMode) {
+			return periodic() || station == stationMode;
+		}
+
 		public String translationKey() {
 			return "railways_unlimited.rules.trigger." + key;
 		}

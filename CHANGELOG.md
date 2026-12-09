@@ -34,7 +34,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   had their names swapped says how many calls pass values that
   now go elsewhere and offers the list of them. A parameter can have a default value for calls that pass nothing,
   shown as "name = default"; such parameters go last, and calls leave out the ones they pass nothing to. Calls of
-  a deleted function, or with more values than it has parameters, are shown in red with ⚠.
+  a deleted function, or with more values than it has parameters (the extra ones crossed out), are shown in red
+  with ⚠.
   "Usages" in the function list shows where a function is called (speaker groups with the announcement or jingle,
   speakers linked to no station, trains, other functions) and copies the list to the clipboard or writes it on an
   empty Create clipboard in the inventory, named after the function; deleting a function offers it too.
@@ -49,7 +50,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   searches as before. In "play file by value", clicking a folder of the library fills in the step's folder.
 - Speakers linked to stations announce on their own: a train approaching this very platform (seconds or blocks
   before it arrives), the departure of a standing train coming close (for timed waits) and periodically. Every
-  matching announcement plays, queued one after another.
+  matching announcement plays, queued one after another. "Every N seconds" plays wherever the speaker is (at a
+  station, alone, on a train), from either list; turn the announcement off to silence it.
 - "Terminus" instruction for Create train schedules: marks the end stations of a line, so announcements know a
   train's destination (the next terminus; in a terminus already the way back). It only informs, the train drives
   as before. Without it the destination is the schedule title, else the last station.

@@ -330,7 +330,7 @@ public final class TrainSpeakers {
 						}
 						continue;
 					}
-					case TRAIN_PERIODIC -> {
+					case TRAIN_PERIODIC, STATION_PERIODIC -> {
 						long slot = now / (t.amount * 20L);
 						Long last = periodicSlots.put(r, slot);
 						if (last != null && last != slot)
@@ -350,7 +350,7 @@ public final class TrainSpeakers {
 			}
 			fired = stillGoing;
 			periodicSlots.keySet().removeIf(r -> r >= rules.size()
-				|| rules.get(r).trigger.type != Trigger.Type.TRAIN_PERIODIC);
+				|| !rules.get(r).trigger.type.periodic());
 			if (!due.isEmpty())
 				play(server, train, speakers, due, passed, delays);
 		}

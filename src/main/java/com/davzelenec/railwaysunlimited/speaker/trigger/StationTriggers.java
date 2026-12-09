@@ -48,10 +48,11 @@ public final class StationTriggers {
 
 	public void tick(ServerLevel level) {
 		List<Rule> rules = speaker.rules();
-		if (rules.isEmpty() || speaker.links().isEmpty()) {
+		if (rules.isEmpty()) {
 			fired.clear();
 			return;
 		}
+		// a speaker linked to no station: only periodic announcements (of either list), without station values
 		List<Map<Variable, String>> due = new ArrayList<>();
 		List<Rule> dueRules = new ArrayList<>();
 		Set<String> stillGoing = new HashSet<>();
@@ -148,7 +149,7 @@ public final class StationTriggers {
 		long time = level.getGameTime();
 		for (int r = 0; r < rules.size(); r++) {
 			Rule rule = rules.get(r);
-			if (!rule.enabled || rule.trigger.type != Trigger.Type.STATION_PERIODIC) {
+			if (!rule.enabled || !rule.trigger.type.periodic()) {
 				periodicSlots.remove(r);
 				continue;
 			}
@@ -156,7 +157,7 @@ public final class StationTriggers {
 			Long last = periodicSlots.put(r, slot);
 			if (last != null && last != slot) {
 				dueRules.add(rule);
-				due.add(stationValues(level, speaker.links().getFirst()));
+				due.add(stationValues(level, firstLink()));
 			}
 		}
 
@@ -168,8 +169,17 @@ public final class StationTriggers {
 		return rule + "|" + train.id + "|" + station.asLong() + "|" + event;
 	}
 
-	private Map<Variable, String> stationValues(ServerLevel level, SpeakerBlockEntity.Link link) {
+	@org.jetbrains.annotations.Nullable
+	private SpeakerBlockEntity.Link firstLink() {
+		return speaker.links().isEmpty() ? null : speaker.links().getFirst();
+	}
+
+	/** The station and platform of a link; none without one (a speaker linked to no station). */
+	private Map<Variable, String> stationValues(ServerLevel level,
+		@org.jetbrains.annotations.Nullable SpeakerBlockEntity.Link link) {
 		Map<Variable, String> values = new EnumMap<>(Variable.class);
+		if (link == null)
+			return values;
 		String name = speaker.stationName(link.station());
 		if (name != null)
 			values.put(Variable.STATION_NAME, name);
@@ -210,7 +220,7 @@ public final class StationTriggers {
 		var pauses = RUServerConfig.pausePresets();
 		String channel = SpeakerGroups.channel(speaker);
 		// jingles know only what the speaker knows itself: its (first) station and platform
-		Announcer own = new Announcer(stationValues(level, speaker.links().getFirst()), functions, files, pauses);
+		Announcer own = new Announcer(stationValues(level, firstLink()), functions, files, pauses);
 		for (int i = 0; i < rules.size(); i++) {
 			Announcer announcer = new Announcer(values.get(i), functions, files, pauses);
 			if (announcer.matches(rules.get(i)))

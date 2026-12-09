@@ -82,21 +82,36 @@ final class RuleText {
 		AnnouncementFunction f = AnnouncementFunction.find(ClientFunctions.functions(), call);
 		// a shared function: its parameters in their order now, with what the call hands them
 		List<ValueRef> args = new java.util.ArrayList<>();
+		int extra = 0; // values beyond the function's parameters: shown, in red, as the call really passes them
 		if (f != null) {
-			// optional parameters at the end the call passes nothing to are left out, like in code
-			int last = f.params.size();
-			while (last > 0 && passesNothing(call, f, last - 1))
+			int last = call.args.size();
+			while (last > f.params.size() && isEmpty(call.args.get(last - 1)))
 				last--;
-			for (int i = 0; i < last; i++)
+			if (last <= f.params.size()) {
+				// optional parameters at the end the call passes nothing to are left out, like in code
+				last = f.params.size();
+				while (last > 0 && passesNothing(call, f, last - 1))
+					last--;
+			}
+			for (int i = 0; i < Math.min(last, f.params.size()); i++)
 				args.add(f.argFor(call, i));
+			for (int i = f.params.size(); i < last; i++)
+				args.add(call.args.get(i));
+			extra = Math.max(0, last - f.params.size());
 		} else
 			args.addAll(call.args);
 		for (int i = 0; i < args.size(); i++) {
 			if (i > 0)
 				text.append(", ");
-			text.append(value(args.get(i)));
+			Component arg = value(args.get(i));
+			text.append(i >= args.size() - extra ? arg.copy().withStyle(s -> s.withColor(PROBLEM).withStrikethrough(true))
+				: arg);
 		}
 		return text.append(")");
+	}
+
+	private static boolean isEmpty(ValueRef arg) {
+		return arg.kind() == ValueRef.Kind.LITERAL && arg.text().isEmpty();
 	}
 
 	private static boolean passesNothing(Step.Call call, AnnouncementFunction f, int index) {
