@@ -41,6 +41,8 @@ public final class StationTriggers {
 	private Set<String> fired = new HashSet<>();
 	/** Last periodic slot seen per rule; the first look only remembers it, so loading does not announce. */
 	private final Map<Integer, Long> periodicSlots = new HashMap<>();
+	/** Announcements that came due so far, heard by anyone or not (the game tests count them). */
+	private int cameDue;
 
 	public StationTriggers(SpeakerBlockEntity speaker) {
 		this.speaker = speaker;
@@ -161,8 +163,14 @@ public final class StationTriggers {
 			}
 		}
 
+		cameDue += dueRules.size();
 		if (!dueRules.isEmpty())
 			play(level, dueRules, due);
+	}
+
+	/** How many announcements came due so far, whether anyone heard them or not. */
+	public int cameDue() {
+		return cameDue;
 	}
 
 	private static String key(int rule, Train train, BlockPos station, String event) {

@@ -122,6 +122,50 @@ public final class SpeakerGameTests {
 	}
 
 	@GameTest(template = TEMPLATE)
+	public static void periodicTriggersPlayForEverySpeaker(GameTestHelper helper) {
+		for (Trigger.Type type : Trigger.Type.values()) {
+			boolean periodic = type == Trigger.Type.STATION_PERIODIC || type == Trigger.Type.TRAIN_PERIODIC;
+			helper.assertTrue(type.periodic() == periodic, type + ": periodic or not");
+			helper.assertTrue(type.playsFor(true) == (periodic || type.station),
+				type + ": plays for a speaker at stations only when periodic or a station trigger");
+			helper.assertTrue(type.playsFor(false) == (periodic || !type.station),
+				type + ": plays for a speaker on a train or alone only when periodic or a train trigger");
+		}
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE, timeoutTicks = 120)
+	public static void speakerWithoutStationsPlaysPeriodicAnnouncements(GameTestHelper helper) {
+		// the editor offers a speaker without stations the train list: its "every N seconds" must still play
+		SpeakerBlockEntity trainList = speaker(helper, new BlockPos(5, 2, 5));
+		SpeakerBlockEntity stationList = speaker(helper, new BlockPos(15, 2, 5));
+		SpeakerBlockEntity notPeriodic = speaker(helper, new BlockPos(25, 2, 5));
+		var server = helper.getLevel().getServer();
+		SpeakerGroups.save(server, trainList, List.of(periodic(Trigger.Type.TRAIN_PERIODIC)), new Jingles());
+		SpeakerGroups.save(server, stationList, List.of(periodic(Trigger.Type.STATION_PERIODIC)), new Jingles());
+		Rule approaching = sampleRule();
+		approaching.trigger.type = Trigger.Type.TRAIN_APPROACHING_STATION;
+		SpeakerGroups.save(server, notPeriodic, List.of(approaching), new Jingles());
+		helper.assertTrue(trainList.groupKey() == null && stationList.groupKey() == null, "linked to no station");
+		helper.runAfterDelay(100, () -> {
+			helper.assertTrue(trainList.triggers().cameDue() >= 2,
+				"every second from the train list: " + trainList.triggers().cameDue());
+			helper.assertTrue(stationList.triggers().cameDue() >= 2,
+				"every second from the station list: " + stationList.triggers().cameDue());
+			helper.assertTrue(notPeriodic.triggers().cameDue() == 0, "no train, no station: nothing else comes due");
+			helper.succeed();
+		});
+	}
+
+	private static Rule periodic(Trigger.Type type) {
+		Rule rule = sampleRule();
+		rule.trigger.type = type;
+		rule.trigger.unit = Trigger.Unit.SECONDS;
+		rule.trigger.amount = 1;
+		return rule;
+	}
+
+	@GameTest(template = TEMPLATE)
 	public static void speakersOfOneStationShareRules(GameTestHelper helper) {
 		BlockPos station = new BlockPos(10, 2, 10);
 		helper.setBlock(station.below(), Blocks.STONE);

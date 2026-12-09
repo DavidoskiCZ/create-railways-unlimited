@@ -74,6 +74,10 @@ public class SpeakerBlockEntity extends BlockEntity {
 		return clientVersion;
 	}
 
+	public StationTriggers triggers() {
+		return triggers;
+	}
+
 	public List<Rule> rules() {
 		return rules;
 	}
