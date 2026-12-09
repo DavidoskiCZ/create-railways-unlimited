@@ -89,6 +89,7 @@ public final class AnnouncerGameTests {
 		Step.Call call = new Step.Call();
 		call.function = "twice";
 		call.args.add(lit("3"));
+		call.argParams.add(twice.params.getFirst().id());
 		Step.Set result = new Step.Set();
 		result.name = "r";
 		result.fromCall = true;
@@ -102,6 +103,70 @@ public final class AnnouncerGameTests {
 			Set.of("n/6.ogg", "n/7.ogg", "n/99.ogg")).announce(rule));
 		helper.assertTrue(played.equals(List.of("n/6.ogg", "n/6.ogg", "n/7.ogg")),
 			"function plays 6 and returns it, the caller's y stays 7, stop ends: " + played);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void callsSurviveRenamesAndParameterChanges(GameTestHelper helper) {
+		AnnouncementFunction f = new AnnouncementFunction();
+		f.name = "old";
+		AnnouncementFunction.Param a = new AnnouncementFunction.Param("a", AnnouncementFunction.ParamType.TEXT);
+		AnnouncementFunction.Param b = new AnnouncementFunction.Param("b", AnnouncementFunction.ParamType.TEXT);
+		f.params.addAll(List.of(a, b));
+		Step.Call call = new Step.Call();
+		call.function = "old";
+		call.args.addAll(List.of(lit("1"), lit("2")));
+		call.argParams.addAll(List.of(a.id(), b.id()));
+		AnnouncementFunction.link(List.of(call), List.of(f));
+		helper.assertTrue(call.functionId == f.id, "linking points the call at the function's id");
+		// renamed, parameters swapped, a new one with a default and one with a default the call overrides
+		f.name = "renamed";
+		AnnouncementFunction.Param c = new AnnouncementFunction.Param("c", AnnouncementFunction.ParamType.TEXT)
+			.withFallback("9");
+		f.params.clear();
+		f.params.addAll(List.of(b.withFallback("8"), a, c));
+		f.body.add(play("n", local("a")));
+		f.body.add(play("n", local("b")));
+		f.body.add(play("n", local("c")));
+		Rule rule = new Rule();
+		rule.steps.add(Step.readSteps(Step.writeSteps(List.of(call)), 0).getFirst());
+		Set<String> files = Set.of("n/1.ogg", "n/2.ogg", "n/8.ogg", "n/9.ogg");
+		List<String> played = paths(announcer(Map.of(), List.of(f), files).announce(rule));
+		helper.assertTrue(played.equals(List.of("n/1.ogg", "n/2.ogg", "n/9.ogg")),
+			"found by id after renaming, values by parameter, the new one gets its default: " + played);
+		// a parameter removed: its value is left over, and noted
+		f.params.remove(0);
+		helper.assertTrue(f.leftOver(call).size() == 1, "the value for b is left over");
+		Announcer traced = announcer(Map.of(), List.of(f), files).traced();
+		played = paths(traced.announce(rule));
+		helper.assertTrue(played.equals(List.of("n/1.ogg", "n/9.ogg")), "b gone: " + played);
+		helper.assertTrue(traced.trace().stream().anyMatch(l -> l.key().equals("warn.removed_param")),
+			"left over values are warned about");
+		// saved before ids: functions by name, values by position; old parameters get 1, 2, ... as ids
+		net.minecraft.nbt.CompoundTag oldCall = new net.minecraft.nbt.CompoundTag();
+		oldCall.putString("Type", "CALL");
+		oldCall.putString("Function", "legacy");
+		net.minecraft.nbt.ListTag oldArgs = new net.minecraft.nbt.ListTag();
+		oldArgs.add(lit("1").write());
+		oldArgs.add(lit("2").write());
+		oldCall.put("Args", oldArgs);
+		AnnouncementFunction legacy = new AnnouncementFunction();
+		legacy.name = "legacy";
+		legacy.params.addAll(List.of(a, b));
+		legacy.body.add(play("n", local("b")));
+		net.minecraft.nbt.CompoundTag oldFunction = legacy.write();
+		oldFunction.remove("Id");
+		for (net.minecraft.nbt.Tag t : oldFunction.getList("Params", net.minecraft.nbt.Tag.TAG_COMPOUND))
+			((net.minecraft.nbt.CompoundTag) t).remove("Id");
+		Rule old = new Rule();
+		old.steps = Step.readSteps(new net.minecraft.nbt.ListTag() {
+			{
+				add(oldCall);
+			}
+		}, 0);
+		played = paths(announcer(Map.of(), List.of(AnnouncementFunction.read(oldFunction)), files).announce(old));
+		helper.assertTrue(played.equals(List.of("n/2.ogg")), "old data: second value to the second parameter: "
+			+ played);
 		helper.succeed();
 	}
 

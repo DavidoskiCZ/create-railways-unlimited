@@ -6,14 +6,16 @@ import java.util.ArrayList;
 import com.davzelenec.railwaysunlimited.speaker.rules.AnnouncementFunction;
 import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Parameters of a function: a name and a type (text, number or list) each. */
+/** Parameters of a function: a name, a default value (optional) and a type (text, number or list) each. */
 class ParamsScreen extends EditorScreen {
 	private final AnnouncementFunction function;
 	private final boolean editable;
@@ -43,21 +45,30 @@ class ParamsScreen extends EditorScreen {
 		for (int i = 0; i < function.params.size(); i++) {
 			int index = i;
 			AnnouncementFunction.Param p = function.params.get(i);
-			EditBox name = new EditBox(font, left, y + 1, W - 130, 18, Component.empty());
+			EditBox name = new EditBox(font, left, y + 1, 96, 18, Component.empty());
 			name.setMaxLength(RulesLimits.MAX_NAME);
 			name.setFilter(text -> text.chars().allMatch(RulesLimits::nameChar));
 			name.setValue(p.name());
-			name.setResponder(text -> function.params.set(index,
-				new AnnouncementFunction.Param(text, function.params.get(index).type())));
+			name.setResponder(text -> function.params.set(index, function.params.get(index).withName(text)));
 			name.active = editable;
 			addRenderableWidget(name);
+			EditBox fallback = new EditBox(font, left + 100, y + 1, W - 230, 18, Component.empty());
+			fallback.setMaxLength(RulesLimits.MAX_TEXT);
+			fallback.setValue(p.fallback());
+			fallback.setHint(Component.translatable("railways_unlimited.rules.param_default")
+				.withStyle(ChatFormatting.DARK_GRAY));
+			fallback.setTooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.param_default_help")));
+			fallback.setResponder(text -> function.params.set(index,
+				function.params.get(index).withFallback(text)));
+			fallback.active = editable;
+			addRenderableWidget(fallback);
 			CycleButton<AnnouncementFunction.ParamType> type = CycleButton.<AnnouncementFunction.ParamType>builder(
 					t -> Component.translatable("railways_unlimited.rules.param." + t.name().toLowerCase()))
 				.withValues(AnnouncementFunction.ParamType.values())
 				.withInitialValue(p.type())
 				.displayOnlyValue()
 				.create(left + W - 126, y, 100, 20, Component.empty(), (b, t) -> function.params.set(index,
-					new AnnouncementFunction.Param(function.params.get(index).name(), t)));
+					function.params.get(index).withType(t)));
 			type.active = editable;
 			addRenderableWidget(type);
 			Button delete = addRenderableWidget(Button.builder(Component.literal("✕"), b -> {

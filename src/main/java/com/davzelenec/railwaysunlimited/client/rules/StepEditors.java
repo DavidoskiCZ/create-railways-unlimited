@@ -604,12 +604,19 @@ final class StepEditors {
 			StepListScreen.Context context, boolean editable, Consumer<Step.Call> onDone) {
 			Step.Call step = (Step.Call) original.copy();
 			List<FunctionView> functions = builtin ? FunctionView.builtins() : FunctionView.users();
-			String current = step.builtin == builtin ? step.function : "";
+			FunctionView now = step.builtin == builtin ? FunctionView.forCall(step) : null;
+			String current = now != null ? now.key() : step.builtin == builtin ? step.function : "";
 			return new FunctionPickerScreen(parent, functions, builtin, current, (picker, f) -> {
+				if (now == null || !now.key().equals(f.key()) || now.builtin() != f.builtin()) {
+					step.args = new ArrayList<>(); // another function: the values were for the old one
+					step.argParams = new ArrayList<>();
+				}
 				step.builtin = f.builtin();
 				step.function = f.key();
+				step.functionId = f.user() == null ? 0 : f.user().id;
 				if (f.params().isEmpty() && editable) {
 					step.args = new ArrayList<>();
+					step.argParams = new ArrayList<>();
 					onDone.accept(step);
 					Minecraft.getInstance().setScreen(end);
 				} else
@@ -628,13 +635,32 @@ final class StepEditors {
 			this.context = context;
 			this.editable = editable;
 			this.onDone = onDone;
-			List<ValueRef> args = new ArrayList<>(step.args);
-			while (args.size() < function.params().size())
-				args.add(ValueRef.EMPTY);
-			while (args.size() > function.params().size())
-				args.removeLast();
+			if (function.user() == null) { // built-in: by position
+				List<ValueRef> args = new ArrayList<>(step.args);
+				while (args.size() < function.params().size())
+					args.add(ValueRef.EMPTY);
+				while (args.size() > function.params().size())
+					args.removeLast();
+				step.args = args;
+				step.argParams = new ArrayList<>();
+				leftOver = 0;
+				return;
+			}
+			// shared: one value per parameter it has now, found by the parameter's id
+			leftOver = function.user().leftOver(step).size();
+			List<ValueRef> args = new ArrayList<>();
+			List<Long> ids = new ArrayList<>();
+			for (AnnouncementFunction.Param p : function.user().params) {
+				ValueRef arg = step.arg(p.id());
+				args.add(arg == null ? ValueRef.EMPTY : arg);
+				ids.add(p.id());
+			}
 			step.args = args;
+			step.argParams = ids;
 		}
+
+		/** Values the call handed to parameters the function no longer has; saving here leaves them out. */
+		private final int leftOver;
 
 		@Override
 		protected void done() {
@@ -675,6 +701,15 @@ final class StepEditors {
 			for (int i = 0; i < function.params().size(); i++)
 				graphics.drawString(font, font.plainSubstrByWidth(function.paramLabel(i), 106), left,
 					argsY + i * 24 + 6, 0xAAAAAA);
+			int y = argsY + function.params().size() * 24 + 4;
+			if (function.user() != null && function.user().params.stream().anyMatch(p -> !p.fallback().isEmpty())) {
+				Component help = Component.translatable("railways_unlimited.rules.args_default_help");
+				graphics.drawWordWrap(font, help, left, y, W, 0x888888);
+				y += font.wordWrapHeight(help, W) + 4;
+			}
+			if (leftOver > 0)
+				graphics.drawWordWrap(font, Component.translatable("railways_unlimited.rules.args_left_over", leftOver),
+					left, y, W, RuleText.PROBLEM);
 		}
 	}
 }

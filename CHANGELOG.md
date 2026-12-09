@@ -29,6 +29,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   about unsaved changes. Switching, moving and deleting (after asking) in the lists save right away, so the lists
   only have "Close". Several players can edit at once: open lists show the others' changes as they come, and
   saving over something someone else saved in the meantime asks whether to overwrite it or load their version.
+  Calls keep working when a shared function is renamed, and its parameters are matched by themselves, not by
+  their order: reordering and adding parameters changes no call. A parameter can have a default value for calls
+  that pass nothing. Calls of a deleted function, or with values for removed parameters, are shown in red with ⚠.
 - Speakers linked to stations announce on their own: a train approaching this very platform (seconds or blocks
   before it arrives), the departure of a standing train coming close (for timed waits) and periodically. Every
   matching announcement plays, queued one after another.

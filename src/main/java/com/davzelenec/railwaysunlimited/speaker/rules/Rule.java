@@ -33,6 +33,7 @@ public final class Rule {
 		CompoundTag tag = content();
 		tag.putLong("Id", id);
 		tag.putBoolean("Enabled", enabled);
+		tag.putInt("Format", RulesLimits.FORMAT);
 		return tag;
 	}
 

@@ -21,6 +21,18 @@ public final class RulesLimits {
 	public static final int MAX_STEPS_RUN = 2000;
 	public static final int MAX_PAUSE_MS = 10_000;
 
+	/**
+	 * The version of the saved form of announcements, jingles and functions ("Format", missing = 1). Raise it when
+	 * the saved form changes in a way an older reader would get wrong, and convert older forms when reading.
+	 * Keys of built-in functions, game values, step types and operators are saved too: never rename or remove one
+	 * (mark it deprecated instead).
+	 * <ul>
+	 * <li>1: the first.</li>
+	 * <li>2: calls point at shared functions by id and hand values to parameters by their id.</li>
+	 * </ul>
+	 */
+	public static final int FORMAT = 2;
+
 	private RulesLimits() {}
 
 	public static String text(String s) {

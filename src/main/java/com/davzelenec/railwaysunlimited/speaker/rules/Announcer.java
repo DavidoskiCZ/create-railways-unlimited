@@ -83,7 +83,7 @@ public final class Announcer {
 	}
 
 	private final Map<Variable, String> values;
-	private final Map<String, AnnouncementFunction> functions;
+	private final List<AnnouncementFunction> functions;
 	private final Set<String> files;
 	private final PausePresets pauses;
 	private final List<Item> out = new ArrayList<>();
@@ -96,9 +96,7 @@ public final class Announcer {
 	public Announcer(Map<Variable, String> values, List<AnnouncementFunction> functions, Set<String> files,
 		PausePresets pauses) {
 		this.values = values;
-		this.functions = new HashMap<>();
-		for (AnnouncementFunction f : functions)
-			this.functions.putIfAbsent(f.name, f);
+		this.functions = functions;
 		this.files = files;
 		this.pauses = pauses;
 	}
@@ -262,10 +260,10 @@ public final class Announcer {
 
 	/** Runs a function and gives what it returns (empty when it returns nothing). */
 	private Value call(Step.Call call, Frame frame, int depth) {
-		List<Value> args = new ArrayList<>();
-		for (ValueRef arg : call.args)
-			args.add(resolve(arg, frame));
 		if (call.builtin) {
+			List<Value> args = new ArrayList<>();
+			for (ValueRef arg : call.args)
+				args.add(resolve(arg, frame));
 			Builtin builtin = Builtin.byKey(call.function);
 			if (builtin == null) {
 				warn(depth, "unknown_function", call.function);
@@ -273,7 +271,7 @@ public final class Announcer {
 			}
 			return builtin.apply(args, (key, warnArgs) -> warn(depth, key, warnArgs));
 		}
-		AnnouncementFunction f = functions.get(call.function);
+		AnnouncementFunction f = AnnouncementFunction.find(functions, call);
 		if (f == null) {
 			warn(depth, "unknown_function", call.function);
 			return Value.EMPTY;
@@ -281,8 +279,10 @@ public final class Announcer {
 		if (tooDeep(depth))
 			return Value.EMPTY;
 		Frame inner = new Frame();
-		for (int i = 0; i < f.params.size(); i++)
-			inner.locals.put(f.params.get(i).name(), i < args.size() ? args.get(i) : Value.EMPTY);
+		for (AnnouncementFunction.Param p : f.params)
+			inner.locals.put(p.name(), resolve(AnnouncementFunction.argFor(call, p), frame));
+		if (!f.leftOver(call).isEmpty())
+			warn(depth, "removed_param", f.name);
 		note(depth, TraceKind.STEP, "call", f.name);
 		run(f.body, inner, depth + 1);
 		return inner.result;

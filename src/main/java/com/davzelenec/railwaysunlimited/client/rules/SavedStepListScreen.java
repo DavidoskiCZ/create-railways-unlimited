@@ -80,6 +80,7 @@ abstract class SavedStepListScreen extends StepListScreen {
 	}
 
 	private void save(boolean force) {
+		AnnouncementFunction.link(steps, ClientFunctions.functions()); // calls saved before ids get them
 		CompoundTag sent = content();
 		send(saved, force, reply -> {
 			switch (reply.status()) {

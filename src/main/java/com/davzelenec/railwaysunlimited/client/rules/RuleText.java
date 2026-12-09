@@ -22,6 +22,8 @@ final class RuleText {
 	static final int FLOW = 0xF7CB6C;
 	static final int SET = 0x9FE59F;
 	static final int MUTED = 0x777777;
+	/** A call of a function that is gone, or with values for removed parameters. */
+	static final int PROBLEM = 0xFF6B6B;
 
 	private RuleText() {}
 
@@ -72,13 +74,28 @@ final class RuleText {
 	}
 
 	static Component call(Step.Call call) {
-		MutableComponent text = Component.literal("ƒ " + FunctionView.callName(call) + "(");
-		for (int i = 0; i < call.args.size(); i++) {
+		MutableComponent text = Component.literal((FunctionView.problem(call) != null ? "⚠ " : "") + "ƒ "
+			+ FunctionView.callName(call) + "(");
+		AnnouncementFunction f = AnnouncementFunction.find(ClientFunctions.functions(), call);
+		// a shared function: its parameters in their order now, with what the call hands them
+		List<ValueRef> args = new java.util.ArrayList<>();
+		if (f != null)
+			for (AnnouncementFunction.Param p : f.params)
+				args.add(AnnouncementFunction.argFor(call, p));
+		else
+			args.addAll(call.args);
+		for (int i = 0; i < args.size(); i++) {
 			if (i > 0)
 				text.append(", ");
-			text.append(value(call.args.get(i)));
+			text.append(value(args.get(i)));
 		}
 		return text.append(")");
+	}
+
+	/** The call inside a step, if it has one. */
+	@org.jetbrains.annotations.Nullable
+	static Step.Call callOf(Step step) {
+		return step instanceof Step.Call c ? c : step instanceof Step.Set s && s.fromCall ? s.call : null;
 	}
 
 	/** The line of a step; for a block its first line ("if ...:"). */
@@ -126,6 +143,9 @@ final class RuleText {
 	}
 
 	static int color(Step step) {
+		Step.Call call = callOf(step);
+		if (call != null && FunctionView.problem(call) != null)
+			return PROBLEM;
 		return switch (step) {
 			case Step.PlayFile s -> PLAY;
 			case Step.PlayByValue s -> PLAY;

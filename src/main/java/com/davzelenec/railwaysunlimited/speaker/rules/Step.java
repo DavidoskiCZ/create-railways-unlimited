@@ -448,8 +448,14 @@ public abstract sealed class Step {
 	 */
 	public static final class Call extends Step {
 		public boolean builtin;
+		/** The key of a built-in function; for a shared one its name when the call was made (found by it if the id is not). */
 		public String function = "";
+		/** The shared function called, 0 when not known (calls saved before ids): then it is found by name. */
+		public long functionId;
+		/** In the order of the parameters of a built-in function; for a shared one see {@link #argParams}. */
 		public List<ValueRef> args = new ArrayList<>();
+		/** For a shared function: the id of the parameter each of {@link #args} is for. */
+		public List<Long> argParams = new ArrayList<>();
 
 		@Override
 		public Type type() {
@@ -461,8 +467,19 @@ public abstract sealed class Step {
 			Call s = new Call();
 			s.builtin = builtin;
 			s.function = function;
+			s.functionId = functionId;
 			s.args = new ArrayList<>(args);
+			s.argParams = new ArrayList<>(argParams);
 			return s;
+		}
+
+		/** The value handed to the parameter with this id, null when none is. */
+		@Nullable
+		public ValueRef arg(long param) {
+			for (int i = 0; i < Math.min(args.size(), argParams.size()); i++)
+				if (argParams.get(i) == param)
+					return args.get(i);
+			return null;
 		}
 
 		@Override
@@ -470,9 +487,15 @@ public abstract sealed class Step {
 			if (builtin)
 				tag.putBoolean("Builtin", true);
 			tag.putString("Function", function);
+			if (!builtin && functionId != 0)
+				tag.putLong("FunctionId", functionId);
 			ListTag list = new ListTag();
-			for (ValueRef arg : args)
-				list.add(arg.write());
+			for (int i = 0; i < args.size(); i++) {
+				CompoundTag arg = args.get(i).write();
+				if (!builtin && i < argParams.size())
+					arg.putLong("Param", argParams.get(i));
+				list.add(arg);
+			}
 			tag.put("Args", list);
 		}
 
@@ -480,9 +503,14 @@ public abstract sealed class Step {
 			Call s = new Call();
 			s.builtin = tag.getBoolean("Builtin");
 			s.function = RulesLimits.name(tag.getString("Function"));
+			s.functionId = s.builtin ? 0 : tag.getLong("FunctionId");
 			ListTag args = tag.getList("Args", Tag.TAG_COMPOUND);
-			for (int i = 0; i < Math.min(args.size(), RulesLimits.MAX_PARAMS); i++)
-				s.args.add(ValueRef.read(args.getCompound(i)));
+			for (int i = 0; i < Math.min(args.size(), RulesLimits.MAX_PARAMS); i++) {
+				CompoundTag arg = args.getCompound(i);
+				s.args.add(ValueRef.read(arg));
+				if (!s.builtin) // saved before ids: by position, which old parameters have as id (1, 2, ...)
+					s.argParams.add(arg.contains("Param") ? arg.getLong("Param") : i + 1);
+			}
 			return s;
 		}
 	}

@@ -67,6 +67,7 @@ public final class Jingles {
 		CompoundTag tag = new CompoundTag();
 		for (Part part : Part.values())
 			tag.put(part.tag, Step.writeSteps(get(part)));
+		tag.putInt("Format", RulesLimits.FORMAT);
 		return tag;
 	}
 

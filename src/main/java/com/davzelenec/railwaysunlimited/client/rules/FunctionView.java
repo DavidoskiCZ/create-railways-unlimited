@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 /** A shared function or a built-in one, as the editor shows it. */
 record FunctionView(String key, boolean builtin, String name, String description, List<String> params,
 	List<AnnouncementFunction.ParamType> paramTypes, @Nullable AnnouncementFunction.ParamType returns,
-	@Nullable Builtin.Group group, String example, List<Step> body) {
+	@Nullable Builtin.Group group, String example, List<Step> body, @Nullable AnnouncementFunction user) {
 	static final int USER_COLOR = 0x8FD3FF;
 	static final int BUILTIN_COLOR = 0xC9A0FF;
 
@@ -26,7 +26,7 @@ record FunctionView(String key, boolean builtin, String name, String description
 			names.add(p.name());
 			types.add(p.type());
 		}
-		return new FunctionView(f.name, false, f.name, f.description, names, types, null, null, "", f.body);
+		return new FunctionView(f.name, false, f.name, f.description, names, types, null, null, "", f.body, f);
 	}
 
 	static FunctionView of(Builtin b) {
@@ -38,7 +38,7 @@ record FunctionView(String key, boolean builtin, String name, String description
 			types.add(null);
 		return new FunctionView(b.key, true, Component.translatable(b.translationKey()).getString(),
 			Component.translatable(b.translationKey() + ".description").getString(), names, types, b.returns,
-			b.group, Component.translatable(b.translationKey() + ".example").getString(), List.of());
+			b.group, Component.translatable(b.translationKey() + ".example").getString(), List.of(), null);
 	}
 
 	static List<FunctionView> users() {
@@ -62,10 +62,26 @@ record FunctionView(String key, boolean builtin, String name, String description
 			Builtin b = Builtin.byKey(call.function);
 			return b == null ? null : of(b);
 		}
-		for (AnnouncementFunction f : ClientFunctions.functions())
-			if (f.name.equals(call.function))
-				return of(f);
-		return null;
+		AnnouncementFunction f = AnnouncementFunction.find(ClientFunctions.functions(), call);
+		return f == null ? null : of(f);
+	}
+
+	/**
+	 * What is wrong with a call (shared or built-in), for the editor: the function is gone, or the call hands values
+	 * to parameters it no longer has. Null when nothing is.
+	 */
+	@Nullable
+	static Component problem(Step.Call call) {
+		if (call.function.isEmpty() && call.functionId == 0)
+			return null; // not picked yet
+		if (call.builtin)
+			return Builtin.byKey(call.function) == null
+				? Component.translatable("railways_unlimited.rules.problem.no_function", call.function) : null;
+		AnnouncementFunction f = AnnouncementFunction.find(ClientFunctions.functions(), call);
+		if (f == null)
+			return Component.translatable("railways_unlimited.rules.problem.no_function", call.function);
+		int left = f.leftOver(call).size();
+		return left == 0 ? null : Component.translatable("railways_unlimited.rules.problem.removed_params", left);
 	}
 
 	/** How a call is named in the editor: the translated name of a built-in function. */
@@ -76,7 +92,8 @@ record FunctionView(String key, boolean builtin, String name, String description
 			Builtin b = Builtin.byKey(call.function);
 			return b == null ? call.function : Component.translatable(b.translationKey()).getString();
 		}
-		return call.function;
+		FunctionView f = forCall(call);
+		return f == null ? call.function : f.name();
 	}
 
 	int color() {
@@ -91,7 +108,11 @@ record FunctionView(String key, boolean builtin, String name, String description
 	/** The type of parameter {@code i}, for a built-in function none. */
 	String paramLabel(int i) {
 		AnnouncementFunction.ParamType type = paramTypes.get(i);
-		return type == null ? params.get(i) : "{" + params.get(i) + "} (" + typeName(type) + ")";
+		if (type == null)
+			return params.get(i);
+		String fallback = user == null ? "" : user.params.get(i).fallback();
+		return "{" + params.get(i) + "} (" + typeName(type) + (fallback.isEmpty() ? "" : ", "
+			+ Component.translatable("railways_unlimited.rules.param_default_short", fallback).getString()) + ")";
 	}
 
 	static String typeName(AnnouncementFunction.ParamType type) {
