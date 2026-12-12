@@ -4,6 +4,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-12
+
+The first full release: speakers tested in multiplayer, Ponder scenes, sound volumes, operators changing server
+settings in game, and versioned world data and network messages so later updates can keep worlds working.
+
 ### Added
 - Operators can change the mod's server settings on a server (or in a world open to LAN) from the mod's config
   screen, where NeoForge's screen cannot edit them, or with `/railways_unlimited options`. Changes apply at once
@@ -151,7 +156,9 @@ First public beta.
 - Girders and paving are not applied to angled pieces yet.
 - Angled track cannot connect to Create's steep ramp track (the 1:1 slope blocks); Create's own smooth slopes work fine.
 
-[Unreleased]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.3...HEAD
+[Unreleased]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.2.0-beta.1...v0.2.0
+[0.2.0-beta.1]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.3...v0.2.0-beta.1
 [0.1.0-beta.3]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.1...v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/DavidoskiCZ/create-railways-unlimited/releases/tag/v0.1.0-beta.1
