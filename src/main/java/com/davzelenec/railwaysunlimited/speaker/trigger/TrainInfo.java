@@ -1,6 +1,9 @@
 package com.davzelenec.railwaysunlimited.speaker.trigger;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -116,6 +119,10 @@ public final class TrainInfo {
 	 * does not brake there.
 	 */
 	public static int ticksUntilPassing(Train train, GlobalStation station) {
+		return remembered(train, station, true);
+	}
+
+	private static int simulatePassing(Train train, GlobalStation station) {
 		if (train.navigation.destination != station)
 			return UNKNOWN;
 		double distance = train.navigation.distanceToDestination;
@@ -196,6 +203,38 @@ public final class TrainInfo {
 		return "";
 	}
 
+	/** The last estimate per train and kind, with what it was worked out from. Server thread only. */
+	private record Estimate(GlobalStation station, double distance, double speed, boolean signal, int ticks) {}
+
+	private static final Map<UUID, Estimate> arrivals = new HashMap<>();
+	private static final Map<UUID, Estimate> passings = new HashMap<>();
+
+	/**
+	 * An estimate is worked out step by step over up to {@link #MAX_ESTIMATE_TICKS}, and every speaker of a station
+	 * and of a train asks for it: it is worked out again only when the train has moved or changed speed.
+	 */
+	private static int remembered(Train train, GlobalStation station, boolean passing) {
+		Map<UUID, Estimate> cache = passing ? passings : arrivals;
+		double distance = train.navigation.distanceToDestination;
+		double speed = train.speed;
+		boolean signal = train.navigation.waitingForSignal != null;
+		Estimate last = cache.get(train.id);
+		if (last != null && last.station == station && last.distance == distance && last.speed == speed
+			&& last.signal == signal)
+			return last.ticks;
+		int ticks = passing ? simulatePassing(train, station) : simulateArrival(train, station);
+		if (cache.size() > 4096)
+			cache.clear();
+		cache.put(train.id, new Estimate(station, distance, speed, signal, ticks));
+		return ticks;
+	}
+
+	/** Forgets the estimates, e.g. when the server stops. */
+	public static void forgetEstimates() {
+		arrivals.clear();
+		passings.clear();
+	}
+
 	/** Longest look ahead when estimating an arrival (10 minutes). */
 	private static final int MAX_ESTIMATE_TICKS = 20 * 600;
 
@@ -206,6 +245,10 @@ public final class TrainInfo {
 	 * coarse for "5 seconds before".) Unknown while the train will first stop at a signal.
 	 */
 	public static int ticksUntilArrival(Train train, GlobalStation station) {
+		return remembered(train, station, false);
+	}
+
+	private static int simulateArrival(Train train, GlobalStation station) {
 		if (train.navigation.destination != station)
 			return UNKNOWN;
 		double distance = train.navigation.distanceToDestination;

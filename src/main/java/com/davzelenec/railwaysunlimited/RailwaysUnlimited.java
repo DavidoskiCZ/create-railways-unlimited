@@ -115,6 +115,7 @@ public class RailwaysUnlimited {
 			SpeakerGroups.clearLoaded();
 			TrainSpeakers.clear();
 			RulesEditing.clear();
+			com.davzelenec.railwaysunlimited.speaker.trigger.TrainInfo.forgetEstimates();
 		});
 		NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> {
 			SoundTransfer.tick(event.getServer());

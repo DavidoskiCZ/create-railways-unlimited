@@ -15,6 +15,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   with a warning in the log.
 - Players with a different version of the mod's network messages than the server cannot join it, and are told
   which mod does not match, instead of running into errors in game. 0.2.0 needs players to update from the betas.
+- Less work for the server with many speakers: the time until a train arrives or passes is worked out once per
+  train and step instead of again for every speaker, and speakers remember which group they belong to.
 
 ## [0.2.0-beta.1] - 2026-12-09
 

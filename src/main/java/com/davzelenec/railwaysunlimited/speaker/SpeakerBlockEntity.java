@@ -110,12 +110,19 @@ public class SpeakerBlockEntity extends BlockEntity {
 	public String groupKey() {
 		if (links.isEmpty() || level == null)
 			return null;
+		// asked several times per tick by every speaker of a group: kept until the links change
+		if (groupKey != null)
+			return groupKey;
 		long[] stations = links.stream().mapToLong(link -> link.station().asLong()).sorted().toArray();
 		StringBuilder key = new StringBuilder(level.dimension().location().toString());
 		for (long station : stations)
 			key.append('|').append(station);
-		return key.toString();
+		groupKey = key.toString();
+		return groupKey;
 	}
+
+	/** {@link #groupKey()} as last worked out; null after the links changed. */
+	private String groupKey;
 
 	@Override
 	public void onLoad() {
@@ -154,6 +161,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 	public int linkStations(List<BlockPos> stations) {
 		int maxDistance = RUServerConfig.maxStationDistance();
 		int rejected = 0;
+		groupKey = null;
 		links.clear();
 		for (BlockPos station : stations) {
 			if (!station.closerThan(worldPosition, maxDistance)
@@ -213,6 +221,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 	private boolean unlinkMissingStations() {
 		if (level == null || level.isClientSide)
 			return false;
+		groupKey = null;
 		boolean removed = links.removeIf(link -> level.isLoaded(link.station())
 			&& !(level.getBlockEntity(link.station()) instanceof StationBlockEntity));
 		if (removed)
@@ -266,6 +275,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 		rules = Rule.readAll(tag.getList("Rules", Tag.TAG_COMPOUND));
 		jingles = Jingles.readFrom(tag);
 		rulesRevision = tag.getLong("RulesRevision");
+		groupKey = null;
 		links.clear();
 		names.clear();
 		for (Tag t : tag.getList("Stations", Tag.TAG_COMPOUND)) {
