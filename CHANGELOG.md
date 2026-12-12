@@ -13,6 +13,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - The mod's world data (speakers, speaker groups, shared functions, train delays, track settings) is saved with a
   version, so later versions can convert it; data saved by a newer version of the mod is read as well as possible,
   with a warning in the log.
+- Players with a different version of the mod's network messages than the server cannot join it, and are told
+  which mod does not match, instead of running into errors in game. 0.2.0 needs players to update from the betas.
 
 ## [0.2.0-beta.1] - 2026-12-09
 

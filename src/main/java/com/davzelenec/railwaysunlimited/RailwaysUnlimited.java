@@ -66,6 +66,15 @@ import net.neoforged.neoforge.network.handling.DirectionalPayloadHandler;
 public class RailwaysUnlimited {
 	public static final String MOD_ID = "railways_unlimited";
 	public static final Logger LOGGER = LogUtils.getLogger();
+	/**
+	 * Version of the network messages between server and players. Players can only join a server with the same
+	 * one (NeoForge tells them it does not match), so raise it whenever a message is added, removed or changes.
+	 * <ul>
+	 * <li>1: up to 0.2.0-beta.1.</li>
+	 * <li>2: server options in game.</li>
+	 * </ul>
+	 */
+	public static final String PROTOCOL = "2";
 
 	public RailwaysUnlimited(IEventBus modBus, ModContainer container) {
 		RUBlocks.register(modBus);
@@ -130,7 +139,7 @@ public class RailwaysUnlimited {
 	}
 
 	private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-		event.registrar("1")
+		event.registrar(PROTOCOL)
 			.playBidirectional(PlayerSettingsPayload.TYPE, PlayerSettingsPayload.STREAM_CODEC,
 				new DirectionalPayloadHandler<>(PlayerSettingsPayload::handleOnClient,
 					PlayerSettingsPayload::handleOnServer))
