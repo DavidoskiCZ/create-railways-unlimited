@@ -1,4 +1,7 @@
 {
+  "railways_unlimited.ponder.editor.panel_16": "Na serverech o tom, kdo smí měnit reproduktory a funkce, rozhoduje nastavení serveru; ostatní vidí tyto obrazovky jen pro čtení",
+  "railways_unlimited.ponder.editor.panel_15": "Srovnat změří nahrávky a nastaví je stejně hlasitě jako ta běžná, bez zkreslení. Poslechněte si je a uložte: hlasitost platí pro všechny reproduktory na serveru a mění ji jen operátoři",
+  "railways_unlimited.ponder.editor.panel_14": "Vyberte soubor a posuňte posuvník (0–400 %); ▶ ho přehraje s novou hlasitostí. Změněné soubory jsou označené, dokud je neuložíte",
   "railways_unlimited.rules.sounds": "Zvuky…",
   "railways_unlimited.rules.sounds.tooltip": "Hlasitost jednotlivých zvukových souborů, aby šly srovnat příliš hlasité nebo tiché nahrávky.",
   "railways_unlimited.sound_volumes.title": "Hlasitost zvuků",
@@ -37,7 +40,7 @@
   "railways_unlimited.ponder.editor.panel_10": "Funkce… otevře sdílené funkce: napíšou se jednou pro celý svět a volají se z libovolného hlášení s hodnotami pro své parametry",
   "railways_unlimited.ponder.editor.panel_11": "Vestavěné funkce dělí texty, pracují se seznamy a rozkládají čísla na číslice nebo desítky, takže hlášení jdou udělat v jakémkoli jazyce",
   "railways_unlimited.ponder.editor.panel_12": "Úvod, Mezi a Závěr jsou znělky: hrají před prvním, mezi a po posledním z hlášení zařazených naráz",
-  "railways_unlimited.ponder.editor.panel_13": "Na serverech o tom, kdo smí měnit reproduktory a funkce, rozhoduje nastavení serveru; ostatní vidí tyto obrazovky jen pro čtení",
+  "railways_unlimited.ponder.editor.panel_13": "Zvuky… otevře knihovnu zvuků: složky se otevírají jako v prohlížeči souborů a každý soubor má vlastní hlasitost, aby šly srovnat příliš hlasité nebo tiché nahrávky",
   "railways_unlimited.ponder.editor.function.say_number": "Řekne číslo z nahraných číslic",
   "railways_unlimited.ponder.editor.function.announce": "Ohlásí vlak přijíždějící do stanice",
   "railways_unlimited.ponder.speaker.header": "Staniční reproduktory",

@@ -1,4 +1,7 @@
 {
+  "railways_unlimited.ponder.editor.panel_16": "On servers, the server settings decide who may change speakers and functions; everyone else sees these screens read only",
+  "railways_unlimited.ponder.editor.panel_15": "Even out measures the recordings and sets them as loud as the typical one, without distorting. Listen, then Save: the volumes apply to every speaker on the server, and only operators change them",
+  "railways_unlimited.ponder.editor.panel_14": "Select a file and move the slider (0–400 %); ▶ plays it at the new volume. Changed files are marked until saved",
   "railways_unlimited.rules.sounds": "Sounds…",
   "railways_unlimited.rules.sounds.tooltip": "The volume of each sound file, to even out recordings that are too loud or too quiet.",
   "railways_unlimited.sound_volumes.title": "Sound volumes",
@@ -37,7 +40,7 @@
   "railways_unlimited.ponder.editor.panel_10": "Functions… opens the shared functions: written once for the whole world and called from any announcement with values for their parameters",
   "railways_unlimited.ponder.editor.panel_11": "Built-in functions split texts, work with lists and turn numbers into digits or tens, so announcements can be made in any language",
   "railways_unlimited.ponder.editor.panel_12": "Intro, Between and Outro are jingles: played before the first, between and after the last of the announcements queued at once",
-  "railways_unlimited.ponder.editor.panel_13": "On servers, the server settings decide who may change speakers and functions; everyone else sees these screens read only",
+  "railways_unlimited.ponder.editor.panel_13": "Sounds… opens the sound library: folders open like in the file browser, and each file has its own volume, to even out recordings that are too loud or too quiet",
   "railways_unlimited.ponder.editor.function.say_number": "Says a number from recorded digits",
   "railways_unlimited.ponder.editor.function.announce": "Announces a train arriving at a station",
   "railways_unlimited.ponder.speaker.header": "Station Speakers",

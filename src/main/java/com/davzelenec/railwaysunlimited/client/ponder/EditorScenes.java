@@ -194,6 +194,49 @@ public final class EditorScenes {
 		});
 		scene.idle(READ);
 
+		// sound volumes
+		next.run();
+		on.accept(p -> p.point(tr("sounds")));
+		scene.idle(50);
+		on.accept(p -> {
+			p.show(EditorPanel.volumes("", List.of("gongs/", "numbers/", "stations/"), List.of(), -1,
+				Component.empty()));
+			p.point(Component.empty());
+		});
+		scene.idle(30);
+		List<EditorPanel.VolumeFile> stations = List.of(new EditorPanel.VolumeFile("Hillside.ogg", 100, false),
+			new EditorPanel.VolumeFile("Main Station.ogg", 65, false),
+			new EditorPanel.VolumeFile("Old Town.ogg", 100, false));
+		on.accept(p -> p.show(EditorPanel.volumes("stations/", List.of(), stations, -1, Component.empty())));
+		scene.idle(READ - 80);
+
+		next.run();
+		int[] slid = {100, 90, 75, 60};
+		for (int volume : slid) {
+			on.accept(p -> {
+				List<EditorPanel.VolumeFile> files = new ArrayList<>(stations);
+				files.set(2, new EditorPanel.VolumeFile("Old Town.ogg", volume, volume != 100));
+				p.show(EditorPanel.volumes("stations/", List.of(), files, 2, Component.empty()));
+				p.point(Component.translatable("railways_unlimited.sound_volumes.volume", volume));
+			});
+			scene.idle(12);
+		}
+		on.accept(p -> p.point(Component.literal("▶")));
+		scene.idle(READ - 20);
+
+		next.run();
+		on.accept(p -> p.point(Component.translatable("railways_unlimited.sound_volumes.level_all")));
+		scene.idle(40);
+		on.accept(p -> {
+			p.show(EditorPanel.volumes("stations/", List.of(), List.of(
+				new EditorPanel.VolumeFile("Hillside.ogg", 85, true),
+				new EditorPanel.VolumeFile("Main Station.ogg", 120, true),
+				new EditorPanel.VolumeFile("Old Town.ogg", 70, true)), 2,
+				Component.translatable("railways_unlimited.sound_volumes.leveled", 3)));
+			p.point(tr("save"));
+		});
+		scene.idle(READ);
+
 		// who may edit
 		next.run();
 		on.accept(p -> p.point(Component.empty()));

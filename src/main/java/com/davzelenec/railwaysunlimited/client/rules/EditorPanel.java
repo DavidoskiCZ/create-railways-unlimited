@@ -51,6 +51,9 @@ public class EditorPanel extends AnimatedOverlayElementBase {
 
 	private record Field(int x, int y, int w, Component text, boolean hint) implements Widget {}
 
+	/** A vanilla slider at {@code value} (0-1) with its label. */
+	private record Slider(int x, int y, int w, double value, Component label) implements Widget {}
+
 	private record Text(int x, int y, Component text, int color, boolean centered) implements Widget {}
 
 	/** Word-wrapped texts, e.g. the details next to a list. */
@@ -161,9 +164,11 @@ public class EditorPanel extends AnimatedOverlayElementBase {
 		s.button(LEFT + 3 * (fifth + 4) + fifth / 2 + 2, by, fifth / 2 - 2, Component.literal("↓"),
 			any && selected < rules.size() - 1);
 		s.button(LEFT + 4 * (fifth + 4), by, fifth, tr("delete"), any);
-		s.button(LEFT, by + 24, third, tr("functions"));
-		s.button(LEFT + third + 4, by + 24, third, tr("builtins"));
-		s.button(LEFT + 2 * (third + 4), by + 24, third, tr("examples"));
+		int quarter = (W - 12) / 4;
+		s.button(LEFT, by + 24, quarter, tr("functions"));
+		s.button(LEFT + quarter + 4, by + 24, quarter, tr("builtins"));
+		s.button(LEFT + 2 * (quarter + 4), by + 24, quarter, tr("examples"));
+		s.button(LEFT + 3 * (quarter + 4), by + 24, quarter, tr("sounds"));
 		s.button(LEFT, by + 48, third, tr("copy"), any);
 		s.button(LEFT + third + 4, by + 48, third, tr("paste"));
 		s.button(LEFT + 2 * (third + 4), by + 48, third, tr("close"));
@@ -323,6 +328,56 @@ public class EditorPanel extends AnimatedOverlayElementBase {
 		return s;
 	}
 
+	/** One file in the volume screen: its name, volume and whether it is changed but not saved. */
+	public record VolumeFile(String name, int volume, boolean edited) {}
+
+	/**
+	 * {@link SoundVolumesScreen}: the library by folder, the volume of each file, a slider for the selected one and
+	 * "Even out". {@code selected} is the index among {@code files} (or -1).
+	 */
+	public static Screen volumes(String folder, List<String> subfolders, List<VolumeFile> files, int selected,
+		Component status) {
+		Screen s = new Screen(Component.translatable("railways_unlimited.sound_volumes.title"));
+		s.centered(TOP + 14, Component.translatable("railways_unlimited.sound_volumes.help"), 0x888888);
+		s.widgets.add(new Field(LEFT, TOP + 28, W, Component.translatable("railways_unlimited.sounds.search"), true));
+		s.text(LEFT, TOP + 50, Component.translatable("railways_unlimited.sounds.folder", "/" + folder), 0xAAAAAA);
+		List<Row> rows = new ArrayList<>();
+		if (!folder.isEmpty())
+			rows.add(folderRow(".."));
+		for (String sub : subfolders)
+			rows.add(folderRow(sub));
+		int first = rows.size();
+		for (VolumeFile f : files)
+			rows.add((g, font, x, y, w) -> {
+				String percent = f.volume + " %" + (f.edited ? " *" : "");
+				int pw = font.width(percent);
+				g.drawString(font, font.plainSubstrByWidth(f.name, w - pw - 12), x + 2, y + 2, 0xFFFFFF);
+				int color = f.edited ? 0x8FD3FF : f.volume == 100 ? 0xAAAAAA : 0xFFD27F;
+				g.drawString(font, percent, x + w - pw - 6, y + 2, color);
+			});
+		int listTop = TOP + 62;
+		s.widgets.add(new ListBox(LEFT, listTop, W, VH - 110 - listTop, 14, 12, rows,
+			selected < 0 ? -1 : first + selected, Set.of()));
+		int y = VH - 102;
+		int small = 40;
+		int volume = selected < 0 ? 100 : files.get(selected).volume;
+		s.widgets.add(new Slider(LEFT, y, W - 2 * (small + 4), volume / 400.0,
+			Component.translatable("railways_unlimited.sound_volumes.volume", volume)));
+		s.button(LEFT + W - 2 * small - 4, y, small, Component.literal("▶"), selected >= 0);
+		s.button(LEFT + W - small, y, small, Component.literal("■"));
+		s.button(LEFT, y + 24, W / 2 - 2, Component.translatable("railways_unlimited.sound_volumes.level"),
+			selected >= 0);
+		s.button(LEFT + W / 2 + 2, y + 24, W / 2 - 2, Component.translatable(
+			"railways_unlimited.sound_volumes.level_all"));
+		s.centered(VH - 52, status, 0xAAAAAA);
+		return s.backDone(tr("save"));
+	}
+
+	private static Row folderRow(String name) {
+		return (g, font, x, y, w) -> g.drawString(font, font.plainSubstrByWidth("▸ " + name, w - 4), x + 2, y + 2,
+			0xF7CB6C);
+	}
+
 	private static Row heading(Component text) {
 		return (g, font, x, y, w) -> g.drawString(font, font.plainSubstrByWidth(text.getString(), w - 4), x + 2, y + 2,
 			0xAAAAAA);
@@ -394,6 +449,18 @@ public class EditorPanel extends AnimatedOverlayElementBase {
 					}
 				}
 				case ListBox l -> drawList(g, font, l);
+				case Slider sl -> {
+					RenderSystem.enableBlend();
+					boolean hover = !pointed.isEmpty() && sl.label.getString().equals(pointed);
+					g.blitSprite(ResourceLocation.withDefaultNamespace(hover ? "widget/slider_highlighted"
+						: "widget/slider"), sl.x, sl.y, sl.w, 20);
+					int hx = sl.x + (int) (sl.value * (sl.w - 8));
+					g.blitSprite(ResourceLocation.withDefaultNamespace(hover ? "widget/slider_handle_highlighted"
+						: "widget/slider_handle"), hx, sl.y, 8, 20);
+					g.drawCenteredString(font, sl.label, sl.x + sl.w / 2, sl.y + 6, 0xFFFFFF);
+					if (hover)
+						lit = new Button(hx - 8, sl.y, 16, sl.label, true);
+				}
 			}
 		}
 		if (lit != null)
