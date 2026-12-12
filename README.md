@@ -39,6 +39,8 @@ Addon for [Create](https://modrinth.com/mod/create) 6.0.10+ on Minecraft 1.21.1 
 4. **Open it** (right-click): set its range and the platform of each station; the circle button shows on the
    ground where the group is heard. **Announcements** opens the editor.
 
+Hold **W** over a speaker for Ponder scenes: linking and range, and a walk through the announcement editor.
+
 Speakers placed on a train before it is assembled become the train's speakers: click them on the assembled train
 to edit. All speakers of a train share its announcements, and the sound travels with the carriages.
 
@@ -70,13 +72,18 @@ end
 - **Jingles:** an intro, a separator and an outro around queued announcements.
 - **Try** plays an announcement right away and shows a trace of what ran.
 - Steps, announcements and functions copy and paste as text (Ctrl+C / Ctrl+V), also between worlds and servers.
+- **Sound volumes:** "Sounds…" lists the library by folder with a volume per file (0-400 %) and a preview; "Even
+  out" measures recordings and sets them as loud as the typical one, without distorting.
 
 ### For server owners
 
 - By default anyone may change speakers. On a public server set `editing = "ADMINS"` in
   `railways_unlimited-server.toml`, otherwise any player can change the announcements of any station.
-- Shared functions can only be changed by operators.
+- Shared functions and sound volumes can only be changed by operators. Volumes are kept in `volumes.json` in the
+  sounds folder, so they travel with the files.
 - The server config also limits the speaker range, the station distance and the size of the sound library.
+- Operators can change the server config in game: from the mod's config screen (Mods > Create: Railways Unlimited >
+  Config) or with `/railways_unlimited options`. Changes apply at once and reach all players.
 
 ## Trains and delays
 
@@ -107,12 +114,12 @@ track after a hill leaves the hill as it is, and a Create track block between tw
 Announcements are plain data that the server runs step by step with limits on steps, nesting, loops and list sizes,
 so an announcement always ends. Sound files are cached by players under their hash.
 
-## Limitations (0.2.0-beta.1)
+## Limitations
 
 - Trains can stop at stations on angled track, but are assembled on 0°/45° track as in Create.
 - Girders and paving from the off-hand are not applied to angled pieces yet.
 - Angled track cannot connect to Create's steep ramp track (the 1:1 slope blocks); Create's own smooth slopes work fine.
-- Speakers have been tested mostly in singleplayer so far; multiplayer and many speakers at once are less tested.
+- Many speakers at once (a large server) have not been load-tested yet.
 
 ## Development
 
