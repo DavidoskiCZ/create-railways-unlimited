@@ -71,6 +71,13 @@ public final class ServerSoundLibrary {
 		}
 	}
 
+	/** Scans the folder again and sends what changed to every player (the reload command, the sound browser). */
+	public static ScanResult reload(net.minecraft.server.MinecraftServer server) {
+		ScanResult result = scan();
+		SoundTransfer.sendIndexToAll(server);
+		return result;
+	}
+
 	public static synchronized ScanResult scan() {
 		Path root = folder();
 		List<String> skipped = new ArrayList<>();

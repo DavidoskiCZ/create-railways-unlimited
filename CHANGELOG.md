@@ -11,6 +11,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Ponder scenes for the Speaker (hold W over it): linking it to stations, its range, groups and sounds; and a
   walk through the announcement editor, from a new announcement to steps, values, conditions, trying, saving,
   copying steps, shared and built-in functions and jingles.
+- With no sounds yet, the sound browser says where the files go: in single player with the folder's path and
+  buttons to open the folder and to reload it (telling what it found or left out), on a server that an admin puts
+  them in the server's folder.
 
 ### Changed
 - The mod's world data (speakers, speaker groups, shared functions, train delays, track settings) is saved with a

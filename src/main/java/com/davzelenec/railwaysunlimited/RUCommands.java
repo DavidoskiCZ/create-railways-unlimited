@@ -1,7 +1,6 @@
 package com.davzelenec.railwaysunlimited;
 
 import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
-import com.davzelenec.railwaysunlimited.speaker.sound.SoundTransfer;
 import com.davzelenec.railwaysunlimited.config.ServerOptions;
 import com.davzelenec.railwaysunlimited.network.ServerOptionsPayload;
 import com.mojang.brigadier.CommandDispatcher;
@@ -34,8 +33,7 @@ public final class RUCommands {
 					.requires(source -> source.hasPermission(2))
 					.executes(context -> {
 						CommandSourceStack source = context.getSource();
-						ServerSoundLibrary.ScanResult result = ServerSoundLibrary.scan();
-						SoundTransfer.sendIndexToAll(source.getServer());
+						ServerSoundLibrary.ScanResult result = ServerSoundLibrary.reload(source.getServer());
 						source.sendSuccess(() -> Component.translatable("railways_unlimited.command.sounds_reloaded",
 							result.files(), result.bytes() / 1024), true);
 						for (String skipped : result.skipped())

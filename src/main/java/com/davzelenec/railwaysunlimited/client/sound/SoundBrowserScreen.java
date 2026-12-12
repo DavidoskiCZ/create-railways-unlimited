@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundEntry;
 
 import net.minecraft.ChatFormatting;
@@ -50,6 +51,11 @@ public class SoundBrowserScreen extends Screen {
 	 * holds it, the list shows the folder; typing something else searches.
 	 */
 	private String location = "";
+	/** Whether the library was empty when the widgets were made: they differ then. */
+	private boolean builtEmpty;
+	/** What the last "Reload" from this screen found (single player); null before any. */
+	@Nullable
+	private static volatile ServerSoundLibrary.ScanResult reloaded;
 
 	/** {@code onChoose} gets the picked file's path, or "" for no file; null to only listen. */
 	public SoundBrowserScreen(Screen parent, String current, @Nullable Consumer<String> onChoose) {
@@ -94,8 +100,26 @@ public class SoundBrowserScreen extends Screen {
 			b -> choose(selected)).bounds(left, y + 24, WIDTH / 2 - 2, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
 			.bounds(left + WIDTH / 2 + 2, y + 24, WIDTH / 2 - 2, 20).build());
+		builtEmpty = ClientSoundCache.index().isEmpty();
+		if (builtEmpty && local()) {
+			// with nothing to list, how to get files there: the folder of this game, and a rescan
+			int by = height / 2 + 30;
+			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.sounds.open_folder"),
+				b -> Util.getPlatform().openPath(ServerSoundLibrary.folder()))
+				.bounds(width / 2 - 122, by, 120, 20).build());
+			addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.sounds.reload"), b -> {
+				var server = minecraft.getSingleplayerServer();
+				if (server != null)
+					server.execute(() -> reloaded = ServerSoundLibrary.reload(server));
+			}).bounds(width / 2 + 2, by, 120, 20).build());
+		}
 		refresh();
 		setInitialFocus(search);
+	}
+
+	/** Single player (or this game's world open to LAN): the sounds folder is on this computer. */
+	private boolean local() {
+		return minecraft.getSingleplayerServer() != null;
 	}
 
 	private void refresh() {
@@ -148,6 +172,10 @@ public class SoundBrowserScreen extends Screen {
 			open(folderToOpen);
 			folderToOpen = null;
 		}
+		if (builtEmpty != ClientSoundCache.index().isEmpty()) {
+			rebuildWidgets();
+			return;
+		}
 		// files may still be arriving: refresh the playable state and the status line as they do
 		if (shownDownloads != ClientSoundCache.pendingDownloads()) {
 			shownDownloads = ClientSoundCache.pendingDownloads();
@@ -171,13 +199,45 @@ public class SoundBrowserScreen extends Screen {
 		graphics.drawString(font, where, left, top + 40, 0xAAAAAA);
 
 		Component status;
-		if (ClientSoundCache.index().isEmpty())
+		if (ClientSoundCache.index().isEmpty()) {
 			status = Component.translatable("railways_unlimited.sounds.empty");
+			renderEmptyHelp(graphics);
+		}
 		else if (ClientSoundCache.pendingDownloads() > 0)
 			status = Component.translatable("railways_unlimited.sounds.downloading", ClientSoundCache.pendingDownloads());
 		else
 			status = Component.translatable("railways_unlimited.sounds.count", ClientSoundCache.index().size());
 		graphics.drawCenteredString(font, status, width / 2, height - 60 + 0, 0x888888);
+	}
+
+	/** With no sounds at all: where files go, in the middle of the empty list. */
+	private void renderEmptyHelp(GuiGraphics graphics) {
+		List<Component> lines = new ArrayList<>();
+		if (local()) {
+			lines.add(Component.translatable("railways_unlimited.sounds.empty_local"));
+			lines.add(Component.literal(ServerSoundLibrary.folder().toAbsolutePath().normalize().toString())
+				.withStyle(ChatFormatting.YELLOW));
+			ServerSoundLibrary.ScanResult result = reloaded;
+			if (result != null && result.files() == 0)
+				lines.add(Component.translatable("railways_unlimited.sounds.reload_none")
+					.withStyle(ChatFormatting.GOLD));
+			if (result != null && !result.skipped().isEmpty())
+				lines.add(Component.translatable("railways_unlimited.sounds.reload_skipped", result.skipped().size(),
+					result.skipped().getFirst()).withStyle(ChatFormatting.GOLD));
+		} else
+			lines.add(Component.translatable("railways_unlimited.sounds.empty_server"));
+		int w = WIDTH - 20;
+		int h = 0;
+		for (Component line : lines)
+			h += font.wordWrapHeight(line, w) + 4;
+		int y = (local() ? height / 2 + 24 : height / 2 + 10) - h;
+		for (Component line : lines) {
+			for (var part : font.split(line, w)) {
+				graphics.drawString(font, part, width / 2 - font.width(part) / 2, y, 0xDDDDDD);
+				y += 9;
+			}
+			y += 4;
+		}
 	}
 
 	@Override
