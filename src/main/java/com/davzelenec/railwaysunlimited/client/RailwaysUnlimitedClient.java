@@ -33,7 +33,6 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
@@ -59,7 +58,7 @@ public class RailwaysUnlimitedClient {
 	private static boolean keepGradeHeld = false;
 
 	public RailwaysUnlimitedClient(IEventBus modBus, ModContainer container) {
-		container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+		container.registerExtensionPoint(IConfigScreenFactory.class, RUConfigScreen::new);
 		// Create-style item description (hold Shift), read from the *.tooltip.* lang keys
 		modBus.addListener(FMLClientSetupEvent.class, event -> TooltipModifier.REGISTRY.register(
 			RUBlocks.SPEAKER_ITEM.get(),

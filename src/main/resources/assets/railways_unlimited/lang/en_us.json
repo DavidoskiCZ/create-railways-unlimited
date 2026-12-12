@@ -1,4 +1,13 @@
 {
+  "railways_unlimited.server_options.title": "Server options: Create: Railways Unlimited",
+  "railways_unlimited.server_options.hint": "Changes apply at once for all players.",
+  "railways_unlimited.server_options.save": "Save",
+  "railways_unlimited.server_options.saved": "Server options saved: %s",
+  "railways_unlimited.server_options.no_permission": "Only operators may change the server options.",
+  "railways_unlimited.server_options.invalid": "Not a valid value for \"%s\"; nothing was saved.",
+  "railways_unlimited.server_options.range": "From %s to %s.",
+  "railways_unlimited.server_options.value.anyone": "Anyone",
+  "railways_unlimited.server_options.value.admins": "Operators",
   "block.railways_unlimited.angled_track": "Angled Track Anchor",
   "key.categories.railways_unlimited": "Create: Railways Unlimited",
   "key.railways_unlimited.snap_menu": "Track angle step (goggles + track in hand)",

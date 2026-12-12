@@ -2,6 +2,13 @@
 
 All notable changes to this mod. Each release on GitHub takes its notes from the section of its version.
 
+## [Unreleased]
+
+### Added
+- Operators can change the mod's server settings on a server (or in a world open to LAN) from the mod's config
+  screen, where NeoForge's screen cannot edit them, or with `/railways_unlimited options`. Changes apply at once
+  and reach all players.
+
 ## [0.2.0-beta.1] - 2026-12-09
 
 Speakers: station and train announcements put together from your own recordings, with an editor that works like

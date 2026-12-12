@@ -1,4 +1,13 @@
 {
+  "railways_unlimited.server_options.title": "Nastavení serveru: Create: Railways Unlimited",
+  "railways_unlimited.server_options.hint": "Změny platí hned pro všechny hráče.",
+  "railways_unlimited.server_options.save": "Uložit",
+  "railways_unlimited.server_options.saved": "Nastavení serveru uloženo: %s",
+  "railways_unlimited.server_options.no_permission": "Nastavení serveru mohou měnit jen operátoři.",
+  "railways_unlimited.server_options.invalid": "Neplatná hodnota pro „%s“, nic se neuložilo.",
+  "railways_unlimited.server_options.range": "Od %s do %s.",
+  "railways_unlimited.server_options.value.anyone": "Kdokoli",
+  "railways_unlimited.server_options.value.admins": "Operátoři",
   "block.railways_unlimited.angled_track": "Kotva šikmé koleje",
   "key.categories.railways_unlimited": "Create: Railways Unlimited",
   "key.railways_unlimited.snap_menu": "Krok úhlu kolejí (brýle + kolej v ruce)",

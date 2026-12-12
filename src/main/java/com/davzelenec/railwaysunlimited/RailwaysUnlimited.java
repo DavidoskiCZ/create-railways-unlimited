@@ -27,6 +27,10 @@ import com.davzelenec.railwaysunlimited.speaker.train.TrainSpeakers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TrainDelays;
 import com.davzelenec.railwaysunlimited.compat.RealClock;
 import com.davzelenec.railwaysunlimited.network.RealClockPayload;
+import com.davzelenec.railwaysunlimited.network.ServerConfigSyncPayload;
+import com.davzelenec.railwaysunlimited.network.ServerOptionsPayload;
+import com.davzelenec.railwaysunlimited.config.ServerOptions;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers;
 import com.davzelenec.railwaysunlimited.speaker.trigger.TerminusInstruction;
 import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
@@ -68,6 +72,8 @@ public class RailwaysUnlimited {
 		container.registerConfig(ModConfig.Type.CLIENT, RUClientConfig.SPEC);
 		container.registerConfig(ModConfig.Type.SERVER, RUServerConfig.SPEC);
 		modBus.addListener(RegisterPayloadHandlersEvent.class, RailwaysUnlimited::registerPayloads);
+		modBus.addListener(ModConfigEvent.Loading.class, event -> ServerOptions.loaded(event.getConfig()));
+		modBus.addListener(ModConfigEvent.Reloading.class, event -> ServerOptions.loaded(event.getConfig()));
 		modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(() -> {
 			TerminusInstruction.register();
 			MovingInteractionBehaviour.REGISTRY.register(RUBlocks.SPEAKER.get(), new SpeakerInteraction());
@@ -149,7 +155,12 @@ public class RailwaysUnlimited {
 			.playToClient(SpeakerSequencePayload.TYPE, SpeakerSequencePayload.STREAM_CODEC,
 				SpeakerSequencePayload::handleOnClient)
 			.playToClient(TrainSpeakerPayload.TYPE, TrainSpeakerPayload.STREAM_CODEC,
-				TrainSpeakerPayload::handleOnClient);
+				TrainSpeakerPayload::handleOnClient)
+			.playBidirectional(ServerOptionsPayload.TYPE, ServerOptionsPayload.STREAM_CODEC,
+				new DirectionalPayloadHandler<>(ServerOptionsPayload::handleOnClient,
+					ServerOptionsPayload::handleOnServer))
+			.playToClient(ServerConfigSyncPayload.TYPE, ServerConfigSyncPayload.STREAM_CODEC,
+				ServerConfigSyncPayload::handleOnClient);
 	}
 
 	public static ResourceLocation asResource(String path) {
