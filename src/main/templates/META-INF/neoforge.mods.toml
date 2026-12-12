@@ -38,3 +38,10 @@ config="${mod_id}.compat.mixins.json"
     versionRange="${create_version_range}"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="ponder"
+    type="required"
+    versionRange="${ponder_version_range}"
+    ordering="AFTER"
+    side="BOTH"
