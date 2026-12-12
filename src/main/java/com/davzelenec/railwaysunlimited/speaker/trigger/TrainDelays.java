@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker.trigger;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -287,6 +288,7 @@ public class TrainDelays extends SavedData {
 	}
 
 	private static TrainDelays load(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.read(tag, "train delays");
 		TrainDelays d = new TrainDelays();
 		CompoundTag best = tag.getCompound("Best");
 		for (String key : best.getAllKeys())
@@ -320,6 +322,7 @@ public class TrainDelays extends SavedData {
 
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.write(tag);
 		CompoundTag best = new CompoundTag();
 		this.best.forEach(best::putLong);
 		tag.put("Best", best);

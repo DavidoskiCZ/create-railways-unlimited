@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker.rules;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -83,6 +84,7 @@ public final class AnnouncementFunction {
 	}
 
 	public static AnnouncementFunction read(CompoundTag tag) {
+		DataVersion.readFormat(tag, "shared functions");
 		AnnouncementFunction f = new AnnouncementFunction();
 		f.id = tag.contains("Id") ? tag.getLong("Id") : tag.getString("Name").hashCode();
 		f.name = RulesLimits.name(tag.getString("Name"));

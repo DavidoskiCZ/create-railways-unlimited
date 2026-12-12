@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker.rules;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,6 +51,7 @@ public class FunctionLibrary extends SavedData {
 	}
 
 	private static FunctionLibrary load(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.read(tag, "shared functions");
 		FunctionLibrary library = new FunctionLibrary();
 		library.functions = AnnouncementFunction.readAll(tag.getList("Functions", Tag.TAG_COMPOUND));
 		return library;
@@ -57,6 +59,7 @@ public class FunctionLibrary extends SavedData {
 
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.write(tag);
 		tag.put("Functions", AnnouncementFunction.writeAll(functions));
 		return tag;
 	}

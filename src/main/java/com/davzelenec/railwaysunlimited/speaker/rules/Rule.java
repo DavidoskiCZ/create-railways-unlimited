@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker.rules;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -47,6 +48,7 @@ public final class Rule {
 	}
 
 	public static Rule read(CompoundTag tag) {
+		DataVersion.readFormat(tag, "announcements");
 		Rule r = new Rule();
 		// rules saved before ids: one made from the content, the same wherever it is read
 		r.id = tag.contains("Id") ? tag.getLong("Id") : tag.hashCode();

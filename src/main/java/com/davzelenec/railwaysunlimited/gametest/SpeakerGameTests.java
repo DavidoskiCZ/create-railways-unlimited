@@ -1,5 +1,7 @@
 package com.davzelenec.railwaysunlimited.gametest;
 
+import com.davzelenec.railwaysunlimited.speaker.rules.FunctionLibrary;
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -74,6 +76,32 @@ public final class SpeakerGameTests {
 		Trigger huge = new Trigger();
 		huge.amount = 99999;
 		helper.assertTrue(Trigger.read(huge.write()).amount == 3600, "amounts are capped at 3600");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void savedDataKeepsItsVersion(GameTestHelper helper) {
+		SpeakerBlockEntity speaker = speaker(helper, new BlockPos(5, 2, 5));
+		var registries = helper.getLevel().registryAccess();
+		speaker.applySettings(10, java.util.Map.of());
+		CompoundTag saved = speaker.saveWithoutMetadata(registries);
+		helper.assertTrue(saved.getInt(DataVersion.KEY) == DataVersion.CURRENT, "a speaker saves the data version");
+
+		// data from before the version was saved, and from a newer version of the mod, still load
+		CompoundTag old = saved.copy();
+		old.remove(DataVersion.KEY);
+		speaker.loadWithComponents(old, registries);
+		helper.assertTrue(speaker.range() == 10, "data without a version loads");
+		CompoundTag newer = saved.copy();
+		newer.putInt(DataVersion.KEY, DataVersion.CURRENT + 1);
+		newer.putInt("SomethingNew", 1);
+		speaker.loadWithComponents(newer, registries);
+		helper.assertTrue(speaker.range() == 10, "data from a newer version loads as well as possible");
+
+		CompoundTag functions = FunctionLibrary.get(helper.getLevel().getServer()).save(new CompoundTag(), registries);
+		helper.assertTrue(functions.getInt(DataVersion.KEY) == DataVersion.CURRENT, "functions save the version");
+		CompoundTag groups = SpeakerGroups.get(helper.getLevel().getServer()).save(new CompoundTag(), registries);
+		helper.assertTrue(groups.getInt(DataVersion.KEY) == DataVersion.CURRENT, "speaker groups save the version");
 		helper.succeed();
 	}
 

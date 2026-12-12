@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -259,6 +260,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
+		DataVersion.read(tag, "speakers");
 		range = tag.contains("Range") ? tag.getInt("Range") : RUServerConfig.DEFAULT_RANGE;
 		clientVersion++;
 		rules = Rule.readAll(tag.getList("Rules", Tag.TAG_COMPOUND));
@@ -278,6 +280,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 	}
 
 	private void writeSettings(CompoundTag tag) {
+		DataVersion.write(tag);
 		tag.putInt("Range", range);
 		tag.put("Rules", Rule.writeAll(rules));
 		tag.put("Jingles", jingles.write());

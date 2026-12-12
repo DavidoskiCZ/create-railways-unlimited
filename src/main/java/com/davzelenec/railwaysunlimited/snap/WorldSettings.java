@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.snap;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -43,6 +44,7 @@ public class WorldSettings extends SavedData {
 	}
 
 	private static WorldSettings load(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.read(tag, "track settings");
 		WorldSettings settings = new WorldSettings();
 		CompoundTag players = tag.getCompound("Players");
 		for (String key : players.getAllKeys()) {
@@ -65,6 +67,7 @@ public class WorldSettings extends SavedData {
 
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.write(tag);
 		CompoundTag players = new CompoundTag();
 		this.players.forEach((player, settings) -> players.put(player.toString(), settings.write()));
 		tag.put("Players", players);

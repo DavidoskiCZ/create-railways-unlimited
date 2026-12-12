@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -172,6 +173,7 @@ public class SpeakerGroups extends SavedData {
 	}
 
 	private static SpeakerGroups load(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.read(tag, "speaker groups");
 		SpeakerGroups store = new SpeakerGroups();
 		store.lastRevision = tag.getLong("LastRevision");
 		CompoundTag groups = tag.getCompound("Groups");
@@ -184,6 +186,7 @@ public class SpeakerGroups extends SavedData {
 
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		DataVersion.write(tag);
 		tag.putLong("LastRevision", lastRevision);
 		CompoundTag groups = new CompoundTag();
 		this.groups.forEach((key, entry) -> {

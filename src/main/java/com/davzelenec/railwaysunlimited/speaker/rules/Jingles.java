@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker.rules;
 
+import com.davzelenec.railwaysunlimited.DataVersion;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,6 +73,7 @@ public final class Jingles {
 	}
 
 	public static Jingles read(CompoundTag tag) {
+		DataVersion.readFormat(tag, "jingles");
 		Jingles j = new Jingles();
 		for (Part part : Part.values())
 			j.set(part, Step.readSteps(tag.getList(part.tag, Tag.TAG_COMPOUND), 0));

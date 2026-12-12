@@ -9,6 +9,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   screen, where NeoForge's screen cannot edit them, or with `/railways_unlimited options`. Changes apply at once
   and reach all players.
 
+### Changed
+- The mod's world data (speakers, speaker groups, shared functions, train delays, track settings) is saved with a
+  version, so later versions can convert it; data saved by a newer version of the mod is read as well as possible,
+  with a warning in the log.
+
 ## [0.2.0-beta.1] - 2026-12-09
 
 Speakers: station and train announcements put together from your own recordings, with an editor that works like
