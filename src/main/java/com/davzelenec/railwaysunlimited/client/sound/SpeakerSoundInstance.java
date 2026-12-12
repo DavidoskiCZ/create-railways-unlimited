@@ -54,6 +54,8 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 	};
 
 	private final Path file;
+	/** The file's path in the library, for its volume. */
+	private final String path;
 	private final int range;
 	private List<Emitter> emitters = List.of();
 	private String channel = "";
@@ -63,11 +65,11 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 	private static final double EASE = 0.25;
 
 	/** A sound heard from the given speakers. */
-	public static SpeakerSoundInstance from(Path file, String channel, List<Emitter> emitters) {
+	public static SpeakerSoundInstance from(String path, Path file, String channel, List<Emitter> emitters) {
 		int range = 4;
 		for (Emitter e : emitters)
 			range = Math.max(range, e.range());
-		SpeakerSoundInstance sound = new SpeakerSoundInstance(file, range);
+		SpeakerSoundInstance sound = new SpeakerSoundInstance(path, file, range);
 		sound.emitters = List.copyOf(emitters);
 		sound.channel = channel;
 		sound.attenuation = Attenuation.NONE;
@@ -76,16 +78,17 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 	}
 
 	/** A preview heard as if in the player's ears (the sound browser). */
-	public static SpeakerSoundInstance preview(Path file) {
-		SpeakerSoundInstance sound = new SpeakerSoundInstance(file, 16);
+	public static SpeakerSoundInstance preview(String path, Path file) {
+		SpeakerSoundInstance sound = new SpeakerSoundInstance(path, file, 16);
 		sound.relative = true;
 		sound.attenuation = Attenuation.NONE;
 		return sound;
 	}
 
-	private SpeakerSoundInstance(Path file, int range) {
+	private SpeakerSoundInstance(String path, Path file, int range) {
 		super(EVENT, SoundSource.VOICE, SoundInstance.createUnseededRandom());
 		this.file = file;
+		this.path = path;
 		this.range = range;
 		this.volume = 1;
 		this.pitch = 1;
@@ -103,7 +106,7 @@ public class SpeakerSoundInstance extends AbstractTickableSoundInstance {
 	public CompletableFuture<AudioStream> getStream(SoundBufferLibrary buffers, Sound sound, boolean looping) {
 		return CompletableFuture.supplyAsync(() -> {
 			try {
-				return AudioDecoders.open(file);
+				return AudioDecoders.open(file, () -> ClientSoundCache.volume(path) / 100.0);
 			} catch (IOException | RuntimeException e) {
 				// a silent stream lets the channel finish normally instead of hanging on a failed future
 				RailwaysUnlimited.LOGGER.warn("Cannot play speaker sound {}: {}", file.getFileName(), e.getMessage());

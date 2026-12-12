@@ -24,7 +24,7 @@ public final class SpeakerPlayback {
 		Path file = cachedFile(path);
 		if (file == null)
 			return null;
-		SpeakerSoundInstance sound = SpeakerSoundInstance.from(file, channel, emitters);
+		SpeakerSoundInstance sound = SpeakerSoundInstance.from(path, file, channel, emitters);
 		Minecraft.getInstance().getSoundManager().play(sound);
 		return sound;
 	}
@@ -35,7 +35,7 @@ public final class SpeakerPlayback {
 		Path file = cachedFile(path);
 		if (file == null)
 			return;
-		preview = SpeakerSoundInstance.preview(file);
+		preview = SpeakerSoundInstance.preview(path, file);
 		Minecraft.getInstance().getSoundManager().play(preview);
 	}
 

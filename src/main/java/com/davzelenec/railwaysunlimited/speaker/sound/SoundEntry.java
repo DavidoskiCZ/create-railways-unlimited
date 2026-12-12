@@ -8,16 +8,32 @@ import net.minecraft.network.codec.StreamCodec;
 
 /**
  * One sound file of the server's library: its path inside the sounds folder ("gongs/gong 2.ogg", always with '/'),
- * size in bytes and SHA-1 of its content. Clients cache files by the hash, so a changed file is fetched again.
+ * size in bytes and SHA-1 of its content, and the volume it plays at in percent (set by operators, to even out
+ * recordings). Clients cache files by the hash, so a changed file is fetched again; a changed volume is not.
  */
-public record SoundEntry(String path, long size, String hash) {
+public record SoundEntry(String path, long size, String hash, int volume) {
 	public static final int MAX_PATH_LENGTH = 512;
+	public static final int MAX_VOLUME = 400;
+	public static final int DEFAULT_VOLUME = 100;
 
 	public static final StreamCodec<ByteBuf, SoundEntry> STREAM_CODEC = StreamCodec.composite(
 		ByteBufCodecs.stringUtf8(MAX_PATH_LENGTH), SoundEntry::path,
 		ByteBufCodecs.VAR_LONG, SoundEntry::size,
 		ByteBufCodecs.stringUtf8(40), SoundEntry::hash,
+		ByteBufCodecs.VAR_INT, SoundEntry::volume,
 		SoundEntry::new);
+
+	public SoundEntry {
+		volume = Math.clamp(volume, 0, MAX_VOLUME);
+	}
+
+	public SoundEntry(String path, long size, String hash) {
+		this(path, size, hash, DEFAULT_VOLUME);
+	}
+
+	public SoundEntry withVolume(int newVolume) {
+		return new SoundEntry(path, size, hash, newVolume);
+	}
 
 	/** Lower-case file extension without the dot ("ogg", "wav", "mp3"). */
 	public String extension() {

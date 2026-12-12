@@ -36,6 +36,7 @@ import com.davzelenec.railwaysunlimited.speaker.trigger.TerminusInstruction;
 import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
 import com.davzelenec.railwaysunlimited.network.SoundIndexPayload;
 import com.davzelenec.railwaysunlimited.network.SoundRequestPayload;
+import com.davzelenec.railwaysunlimited.network.SoundVolumesPayload;
 import com.davzelenec.railwaysunlimited.network.SpeakerSettingsPayload;
 import com.davzelenec.railwaysunlimited.speaker.sound.ServerSoundLibrary;
 import com.davzelenec.railwaysunlimited.speaker.sound.SoundTransfer;
@@ -150,6 +151,7 @@ public class RailwaysUnlimited {
 				SpeakerSettingsPayload::handle)
 			.playToClient(SoundIndexPayload.TYPE, SoundIndexPayload.STREAM_CODEC, SoundIndexPayload::handleOnClient)
 			.playToServer(SoundRequestPayload.TYPE, SoundRequestPayload.STREAM_CODEC, SoundRequestPayload::handle)
+			.playToServer(SoundVolumesPayload.TYPE, SoundVolumesPayload.STREAM_CODEC, SoundVolumesPayload::handle)
 			.playToClient(SoundChunkPayload.TYPE, SoundChunkPayload.STREAM_CODEC, SoundChunkPayload::handleOnClient)
 			.playToClient(FunctionsPayload.TYPE, FunctionsPayload.STREAM_CODEC, FunctionsPayload::handleOnClient)
 			.playToServer(FunctionEditPayload.TYPE, FunctionEditPayload.STREAM_CODEC, FunctionEditPayload::handle)

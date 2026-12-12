@@ -14,6 +14,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - With no sounds yet, the sound browser says where the files go: in single player with the folder's path and
   buttons to open the folder and to reload it (telling what it found or left out), on a server that an admin puts
   them in the server's folder.
+- Volume of each sound file: "Sounds…" in a speaker's announcements opens the library by folder, with a volume
+  slider (0-400 %) and a preview per file, and "Even out" (one file or all), which measures the recordings and sets
+  them as loud as the typical one without distorting. Operators save it for the whole server; it is kept in
+  `volumes.json` in the sounds folder.
 
 ### Changed
 - The mod's world data (speakers, speaker groups, shared functions, train delays, track settings) is saved with a

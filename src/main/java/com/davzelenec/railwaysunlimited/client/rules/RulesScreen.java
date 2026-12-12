@@ -129,15 +129,21 @@ public class RulesScreen extends EditorScreen {
 			b -> delete()).bounds(left + 4 * (fifth + 4), by, fifth, 20).build());
 
 		int third2 = (W - 8) / 3;
+		int quarter = (W - 12) / 4;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.functions"),
-			b -> minecraft.setScreen(new FunctionsScreen(this))).bounds(left, by + 24, third2, 20).build());
+			b -> minecraft.setScreen(new FunctionsScreen(this))).bounds(left, by + 24, quarter, 20).build());
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.builtins"),
 				b -> minecraft.setScreen(FunctionPickerScreen.browseBuiltins(this)))
-			.bounds(left + third2 + 4, by + 24, third2, 20)
+			.bounds(left + quarter + 4, by + 24, quarter, 20)
 			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.builtins.tooltip")))
 			.build());
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.examples"),
-			b -> minecraft.setScreen(new ExamplesScreen(this))).bounds(left + 2 * (third2 + 4), by + 24, third2, 20)
+			b -> minecraft.setScreen(new ExamplesScreen(this))).bounds(left + 2 * (quarter + 4), by + 24, quarter, 20)
+			.build());
+		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.sounds"),
+				b -> minecraft.setScreen(new SoundVolumesScreen(this)))
+			.bounds(left + 3 * (quarter + 4), by + 24, quarter, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.rules.sounds.tooltip")))
 			.build());
 		copyButton = addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.rules.copy"),
 				b -> copy()).bounds(left, by + 48, third2, 20)

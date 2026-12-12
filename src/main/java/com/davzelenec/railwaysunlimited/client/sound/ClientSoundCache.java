@@ -83,6 +83,27 @@ public final class ClientSoundCache {
 		return file != null && Files.isRegularFile(file) && !downloads.containsKey(entry.hash()) ? file : null;
 	}
 
+	/** Volumes being tried in the volume screen, not saved yet: previews play at them. */
+	private static final Map<String, Integer> trying = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** The volume a file plays at, in percent. */
+	public static int volume(String path) {
+		Integer tried = trying.get(path);
+		if (tried != null)
+			return tried;
+		SoundEntry entry = byPath.get(path);
+		return entry == null ? SoundEntry.DEFAULT_VOLUME : entry.volume();
+	}
+
+	/** Plays a file at this volume until {@link #stopTrying()}, e.g. while a slider is moved. */
+	public static void tryVolume(String path, int volume) {
+		trying.put(path, volume);
+	}
+
+	public static void stopTrying() {
+		trying.clear();
+	}
+
 	public static int pendingDownloads() {
 		return downloads.size();
 	}
@@ -226,6 +247,7 @@ public final class ClientSoundCache {
 		index = List.of();
 		byPath = Map.of();
 		downloads.clear();
+		trying.clear();
 	}
 
 	@Nullable

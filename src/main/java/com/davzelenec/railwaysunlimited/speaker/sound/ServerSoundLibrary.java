@@ -11,6 +11,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,12 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
 import com.davzelenec.railwaysunlimited.config.RUServerConfig;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
+import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.loading.FMLPaths;
 
 /**
@@ -37,10 +43,14 @@ public final class ServerSoundLibrary {
 
 		Put .ogg, .wav or .mp3 files here; subfolders are fine (e.g. gongs/, stations/). The server shares them with
 		every player who joins. After changing files, run /railways_unlimited sounds reload (or restart the world).
+		volumes.json keeps the volume of each file that operators set in game (Announcements > Sounds...).
 		Files a rule picks by a station or train name are named exactly like it, e.g. "stations/Main Station.ogg".
 		""";
 
+	private static final String VOLUMES = "volumes.json";
 	private static volatile List<SoundEntry> entries = List.of();
+	/** Volumes in percent set by operators, by path; files at 100 % are left out. */
+	private static Map<String, Integer> volumes = Map.of();
 	private static volatile Map<String, SoundEntry> byHash = Map.of();
 
 	private ServerSoundLibrary() {}
@@ -72,7 +82,7 @@ public final class ServerSoundLibrary {
 	}
 
 	/** Scans the folder again and sends what changed to every player (the reload command, the sound browser). */
-	public static ScanResult reload(net.minecraft.server.MinecraftServer server) {
+	public static ScanResult reload(MinecraftServer server) {
 		ScanResult result = scan();
 		SoundTransfer.sendIndexToAll(server);
 		return result;
@@ -90,6 +100,8 @@ public final class ServerSoundLibrary {
 		} catch (IOException e) {
 			RailwaysUnlimited.LOGGER.warn("Cannot create the sounds folder {}", root, e);
 		}
+
+		volumes = readVolumes(root.resolve(VOLUMES));
 
 		List<Path> files;
 		try (Stream<Path> walk = Files.walk(root)) {
@@ -116,7 +128,8 @@ public final class ServerSoundLibrary {
 				} else if (total + size > maxTotal) {
 					skipped.add(path + ": over the total limit of " + maxTotal / (1024 * 1024) + " MB");
 				} else {
-					found.add(new SoundEntry(path, size, sha1(file)));
+					found.add(new SoundEntry(path, size, sha1(file), volumes.getOrDefault(path,
+						SoundEntry.DEFAULT_VOLUME)));
 					total += size;
 				}
 			} catch (IOException e) {
@@ -133,6 +146,65 @@ public final class ServerSoundLibrary {
 		for (String reason : skipped)
 			RailwaysUnlimited.LOGGER.warn("Speaker sound skipped: {}", reason);
 		return new ScanResult(found.size(), total, List.copyOf(skipped));
+	}
+
+	/**
+	 * Sets the volume of files (by path, in percent; files not in the library are ignored), saves them and sends the
+	 * library to everyone again. Returns how many changed.
+	 */
+	public static synchronized int setVolumes(Map<String, Integer> changes, MinecraftServer server) {
+		Map<String, Integer> next = new java.util.TreeMap<>(volumes);
+		List<SoundEntry> updated = new ArrayList<>();
+		int changed = 0;
+		for (SoundEntry entry : entries) {
+			Integer volume = changes.get(entry.path());
+			if (volume != null && Math.clamp(volume, 0, SoundEntry.MAX_VOLUME) != entry.volume()) {
+				entry = entry.withVolume(volume);
+				changed++;
+			}
+			if (entry.volume() == SoundEntry.DEFAULT_VOLUME)
+				next.remove(entry.path());
+			else
+				next.put(entry.path(), entry.volume());
+			updated.add(entry);
+		}
+		if (changed == 0)
+			return 0;
+		entries = List.copyOf(updated);
+		volumes = Map.copyOf(next);
+		writeVolumes(folder().resolve(VOLUMES), next);
+		SoundTransfer.sendIndexToAll(server);
+		return changed;
+	}
+
+	private static Map<String, Integer> readVolumes(Path file) {
+		if (!Files.isRegularFile(file))
+			return Map.of();
+		Map<String, Integer> read = new HashMap<>();
+		try {
+			JsonElement json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+			if (json.isJsonObject())
+				for (Map.Entry<String, JsonElement> e : json.getAsJsonObject().entrySet())
+					if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber())
+						read.put(e.getKey(), Math.clamp(e.getValue().getAsInt(), 0, SoundEntry.MAX_VOLUME));
+		} catch (IOException | RuntimeException e) {
+			RailwaysUnlimited.LOGGER.warn("Cannot read the sound volumes {}: {}", file, e.getMessage());
+		}
+		return Map.copyOf(read);
+	}
+
+	private static void writeVolumes(Path file, Map<String, Integer> volumes) {
+		JsonObject json = new JsonObject();
+		volumes.forEach(json::addProperty);
+		try {
+			Path temp = file.resolveSibling(VOLUMES + ".tmp");
+			Files.writeString(temp, new GsonBuilder().setPrettyPrinting().create().toJson(json),
+				StandardCharsets.UTF_8);
+			Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+				java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+		} catch (IOException e) {
+			RailwaysUnlimited.LOGGER.warn("Cannot save the sound volumes {}", file, e);
+		}
 	}
 
 	private static String relative(Path root, Path file) {
