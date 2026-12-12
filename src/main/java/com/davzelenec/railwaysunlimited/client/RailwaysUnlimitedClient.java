@@ -60,6 +60,8 @@ public class RailwaysUnlimitedClient {
 	public RailwaysUnlimitedClient(IEventBus modBus, ModContainer container) {
 		container.registerExtensionPoint(IConfigScreenFactory.class, RUConfigScreen::new);
 		// Create-style item description (hold Shift), read from the *.tooltip.* lang keys
+		modBus.addListener(FMLClientSetupEvent.class, event -> net.createmod.ponder.foundation.PonderIndex.addPlugin(
+			new com.davzelenec.railwaysunlimited.client.ponder.RUPonderPlugin()));
 		modBus.addListener(FMLClientSetupEvent.class, event -> TooltipModifier.REGISTRY.register(
 			RUBlocks.SPEAKER_ITEM.get(),
 			new ItemDescription.Modifier(RUBlocks.SPEAKER_ITEM.get(), FontHelper.Palette.STANDARD_CREATE)));

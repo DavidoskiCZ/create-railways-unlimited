@@ -8,6 +8,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Operators can change the mod's server settings on a server (or in a world open to LAN) from the mod's config
   screen, where NeoForge's screen cannot edit them, or with `/railways_unlimited options`. Changes apply at once
   and reach all players.
+- Ponder scenes for the Speaker (hold W over it): linking it to stations, its range, groups and sounds; and a
+  walk through the announcement editor, from a new announcement to steps, values, conditions, trying, saving,
+  copying steps, shared and built-in functions and jingles.
 
 ### Changed
 - The mod's world data (speakers, speaker groups, shared functions, train delays, track settings) is saved with a
