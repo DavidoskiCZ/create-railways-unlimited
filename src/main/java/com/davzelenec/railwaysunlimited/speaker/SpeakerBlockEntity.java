@@ -270,7 +270,10 @@ public class SpeakerBlockEntity extends BlockEntity {
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.loadAdditional(tag, registries);
 		DataVersion.read(tag, "speakers");
-		range = tag.contains("Range") ? tag.getInt("Range") : RUServerConfig.DEFAULT_RANGE;
+		// damaged data must not make a speaker heard across the world (or nowhere)
+		range = tag.contains("Range")
+			? Mth.clamp(tag.getInt("Range"), RUServerConfig.MIN_RANGE, RUServerConfig.ABSOLUTE_MAX_RANGE)
+			: RUServerConfig.DEFAULT_RANGE;
 		clientVersion++;
 		rules = Rule.readAll(tag.getList("Rules", Tag.TAG_COMPOUND));
 		jingles = Jingles.readFrom(tag);

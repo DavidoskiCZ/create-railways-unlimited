@@ -24,6 +24,8 @@ public final class RUServerConfig {
 
 	public static final int MIN_RANGE = 4;
 	public static final int DEFAULT_RANGE = 16;
+	/** The highest the max range setting goes. */
+	public static final int ABSOLUTE_MAX_RANGE = 128;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -31,7 +33,7 @@ public final class RUServerConfig {
 		SPEAKER_MAX_RANGE = builder
 			.comment("The farthest a speaker can be set to be heard, in blocks.")
 			.translation("railways_unlimited.configuration.speakerMaxRange")
-			.defineInRange("maxRange", 32, MIN_RANGE, 128);
+			.defineInRange("maxRange", 32, MIN_RANGE, ABSOLUTE_MAX_RANGE);
 		SPEAKER_EDITING = builder
 			.comment("Who may change speakers: their settings, announcements and linked stations, and trying",
 				"announcements out. ANYONE, or ADMINS (operators). In single player the owner always may.")

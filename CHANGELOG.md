@@ -25,6 +25,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   train and step instead of again for every speaker, and speakers remember which group they belong to.
 - Ponder is listed as a dependency of its own (1.0.82 or newer, as Create needs), since the mod's Ponder scenes use it.
 
+### Fixed
+- A speaker loaded from damaged data keeps its range within the allowed limits instead of taking any number. Tests
+  now feed damaged data to everything the mod saves and check that nothing breaks.
+
 ## [0.2.0-beta.1] - 2026-12-09
 
 Speakers: station and train announcements put together from your own recordings, with an editor that works like
