@@ -45,11 +45,12 @@ neoForge {
             gameDirectory = project.file('run-client2')
             programArguments.addAll('--username', 'Tester2')
         }
-        // the development client driven by a script (dev/TestBridge): logs straight into a world, by default
-        // "test world"; another one with -PtestWorld="test world 2"
+        // the development client driven by a script (dev/TestBridge): starts in the main menu, where the script
+        // makes a new world for each test; -PtestWorld="test world 2" logs straight into an existing world instead
         testClient {
             client()
-            programArguments.addAll('--quickPlaySingleplayer', (project.findProperty('testWorld') ?: 'test world').toString())
+            if (project.findProperty('testWorld'))
+                programArguments.addAll('--quickPlaySingleplayer', project.findProperty('testWorld').toString())
             systemProperty 'railways_unlimited.testBridge', 'true'
         }
         server {

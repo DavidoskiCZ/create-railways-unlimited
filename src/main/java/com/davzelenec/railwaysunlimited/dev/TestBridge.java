@@ -5,6 +5,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -36,6 +43,9 @@ import java.util.Locale;
  * Mouse and keys go through Minecraft's own input handlers, so they act exactly like real input, but the window does
  * not need focus and the real mouse is left alone. Commands:
  * <pre>
+ * newworld NAME              create a new world from the main menu, like its Create New World button: superflat,
+ *                            no structures, creative, cheats on, peaceful; then waits until it is loaded
+ *                            (a world already open is saved and left first)
  * waitworld                  wait until the world is loaded and no screen is open
  * wait N                     wait N ticks (20 = one second)
  * cmd tp @s 0 80 0           a chat command (without the slash)
@@ -63,6 +73,7 @@ public final class TestBridge {
     private static boolean running;
     private static Runnable nextTick;
     private static Method onPress, onMove, onScroll, charTyped;
+    private static boolean retrying;
 
     private TestBridge() {
     }
@@ -99,7 +110,9 @@ public final class TestBridge {
             return;
         }
         String line = QUEUE.poll();
-        log("> " + line);
+        if (!retrying)
+            log("> " + line);
+        retrying = false;
         try {
             run(mc, line);
         } catch (Exception e) {
@@ -163,6 +176,7 @@ public final class TestBridge {
         String[] a = arg.isEmpty() ? new String[0] : arg.split("\\s+");
         long window = mc.getWindow().getWindow();
         switch (op) {
+            case "newworld" -> newWorld(mc, line, arg);
             case "waitworld" -> waitWorld = true;
             case "wait" -> waitTicks = Integer.parseInt(a[0]);
             case "cmd" -> mc.player.connection.sendCommand(arg.startsWith("/") ? arg.substring(1) : arg);
@@ -198,6 +212,43 @@ public final class TestBridge {
             case "state" -> log(state(mc));
             default -> log("ERROR unknown command " + op);
         }
+    }
+
+    private static void newWorld(Minecraft mc, String line, String name) throws Exception {
+        if (mc.level != null && mc.screen == null) {
+            // leave the open world like the pause menu does, saving it
+            mc.level.disconnect();
+            if (mc.isLocalServer())
+                mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+            else
+                mc.disconnect();
+            mc.setScreen(new TitleScreen());
+        }
+        if (mc.getOverlay() != null || mc.level != null || mc.screen instanceof CreateWorldScreen) {
+            // still starting up or leaving a world: try again a bit later
+            QUEUE.addFirst(line);
+            retrying = true;
+            waitTicks = 10;
+            return;
+        }
+        CreateWorldScreen.openFresh(mc, mc.screen);
+        if (!(mc.screen instanceof CreateWorldScreen screen))
+            throw new IllegalStateException("the Create World screen did not open");
+        WorldCreationUiState ui = screen.getUiState();
+        ui.setName(name.isBlank() ? "Test" : name);
+        ui.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+        ui.setAllowCommands(true);
+        ui.setDifficulty(Difficulty.PEACEFUL);
+        ui.setGenerateStructures(false);
+        ui.setBonusChest(false);
+        ui.setWorldType(ui.getNormalPresetList().stream()
+                .filter(t -> t.preset() != null && t.preset().is(WorldPresets.FLAT))
+                .findFirst().orElseThrow(() -> new IllegalStateException("no superflat preset")));
+        log("creating world \"" + ui.getName() + "\" in saves/" + ui.getTargetFolder());
+        Method create = CreateWorldScreen.class.getDeclaredMethod("onCreate");
+        create.setAccessible(true);
+        create.invoke(screen);
+        waitWorld = true;
     }
 
     private static void moveTo(Minecraft mc, long window, double x, double y) throws Exception {

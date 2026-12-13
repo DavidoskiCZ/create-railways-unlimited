@@ -2,8 +2,8 @@
 #   .\dev.ps1                  -> start the development client (runClient)
 #   .\dev.ps1 runGameTestServer -> run the automated in-game tests
 #   .\dev.ps1 build            -> build the mod jar into build\libs
-#   .\dev.ps1 runTestClient    -> client that loads "test world" and runs run\claude\commands.txt
-#   .\dev.ps1 runTestClient "test world 2"   -> the same in another world
+#   .\dev.ps1 runTestClient    -> client driven by run\claude\commands.txt (makes its own new worlds)
+#   .\dev.ps1 runTestClient "test world 2"   -> the same, logged straight into that existing world
 param([string]$Task = "runClient", [string]$World = "")
 
 # JDK 21 downloaded by IntelliJ
