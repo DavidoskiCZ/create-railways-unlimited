@@ -1,0 +1,269 @@
+package com.davzelenec.railwaysunlimited.dev;
+
+import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Screenshot;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.lwjgl.glfw.GLFW;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Development only (left out of the jar, like the game tests): lets a script drive the client as a player would.
+ * Active only with the system property {@code railways_unlimited.testBridge} (set by the {@code testClient} run).
+ * <p>
+ * Lines written to {@code run/claude/commands.txt} are run one per tick, top to bottom; the file is taken (deleted)
+ * as soon as it is read, so write {@code commands.tmp} and rename it (an empty file is left alone, it may be half
+ * written). What happened goes to {@code run/claude/result.txt}, ending with a line {@code DONE}.
+ * Mouse and keys go through Minecraft's own input handlers, so they act exactly like real input, but the window does
+ * not need focus and the real mouse is left alone. Commands:
+ * <pre>
+ * waitworld                  wait until the world is loaded and no screen is open
+ * wait N                     wait N ticks (20 = one second)
+ * cmd tp @s 0 80 0           a chat command (without the slash)
+ * chat hello                 a chat message
+ * look YAW PITCH             set where the player looks;  turn DYAW DPITCH  turns by that much
+ * move X Y                   put the cursor at window pixel X Y (same pixels as the screenshots)
+ * click left|right|middle [X Y]   press and, a tick later, release a mouse button (at X Y if given)
+ * mousedown / mouseup BUTTON hold or let go a mouse button
+ * scroll N                   turn the mouse wheel by N notches
+ * key NAME                   press and, a tick later, release a key (b, escape, e, f3, left.control, enter, 1 ...)
+ * keydown / keyup NAME       hold or let go a key
+ * type TEXT                  type text into the focused field
+ * screenshot NAME            save run/screenshots/NAME.png
+ * state                      write the player's position, look, screen, held item and what is aimed at
+ * </pre>
+ * Lines starting with # are comments.
+ */
+@EventBusSubscriber(modid = RailwaysUnlimited.MOD_ID, value = Dist.CLIENT)
+public final class TestBridge {
+    private static final boolean ACTIVE = System.getProperty("railways_unlimited.testBridge") != null;
+    private static final Deque<String> QUEUE = new ArrayDeque<>();
+    private static Path dir;
+    private static int waitTicks;
+    private static boolean waitWorld;
+    private static boolean running;
+    private static Runnable nextTick;
+    private static Method onPress, onMove, onScroll, charTyped;
+
+    private TestBridge() {
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        if (!ACTIVE)
+            return;
+        Minecraft mc = Minecraft.getInstance();
+        if (dir == null)
+            start(mc);
+        if (nextTick != null) {
+            Runnable r = nextTick;
+            nextTick = null;
+            r.run();
+        }
+        if (QUEUE.isEmpty() && !running)
+            readCommands();
+        if (waitWorld) {
+            if (mc.level == null || mc.player == null || mc.screen != null || mc.getOverlay() != null)
+                return;
+            waitWorld = false;
+            log("world ready");
+        }
+        if (waitTicks > 0) {
+            waitTicks--;
+            return;
+        }
+        if (QUEUE.isEmpty()) {
+            if (running && nextTick == null) {
+                running = false;
+                log("DONE");
+            }
+            return;
+        }
+        String line = QUEUE.poll();
+        log("> " + line);
+        try {
+            run(mc, line);
+        } catch (Exception e) {
+            log("ERROR " + e);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChat(ClientChatReceivedEvent event) {
+        if (ACTIVE && running)
+            log("chat: " + event.getMessage().getString());
+    }
+
+    private static void start(Minecraft mc) {
+        dir = mc.gameDirectory.toPath().resolve("claude");
+        try {
+            Files.createDirectories(dir);
+        } catch (IOException e) {
+            RailwaysUnlimited.LOGGER.error("Test bridge: cannot create {}", dir, e);
+        }
+        // keep the game running when another window has focus (not saved to options.txt unless options are saved)
+        mc.options.pauseOnLostFocus = false;
+        try {
+            onPress = MouseHandler.class.getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+            onMove = MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class);
+            onScroll = MouseHandler.class.getDeclaredMethod("onScroll", long.class, double.class, double.class);
+            charTyped = mc.keyboardHandler.getClass().getDeclaredMethod("charTyped", long.class, int.class, int.class);
+            for (Method m : new Method[]{onPress, onMove, onScroll, charTyped})
+                m.setAccessible(true);
+        } catch (ReflectiveOperationException e) {
+            RailwaysUnlimited.LOGGER.error("Test bridge: input handlers not found", e);
+        }
+        RailwaysUnlimited.LOGGER.info("Test bridge listening on {}", dir.resolve("commands.txt"));
+    }
+
+    private static void readCommands() {
+        Path file = dir.resolve("commands.txt");
+        if (!Files.exists(file))
+            return;
+        try {
+            List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+            if (lines.isEmpty())
+                return;
+            Files.delete(file);
+            Files.writeString(dir.resolve("result.txt"), "", StandardCharsets.UTF_8);
+            for (String l : lines) {
+                String t = l.strip();
+                if (!t.isEmpty() && !t.startsWith("#"))
+                    QUEUE.add(t);
+            }
+            running = true;
+        } catch (IOException e) {
+            RailwaysUnlimited.LOGGER.warn("Test bridge: cannot read {}", file, e);
+        }
+    }
+
+    private static void run(Minecraft mc, String line) throws Exception {
+        String[] p = line.split("\\s+", 2);
+        String op = p[0].toLowerCase(Locale.ROOT);
+        String arg = p.length > 1 ? p[1] : "";
+        String[] a = arg.isEmpty() ? new String[0] : arg.split("\\s+");
+        long window = mc.getWindow().getWindow();
+        switch (op) {
+            case "waitworld" -> waitWorld = true;
+            case "wait" -> waitTicks = Integer.parseInt(a[0]);
+            case "cmd" -> mc.player.connection.sendCommand(arg.startsWith("/") ? arg.substring(1) : arg);
+            case "chat" -> mc.player.connection.sendChat(arg);
+            case "look" -> {
+                mc.player.setYRot(Float.parseFloat(a[0]));
+                mc.player.setXRot(Float.parseFloat(a[1]));
+                mc.player.yRotO = mc.player.getYRot();
+                mc.player.xRotO = mc.player.getXRot();
+            }
+            case "turn" -> mc.player.turn(Double.parseDouble(a[0]) / 0.15, Double.parseDouble(a[1]) / 0.15);
+            case "move" -> moveTo(mc, window, Double.parseDouble(a[0]), Double.parseDouble(a[1]));
+            case "click" -> {
+                if (a.length >= 3)
+                    moveTo(mc, window, Double.parseDouble(a[1]), Double.parseDouble(a[2]));
+                int b = button(a[0]);
+                onPress.invoke(mc.mouseHandler, window, b, GLFW.GLFW_PRESS, 0);
+                nextTick = () -> invoke(onPress, mc.mouseHandler, window, b, GLFW.GLFW_RELEASE, 0);
+            }
+            case "mousedown" -> onPress.invoke(mc.mouseHandler, window, button(a[0]), GLFW.GLFW_PRESS, 0);
+            case "mouseup" -> onPress.invoke(mc.mouseHandler, window, button(a[0]), GLFW.GLFW_RELEASE, 0);
+            case "scroll" -> onScroll.invoke(mc.mouseHandler, window, 0.0, Double.parseDouble(a[0]));
+            case "key" -> {
+                int k = key(a[0]);
+                mc.keyboardHandler.keyPress(window, k, 0, GLFW.GLFW_PRESS, 0);
+                nextTick = () -> mc.keyboardHandler.keyPress(window, k, 0, GLFW.GLFW_RELEASE, 0);
+            }
+            case "keydown" -> mc.keyboardHandler.keyPress(window, key(a[0]), 0, GLFW.GLFW_PRESS, 0);
+            case "keyup" -> mc.keyboardHandler.keyPress(window, key(a[0]), 0, GLFW.GLFW_RELEASE, 0);
+            case "type" -> arg.codePoints().forEach(c -> invoke(charTyped, mc.keyboardHandler, window, c, 0));
+            case "screenshot" -> Screenshot.grab(mc.gameDirectory, a[0] + ".png", mc.getMainRenderTarget(),
+                    msg -> log("screenshot: " + msg.getString()));
+            case "state" -> log(state(mc));
+            default -> log("ERROR unknown command " + op);
+        }
+    }
+
+    private static void moveTo(Minecraft mc, long window, double x, double y) throws Exception {
+        onMove.invoke(mc.mouseHandler, window, x, y);
+        // a screen sees the move when movement is handled, which only happens while the window has focus
+        if (mc.screen != null && !mc.isWindowActive()) {
+            double gx = x * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth();
+            double gy = y * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight();
+            mc.screen.mouseMoved(gx, gy);
+        }
+    }
+
+    private static int button(String name) {
+        return switch (name.toLowerCase(Locale.ROOT)) {
+            case "left" -> GLFW.GLFW_MOUSE_BUTTON_LEFT;
+            case "right" -> GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+            case "middle" -> GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
+            default -> throw new IllegalArgumentException("mouse button " + name);
+        };
+    }
+
+    private static int key(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        InputConstants.Key key = InputConstants.getKey(n.startsWith("key.") ? n : "key.keyboard." + n);
+        if (key == InputConstants.UNKNOWN)
+            throw new IllegalArgumentException("key " + name);
+        return key.getValue();
+    }
+
+    private static String state(Minecraft mc) {
+        StringBuilder s = new StringBuilder();
+        if (mc.player != null) {
+            var pl = mc.player;
+            s.append(String.format(Locale.ROOT, "pos %.2f %.2f %.2f  look %.1f %.1f  hand %s  slot %d",
+                    pl.getX(), pl.getY(), pl.getZ(), pl.getYRot(), pl.getXRot(),
+                    pl.getMainHandItem(), pl.getInventory().selected));
+            if (pl.getVehicle() != null)
+                s.append("  riding ").append(pl.getVehicle().getType().toShortString());
+        }
+        s.append("  screen ").append(mc.screen == null ? "none" : mc.screen.getClass().getName());
+        s.append(String.format(Locale.ROOT, "  window %dx%d gui %dx%d focused %s",
+                mc.getWindow().getScreenWidth(), mc.getWindow().getScreenHeight(),
+                mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), mc.isWindowActive()));
+        HitResult hit = mc.hitResult;
+        if (hit instanceof BlockHitResult b && hit.getType() == HitResult.Type.BLOCK && mc.level != null)
+            s.append("  aim ").append(b.getBlockPos().toShortString()).append(' ').append(b.getDirection())
+                    .append(' ').append(mc.level.getBlockState(b.getBlockPos()));
+        else if (hit instanceof EntityHitResult e)
+            s.append("  aim entity ").append(e.getEntity());
+        return s.toString();
+    }
+
+    private static void invoke(Method m, Object target, Object... args) {
+        try {
+            m.invoke(target, args);
+        } catch (ReflectiveOperationException e) {
+            log("ERROR " + e);
+        }
+    }
+
+    private static void log(String text) {
+        try {
+            Files.writeString(dir.resolve("result.txt"), text + "\n", StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            RailwaysUnlimited.LOGGER.warn("Test bridge: cannot write result", e);
+        }
+    }
+}

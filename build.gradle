@@ -45,6 +45,13 @@ neoForge {
             gameDirectory = project.file('run-client2')
             programArguments.addAll('--username', 'Tester2')
         }
+        // the development client driven by a script (dev/TestBridge): logs straight into a world, by default
+        // "test world"; another one with -PtestWorld="test world 2"
+        testClient {
+            client()
+            programArguments.addAll('--quickPlaySingleplayer', (project.findProperty('testWorld') ?: 'test world').toString())
+            systemProperty 'railways_unlimited.testBridge', 'true'
+        }
         server {
             server()
             gameDirectory = project.file('run-server')
@@ -133,9 +140,11 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
-// the game tests and their empty test structure only run in development and CI, players do not need them
+// the game tests, their empty test structure and the scripted test client only run in development and CI,
+// players do not need them
 tasks.named('jar', Jar) {
     exclude 'com/davzelenec/railwaysunlimited/gametest/**'
+    exclude 'com/davzelenec/railwaysunlimited/dev/**'
     exclude 'data/railways_unlimited/structure/**'
 }
 
