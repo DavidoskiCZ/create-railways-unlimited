@@ -73,7 +73,7 @@ import java.util.Locale;
  * blocks X1 Y1 Z1 X2 Y2 Z2   write every block in the box with its state (air, grass and dirt left out)
  * entities X1 Y1 Z1 X2 Y2 Z2 write every entity in the box: type, position and bounding box (e.g. super glue)
  * </pre>
- * Lines starting with # are comments.
+ * Lines starting with # are comments. A window minimised to the taskbar is restored before a new file is run.
  */
 @EventBusSubscriber(modid = RailwaysUnlimited.MOD_ID, value = Dist.CLIENT)
 public final class TestBridge {
@@ -177,8 +177,19 @@ public final class TestBridge {
                     QUEUE.add(t);
             }
             running = true;
+            restoreWindow();
         } catch (IOException e) {
             RailwaysUnlimited.LOGGER.warn("Test bridge: cannot read {}", file, e);
+        }
+    }
+
+    /** A window minimised to the taskbar (e.g. after alt-tab) is brought back, so the script sees and draws it. */
+    private static void restoreWindow() {
+        long window = Minecraft.getInstance().getWindow().getWindow();
+        if (GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE) {
+            GLFW.glfwRestoreWindow(window);
+            waitTicks = Math.max(waitTicks, 10);
+            log("window restored from the taskbar");
         }
     }
 
