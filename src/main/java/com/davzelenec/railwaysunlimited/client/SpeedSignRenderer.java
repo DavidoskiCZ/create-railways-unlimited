@@ -49,7 +49,7 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 	}
 
 	/** Sizes in pixels (sixteenths of a block). */
-	private static final float BOARD_W = 12, BOARD_H = 10, PLATE_W = 10, PLATE_H = 5, GAP = 1, DEPTH = 1;
+	private static final float BOARD_W = 12, BOARD_H = 10, PLATE_W = 10, PLATE_H = 5, GAP = 1, DEPTH = 1, ROD_W = 2;
 
 	private final Font font;
 
@@ -122,6 +122,19 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 			}
 			y += GAP;
 		}
+		if (wall)
+			rod(ms, buffer, light, Math.max(BOARD_H, y - GAP));
+		ms.popPose();
+	}
+
+	/**
+	 * Behind the boards of a sign hanging on a block, between them and the block: a bar they are fixed to, from the
+	 * top down to the bottom of the last one, so boards below the block do not float.
+	 */
+	private static void rod(PoseStack ms, MultiBufferSource buffer, int light, float bottom) {
+		ms.pushPose();
+		ms.translate(0, 0, -DEPTH);
+		box(ms, buffer, light, METAL, -ROD_W / 2, 0, ROD_W / 2, bottom);
 		ms.popPose();
 	}
 
