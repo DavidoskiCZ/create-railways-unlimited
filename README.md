@@ -5,6 +5,8 @@
 Addon for [Create](https://modrinth.com/mod/create) 6.0.10+ on Minecraft 1.21.1 (NeoForge) that adds:
 
 - **Angled track:** straight train track at multiples of **5°, 15°, 30° or 45°** instead of only 0° and 45°.
+- **Parallel track:** lay a second track next to an existing one with one click, turns and grades included.
+- **Speed signs:** limit how fast trains go, always or by weather, time of day, kind of train or way at a switch.
 - **Speakers:** station and train announcements put together from your own recordings, with an editor that works
   like simple code.
 
@@ -23,6 +25,37 @@ Addon for [Create](https://modrinth.com/mod/create) 6.0.10+ on Minecraft 1.21.1 
   - **Y:** keep the height; **X:** keep the grade the previous piece was built with (only one of the two at a time).
 - **Goggle overlay:** while wearing goggles and holding track, the angle, step and grade of the track about to be
   placed are shown next to the crosshair.
+
+### Parallel track
+
+Hold **B** with track in hand and aim at a track: a click lays the same piece next to it on the aimed side, with
+its turns and grade. Pieces laid one after another join into one track. The gap between the two tracks' edges is set
+in the track settings (G), default 1 block (two standard tracks 4 blocks apart), and stays about the same next to
+wide or narrow gauge; turns too tight for a parallel track on their inner side are refused. B only counts while
+aiming at track with track in hand, so other mods can use the key elsewhere.
+
+## Speed signs
+
+1. **Link and place:** click a track with a speed sign, like with a signal, to pick the spot and the direction it is
+   for, then place it within 16 blocks. On top of a block it stands on a post 1–10 blocks tall (look up along the
+   post and click to pick the height) and faces the trains at the exact angle of the track; against the side of a
+   block it hangs from it. Two signs for opposite directions can share one spot.
+2. **Rules** (right-click): up to 4 rules "when [condition] → limit the speed to X km/h / cancel all limits", any
+   whole km/h from 10 to 300 (one block is one metre). Conditions: always, rain, thunderstorm, day, night, passenger
+   train (with seats), freight train (without), and to the branch at the first switch past the sign. A rule whose
+   condition holds beats "always"; when no rule applies, the sign says nothing. Copy and Paste carry rules to other
+   signs.
+3. **On the sign:** a yellow board with the speed for each rule (a black stripe for "cancel"), and a plate with the
+   condition under conditional ones.
+
+- **Trains driven by a schedule** brake before a lower limit so they pass the sign at it. What a sign said as the
+  train's front passed holds until its rear passes the next sign; stopping at a station ends all limits. Signs work
+  in unloaded chunks.
+- **A train driven by hand** brakes down to the limit, and its speed gauge is hatched from the limit on.
+- **Timetables:** travel times and arrival estimates count with the signs (see below).
+- Who may change signs is set like for speakers. Recipe: an iron sheet over a stick makes two.
+
+Hold **W** over the sign for a Ponder scene.
 
 ## Speakers
 
@@ -89,16 +122,18 @@ end
 
 - **"Terminus" instruction** for train schedules: marks the end stations of a line, so announcements (and Create
   Railways Navigator) know a train's destination: the next terminus.
-- **Delays:** each trip between two schedule points is compared with a free run along its route (speeding up,
-  slowing for turns and for speed signs that apply in any weather, braking to stop); the delay adds up over the
-  stops and resets at a time-of-day wait or a terminus. Announcements can tell it.
+- **Delays:** each trip between two schedule points is compared with a free run along its route, worked out as the
+  train sets off: speeding up, slower through turns, keeping to the speed signs as they read in any weather and at
+  any time (the kind of train and its way at switches count), braking to stop. A limit only for rain or night makes
+  the train late. The delay adds up over the stops and resets at a time-of-day wait or a terminus. Announcements
+  can tell it, and their arrival times count with the turns and signs too.
 
 ## Optional mod support
 
 None of these is required.
 
 - **Create Railways Navigator:** its delay forecasts, train lines and timetable times in announcements; trains
-  with a terminus show it as their destination. Server options for a real-time clock and keeping "Dynamic Delay"
+  with a terminus show it as their destination; speed signs are limits on the route for its travel times. Server options for a real-time clock and keeping "Dynamic Delay"
   delays; client options for times with seconds and both arrival and departure times.
 - **Steam 'n' Rails:** preview by track type; passing triggers react to its "Waypoint through Station".
 - **Create Track Map:** a server option shows a train's line, destination and delay colour on the web map.
