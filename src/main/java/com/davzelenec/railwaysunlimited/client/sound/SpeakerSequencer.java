@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -22,6 +23,9 @@ import net.minecraft.client.Minecraft;
 public final class SpeakerSequencer {
 	/** Announcements waiting on one channel; past this the oldest waiting one is dropped. */
 	private static final int MAX_WAITING = 8;
+	/** Told about each announcement that arrives (the dev test bridge writes them down); null in a normal game. */
+	@Nullable
+	public static Consumer<SpeakerSequencePayload> listener;
 
 	private enum Kind { INTRO, ANNOUNCEMENT, SEPARATOR, OUTRO }
 
@@ -54,6 +58,8 @@ public final class SpeakerSequencer {
 	private SpeakerSequencer() {}
 
 	public static void play(SpeakerSequencePayload p) {
+		if (listener != null)
+			listener.accept(p);
 		String channel = p.channel();
 		if (!p.queue())
 			stop(channel);

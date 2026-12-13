@@ -1,6 +1,8 @@
 package com.davzelenec.railwaysunlimited.dev;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.client.sound.SpeakerSequencer;
+import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload;
 import com.davzelenec.railwaysunlimited.client.ScriptedKeys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -37,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +55,8 @@ import java.util.Locale;
  * not need focus and the real mouse is left alone. Commands:
  * <pre>
  * newworld NAME              create a new world from the main menu, like its Create New World button: superflat,
- *                            no structures, creative, cheats on, peaceful; then waits until it is loaded
+ *                            no structures, creative, cheats on, peaceful, always noon (day cycle off);
+ *                            then waits until it is loaded
  *                            (a world already open is saved and left first)
  * waitworld                  wait until the world is loaded and no screen is open
  * wait N                     wait N ticks (20 = one second)
@@ -73,7 +77,7 @@ import java.util.Locale;
  * blocks X1 Y1 Z1 X2 Y2 Z2   write every block in the box with its state (air, grass and dirt left out)
  * entities X1 Y1 Z1 X2 Y2 Z2 write every entity in the box: type, position and bounding box (e.g. super glue)
  * </pre>
- * Lines starting with # are comments. A window minimised to the taskbar is restored before a new file is run.
+ * Announcements heard while a file runs are written as "announce: ...". Lines starting with # are comments. A window minimised to the taskbar is restored before a new file is run.
  */
 @EventBusSubscriber(modid = RailwaysUnlimited.MOD_ID, value = Dist.CLIENT)
 public final class TestBridge {
@@ -82,6 +86,8 @@ public final class TestBridge {
     private static Path dir;
     private static int waitTicks;
     private static boolean waitWorld;
+    /** The world being waited for was just created, so it still needs its test settings. */
+    private static boolean freshWorld;
     private static boolean running;
     private static Runnable nextTick;
     private static Method onPress, onMove, onScroll, charTyped;
@@ -108,6 +114,12 @@ public final class TestBridge {
             if (mc.level == null || mc.player == null || mc.screen != null || mc.getOverlay() != null)
                 return;
             waitWorld = false;
+            if (freshWorld) {
+                // tests want daylight; the mod uses real time anyway, so the day cycle only gets in the way
+                freshWorld = false;
+                mc.player.connection.sendCommand("gamerule doDaylightCycle false");
+                mc.player.connection.sendCommand("time set noon");
+            }
             log("world ready");
         }
         if (waitTicks > 0) {
@@ -141,6 +153,11 @@ public final class TestBridge {
 
     private static void start(Minecraft mc) {
         dir = mc.gameDirectory.toPath().resolve("claude");
+        // announcements heard by this player, so a test can check what a speaker said without listening
+        SpeakerSequencer.listener = p -> {
+            if (running)
+                log("announce: " + clip(p.announcement()));
+        };
         try {
             Files.createDirectories(dir);
         } catch (IOException e) {
@@ -287,6 +304,17 @@ public final class TestBridge {
         create.setAccessible(true);
         create.invoke(screen);
         waitWorld = true;
+        freshWorld = true;
+    }
+
+    /** The files of a clip and its pauses, e.g. "gongy/gong.wav, 150 ms, stanice/B.mp3". */
+    private static String clip(SpeakerSequencePayload.Clip clip) {
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < clip.paths().size(); i++) {
+            String path = clip.paths().get(i);
+            parts.add(path.isEmpty() ? clip.pauses().get(i) + " ms" : path);
+        }
+        return String.join(", ", parts);
     }
 
     private static void moveTo(Minecraft mc, long window, double x, double y) throws Exception {
