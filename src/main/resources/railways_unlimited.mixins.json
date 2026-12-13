@@ -4,14 +4,17 @@
   "package": "com.davzelenec.railwaysunlimited.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CarriageAccessor",
     "CarriageContraptionEntityMixin",
     "CurvedTrackDestroyPacketRangeMixin",
     "CurvedTrackSelectionPacketRangeMixin",
+    "NavigationSpeedSignMixin",
     "TrackBlockItemMixin",
     "TrackPlacementMixin",
     "TrackBlockEntityMixin",
     "TrackPropagatorMixin",
     "TrackTargetingBlockItemRangeMixin",
+    "TrainSpeedSignMixin",
     "TravellingPointMixin"
   ],
   "client": [

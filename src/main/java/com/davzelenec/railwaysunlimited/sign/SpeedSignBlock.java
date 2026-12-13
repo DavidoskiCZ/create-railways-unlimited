@@ -1,0 +1,209 @@
+package com.davzelenec.railwaysunlimited.sign;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.davzelenec.railwaysunlimited.RUBlocks;
+import com.davzelenec.railwaysunlimited.client.SpeedSignScreen;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.foundation.block.IBE;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A speed sign (Czech "rychlostník"): yellow boards showing speeds in km/h, one for each of its rules. Placed on top
+ * of a block it stands on a post {@link #HEIGHT} blocks tall (the blocks above are {@link SpeedSignPostBlock}s);
+ * placed against the side of a block it hangs on it. {@link #FACING} is where the boards face.
+ */
+public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, IWrenchable {
+	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final BooleanProperty WALL = BooleanProperty.create("wall");
+	public static final int MAX_HEIGHT = 10;
+	public static final IntegerProperty HEIGHT = IntegerProperty.create("height", 1, MAX_HEIGHT);
+
+	static final Map<Direction, VoxelShape> POST = new EnumMap<>(Direction.class);
+	static final Map<Direction, VoxelShape> POST_WITH_BOARD = new EnumMap<>(Direction.class);
+	private static final Map<Direction, VoxelShape> WALL_SHAPES = new EnumMap<>(Direction.class);
+
+	static {
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			// boxes for boards facing north, turned to the facing
+			VoxelShape post = box(facing, 7, 0, 8, 9, 16, 9);
+			POST.put(facing, post);
+			POST_WITH_BOARD.put(facing, Shapes.or(post, box(facing, 2, 5, 7, 14, 16, 8)));
+			WALL_SHAPES.put(facing, Shapes.or(box(facing, 2, 2, 14, 14, 15, 15), box(facing, 6, 6, 15, 10, 10, 16)));
+		}
+	}
+
+	public SpeedSignBlock(Properties properties) {
+		super(properties);
+		registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(WALL, false)
+			.setValue(HEIGHT, 1));
+	}
+
+	/** A box given for a board facing north (towards -z), turned so the board faces {@code facing}. */
+	static VoxelShape box(Direction facing, double x1, double y1, double z1, double x2, double y2, double z2) {
+		return switch (facing) {
+			case SOUTH -> Block.box(16 - x2, y1, 16 - z2, 16 - x1, y2, 16 - z1);
+			case WEST -> Block.box(z1, y1, 16 - x2, z2, y2, 16 - x1);
+			case EAST -> Block.box(16 - z2, y1, x1, 16 - z1, y2, x2);
+			default -> Block.box(x1, y1, z1, x2, y2, z2);
+		};
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(FACING, WALL, HEIGHT);
+	}
+
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		Direction face = context.getClickedFace();
+		if (face.getAxis().isHorizontal())
+			return defaultBlockState().setValue(FACING, face).setValue(WALL, true);
+		// on a post, facing the player
+		return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
+			.setValue(WALL, false);
+	}
+
+	/** On a post: the player picks how tall it is. */
+	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
+							ItemStack stack) {
+		super.setPlacedBy(level, pos, state, placer, stack);
+		if (level.isClientSide && !state.getValue(WALL) && placer instanceof Player player && player.isLocalPlayer())
+			SpeedSignScreen.pickHeight(pos);
+	}
+
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		Direction facing = state.getValue(FACING);
+		if (state.getValue(WALL))
+			return WALL_SHAPES.get(facing);
+		return (state.getValue(HEIGHT) == 1 ? POST_WITH_BOARD : POST).get(facing);
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+											   BlockHitResult hit) {
+		if (level.isClientSide)
+			SpeedSignScreen.open(pos);
+		return InteractionResult.sidedSuccess(level.isClientSide);
+	}
+
+	/** Takes the sign off the track graph and its post with it. */
+	@Override
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+		if (!state.is(newState.getBlock())) {
+			removePost(level, pos, state.getValue(HEIGHT));
+			IBE.onRemove(state, level, pos, newState);
+			return;
+		}
+		super.onRemove(state, level, pos, newState, isMoving);
+	}
+
+	/** The post blocks above a sign standing {@code height} blocks tall. */
+	private static void removePost(Level level, BlockPos pos, int height) {
+		for (int i = 1; i < height; i++) {
+			BlockPos above = pos.above(i);
+			if (level.getBlockState(above).getBlock() instanceof SpeedSignPostBlock)
+				level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		}
+	}
+
+	/** Whether a sign on a post at {@code pos} can be {@code height} blocks tall: room above it. */
+	public static boolean canBeTall(BlockGetter level, BlockPos pos, int height) {
+		if (height < 1 || height > MAX_HEIGHT)
+			return false;
+		for (int i = 1; i < height; i++) {
+			BlockState above = level.getBlockState(pos.above(i));
+			if (!above.canBeReplaced() && !(above.getBlock() instanceof SpeedSignPostBlock))
+				return false;
+		}
+		return true;
+	}
+
+	/** Makes the post of the sign at {@code pos} {@code height} blocks tall. @return whether it could */
+	public static boolean setHeight(Level level, BlockPos pos, int height) {
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof SpeedSignBlock) || state.getValue(WALL) || !canBeTall(level, pos, height))
+			return false;
+		int old = state.getValue(HEIGHT);
+		if (old == height)
+			return true;
+		// the sign first: post parts above its new height then no longer belong to it, removing them is harmless
+		Direction facing = state.getValue(FACING);
+		level.setBlock(pos, state.setValue(HEIGHT, height), Block.UPDATE_ALL);
+		for (int i = height; i < old; i++)
+			if (level.getBlockState(pos.above(i)).getBlock() instanceof SpeedSignPostBlock)
+				level.setBlock(pos.above(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		for (int i = 1; i < height; i++)
+			level.setBlock(pos.above(i), RUBlocks.SPEED_SIGN_POST.get().defaultBlockState()
+				.setValue(SpeedSignPostBlock.FACING, facing)
+				.setValue(SpeedSignPostBlock.TOP, i == height - 1), Block.UPDATE_ALL);
+		return true;
+	}
+
+	/** Turned with a wrench: the post parts above turn with it. */
+	@Override
+	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+		InteractionResult result = IWrenchable.super.onWrenched(state, context);
+		Level level = context.getLevel();
+		BlockPos pos = context.getClickedPos();
+		BlockState turned = level.getBlockState(pos);
+		if (!level.isClientSide && turned.getBlock() instanceof SpeedSignBlock && !turned.getValue(WALL))
+			for (int i = 1; i < turned.getValue(HEIGHT); i++) {
+				BlockState part = level.getBlockState(pos.above(i));
+				if (part.getBlock() instanceof SpeedSignPostBlock)
+					level.setBlock(pos.above(i), part.setValue(SpeedSignPostBlock.FACING, turned.getValue(FACING)),
+						Block.UPDATE_ALL);
+			}
+		return result;
+	}
+
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+	}
+
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror) {
+		return state.rotate(mirror.getRotation(state.getValue(FACING)));
+	}
+
+	@Override
+	public Class<SpeedSignBlockEntity> getBlockEntityClass() {
+		return SpeedSignBlockEntity.class;
+	}
+
+	@Override
+	public BlockEntityType<? extends SpeedSignBlockEntity> getBlockEntityType() {
+		return RUBlocks.SPEED_SIGN_BLOCK_ENTITY.get();
+	}
+}

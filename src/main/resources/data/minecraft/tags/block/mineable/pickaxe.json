@@ -1,1 +1,7 @@
-{ "values": [ "railways_unlimited:speaker" ] }
+{
+  "values": [
+    "railways_unlimited:speaker",
+    "railways_unlimited:speed_sign",
+    "railways_unlimited:speed_sign_post"
+  ]
+}

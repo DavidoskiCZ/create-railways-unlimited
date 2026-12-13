@@ -73,7 +73,7 @@ public class RailwaysUnlimited {
 	 * <ul>
 	 * <li>1: up to 0.2.0-beta.1.</li>
 	 * <li>2: 0.2.0 (server options in game, sound volumes).</li>
-	 * <li>3: parallel track (a new message, the gap in the player settings).</li>
+	 * <li>3: parallel track (a new message, the gap in the player settings), speed signs.</li>
 	 * </ul>
 	 */
 	public static final String PROTOCOL = "3";
@@ -116,6 +116,7 @@ public class RailwaysUnlimited {
 			com.davzelenec.railwaysunlimited.compat.TrackMapTrains.clear();
 			SpeakerGroups.clearLoaded();
 			TrainSpeakers.clear();
+			com.davzelenec.railwaysunlimited.sign.SpeedSigns.clear();
 			RulesEditing.clear();
 			com.davzelenec.railwaysunlimited.speaker.trigger.TrainInfo.forgetEstimates();
 		});
@@ -127,6 +128,12 @@ public class RailwaysUnlimited {
 			if (event.getServer().overworld().getGameTime() % StationTriggers.INTERVAL == 0)
 				TrainDelays.get(event.getServer()).tick(event.getServer());
 			TrainSpeakers.tick(event.getServer());
+			if (event.getServer().getTickCount() % 600 == 0) {
+				var limits = com.davzelenec.railwaysunlimited.sign.TrainSpeedLimits.get();
+				if (limits != null)
+					limits.cleanUp();
+				com.davzelenec.railwaysunlimited.sign.SpeedSigns.cleanUp();
+			}
 		});
 		NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> RUCommands.register(event.getDispatcher()));
 		NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, event -> {
@@ -151,6 +158,12 @@ public class RailwaysUnlimited {
 			.playToServer(com.davzelenec.railwaysunlimited.network.ParallelTrackPayload.TYPE,
 				com.davzelenec.railwaysunlimited.network.ParallelTrackPayload.STREAM_CODEC,
 				com.davzelenec.railwaysunlimited.network.ParallelTrackPayload::handle)
+			.playToServer(com.davzelenec.railwaysunlimited.network.SpeedSignRulesPayload.TYPE,
+				com.davzelenec.railwaysunlimited.network.SpeedSignRulesPayload.STREAM_CODEC,
+				com.davzelenec.railwaysunlimited.network.SpeedSignRulesPayload::handle)
+			.playToServer(com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload.TYPE,
+				com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload.STREAM_CODEC,
+				com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload::handle)
 			.playToServer(SpeakerSettingsPayload.TYPE, SpeakerSettingsPayload.STREAM_CODEC,
 				SpeakerSettingsPayload::handle)
 			.playToClient(SoundIndexPayload.TYPE, SoundIndexPayload.STREAM_CODEC, SoundIndexPayload::handleOnClient)

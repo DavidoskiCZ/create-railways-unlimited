@@ -1,5 +1,10 @@
 package com.davzelenec.railwaysunlimited;
 
+import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
+import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
+import com.davzelenec.railwaysunlimited.sign.SpeedSignPoint;
+import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
+import com.simibubi.create.content.trains.track.TrackTargetingBlockItem;
 import com.davzelenec.railwaysunlimited.block.AngledTrackBlock;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerBlock;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
@@ -59,6 +64,33 @@ public final class RUBlocks {
 		BLOCK_ENTITIES.register("speaker",
 			() -> BlockEntityType.Builder.of(SpeakerBlockEntity::new, SPEAKER.get()).build(null));
 
+	public static final DeferredBlock<SpeedSignBlock> SPEED_SIGN = BLOCKS.register("speed_sign",
+		() -> new SpeedSignBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_YELLOW)
+			.strength(1f)
+			.sound(SoundType.METAL)
+			.noOcclusion()
+			.pushReaction(PushReaction.BLOCK)));
+
+	/** The upper part of a tall speed sign's post. */
+	public static final DeferredBlock<SpeedSignPostBlock> SPEED_SIGN_POST = BLOCKS.register("speed_sign_post",
+		() -> new SpeedSignPostBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.METAL)
+			.strength(1f)
+			.sound(SoundType.METAL)
+			.noOcclusion()
+			.noLootTable()
+			.pushReaction(PushReaction.BLOCK)));
+
+	/** Picks a point on the track like Create's signals, then places the sign. */
+	public static final DeferredItem<TrackTargetingBlockItem> SPEED_SIGN_ITEM = ITEMS.register("speed_sign",
+		() -> new TrackTargetingBlockItem(SPEED_SIGN.get(), new Item.Properties(), SpeedSignPoint.TYPE));
+
+	@SuppressWarnings("DataFlowIssue")
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SpeedSignBlockEntity>>
+		SPEED_SIGN_BLOCK_ENTITY = BLOCK_ENTITIES.register("speed_sign",
+			() -> BlockEntityType.Builder.of(SpeedSignBlockEntity::new, SPEED_SIGN.get()).build(null));
+
 	/** Stations picked with a speaker item, applied when it is placed. */
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<SpeakerSelection>> SPEAKER_SELECTION =
 		COMPONENTS.registerComponentType("speaker_selection", builder -> builder
@@ -68,6 +100,7 @@ public final class RUBlocks {
 	private RUBlocks() {}
 
 	public static void register(IEventBus modBus) {
+		SpeedSignPoint.init();
 		BLOCKS.register(modBus);
 		ITEMS.register(modBus);
 		BLOCK_ENTITIES.register(modBus);
@@ -78,8 +111,10 @@ public final class RUBlocks {
 	}
 
 	private static void addToCreateTab(BuildCreativeModeTabContentsEvent event) {
-		if (event.getTabKey().equals(AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey()))
+		if (event.getTabKey().equals(AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey())) {
 			event.accept(SPEAKER_ITEM.get());
+			event.accept(SPEED_SIGN_ITEM.get());
+		}
 	}
 
 	/** Anchors store their curves in Create's own track block entity, so Create's renderers and logic apply. */

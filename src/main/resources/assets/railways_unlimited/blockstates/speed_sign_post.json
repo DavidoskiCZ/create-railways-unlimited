@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "railways_unlimited:block/speed_sign_post"
+    },
+    "facing=east": {
+      "model": "railways_unlimited:block/speed_sign_post",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "railways_unlimited:block/speed_sign_post",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "railways_unlimited:block/speed_sign_post",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "metal": "railways_unlimited:block/speed_sign_metal",
+    "particle": "railways_unlimited:block/speed_sign_metal"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        6,
+        15
+      ],
+      "to": [
+        10,
+        10,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            0,
+            6,
+            1,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            15,
+            6,
+            16,
+            10
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            6,
+            0,
+            10,
+            1
+          ],
+          "texture": "#metal"
+        }
+      }
+    }
+  ]
+}

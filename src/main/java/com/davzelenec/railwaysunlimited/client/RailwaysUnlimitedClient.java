@@ -69,7 +69,13 @@ public class RailwaysUnlimitedClient {
 		modBus.addListener(FMLClientSetupEvent.class, event -> TooltipModifier.REGISTRY.register(
 			RUBlocks.SPEAKER_ITEM.get(),
 			new ItemDescription.Modifier(RUBlocks.SPEAKER_ITEM.get(), FontHelper.Palette.STANDARD_CREATE)));
+		modBus.addListener(FMLClientSetupEvent.class, event -> TooltipModifier.REGISTRY.register(
+			RUBlocks.SPEED_SIGN_ITEM.get(),
+			new ItemDescription.Modifier(RUBlocks.SPEED_SIGN_ITEM.get(), FontHelper.Palette.STANDARD_CREATE)));
 
+		modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
+			event -> event.registerBlockEntityRenderer(com.davzelenec.railwaysunlimited.RUBlocks.SPEED_SIGN_BLOCK_ENTITY.get(),
+				SpeedSignRenderer::new));
 		modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
 			event.register(SNAP_MENU);
 			event.register(STRAIGHT_TRACK);
@@ -83,6 +89,8 @@ public class RailwaysUnlimitedClient {
 			event.registerAbove(VanillaGuiLayers.HOTBAR, RailwaysUnlimited.asResource("turn_hint"),
 				TurnHintOverlay.LAYER);
 		});
+		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
+			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, SignHeightPicker::click);
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AnchorClicks::syncLook);
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> onClientTick());
@@ -108,6 +116,7 @@ public class RailwaysUnlimitedClient {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer player = mc.player;
 		JointDebugView.tick();
+		SignHeightPicker.tick();
 		SpeakerOutlines.tick();
 		SpeakerRanges.tick();
 		SpeakerSequencer.tick();

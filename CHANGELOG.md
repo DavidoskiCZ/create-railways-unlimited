@@ -11,6 +11,16 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   stays about the same next to wide or narrow gauge; the distance between the middles is whole blocks, the same on
   straights and in turns. Turns too tight for a parallel track on their inner side are refused.
   B only counts while aiming at track with track in hand, so other mods can use it elsewhere.
+- Speed signs (Czech "rychlostník"): link one to a track like a signal, then place it on top of a block, on a post
+  1 to 10 blocks tall (picked by looking up along it after placing, changed from its editor later), or against the side of a block. Its
+  editor holds up to 4 rules "when [condition] → limit the speed to X km/h / cancel all limits" (10–300 km/h, one
+  block is one metre): a rule whose condition holds beats "always", the highest of them winning; conditions: always, rain, thunderstorm, day, night, passenger train
+  (with seats), freight train (without), and to the branch at the first switch past the sign. When no rule
+  applies the sign says nothing to the train. The sign shows a yellow board for each rule with the speed (a black
+  stripe for no limit) and a plate with the condition under it. Trains driven by a schedule brake before a lower
+  limit so they pass the sign at it; what a sign said as the train's front passed holds until its rear passes the
+  next sign. Signs apply to one direction and work in unloaded chunks. Who may change them is set like for
+  speakers. Recipe: an iron sheet over a stick makes two.
 
 ### Fixed
 - The sound of placing angled track plays at the player, not at the clicked end, which could be out of hearing.
