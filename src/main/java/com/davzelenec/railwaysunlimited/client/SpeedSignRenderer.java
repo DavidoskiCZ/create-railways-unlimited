@@ -48,7 +48,7 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 	}
 
 	/** Sizes in pixels (sixteenths of a block). */
-	private static final float BOARD_W = 12, BOARD_H = 10, PLATE_W = 10, PLATE_H = 5, GAP = 1, DEPTH = 1, ROD_W = 2;
+	private static final float BOARD_W = 12, BOARD_H = 10, PLATE_W = 12, PLATE_H = 7, GAP = 1, DEPTH = 1, ROD_W = 2;
 
 	private final Font font;
 
