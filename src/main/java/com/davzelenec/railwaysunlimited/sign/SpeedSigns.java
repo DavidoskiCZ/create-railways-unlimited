@@ -59,8 +59,9 @@ public final class SpeedSigns {
 		if (!(passed.getFirst() instanceof SpeedSignPoint sign))
 			return false;
 		TrainSpeedLimits limits = TrainSpeedLimits.get();
-		if (limits != null && sign.facesTrainsTowards(passed.getSecond().getSecond()))
-			limits.frontPassed(train.id, sign.getId(), speedOf(decide(train, sign)));
+		TrackNode to = passed.getSecond().getSecond();
+		if (limits != null && sign.hasSignFacing(to))
+			limits.frontPassed(train.id, sign.getId(), speedOf(decide(train, sign, to)));
 		return true;
 	}
 
@@ -69,21 +70,22 @@ public final class SpeedSigns {
 		if (!(passed.getFirst() instanceof SpeedSignPoint sign))
 			return false;
 		TrainSpeedLimits limits = TrainSpeedLimits.get();
-		if (limits != null && sign.facesTrainsTowards(passed.getSecond().getSecond()))
-			limits.rearPassed(train.id, sign.getId(), speedOf(sign.evaluate(new SignRules.TrainContext(
+		TrackNode to = passed.getSecond().getSecond();
+		if (limits != null && sign.hasSignFacing(to))
+			limits.rearPassed(train.id, sign.getId(), speedOf(sign.evaluate(to, new SignRules.TrainContext(
 				isPassenger(train), false))));
 		return true;
 	}
 
 	/** What the sign says to the train as its front reaches it. */
 	@Nullable
-	private static SignRules.Action decide(Train train, SpeedSignPoint sign) {
+	private static SignRules.Action decide(Train train, SpeedSignPoint sign, TrackNode to) {
 		Map<UUID, Decision> ahead = AHEAD.get(train.id);
 		Decision decision = ahead == null ? null : ahead.get(sign.getId());
 		if (decision != null)
 			return decision.action;
 		// not looked at before (a train not driven by its schedule): its way at the switch is not known
-		return sign.evaluate(new SignRules.TrainContext(isPassenger(train), false));
+		return sign.evaluate(to, new SignRules.TrainContext(isPassenger(train), false));
 	}
 
 	/**
@@ -132,7 +134,7 @@ public final class SpeedSigns {
 			return found;
 
 		// signs and switches in the order the train meets them
-		record Seen(@Nullable SpeedSignPoint sign, double distance, boolean diverging) {}
+		record Seen(@Nullable SpeedSignPoint sign, @Nullable TrackNode to, double distance, boolean diverging) {}
 		List<Seen> seen = new ArrayList<>();
 		double[] travelled = {0};
 		TravellingPoint scout = new TravellingPoint(leading.node1, leading.node2, leading.edge, leading.position,
@@ -140,16 +142,16 @@ public final class SpeedSigns {
 		ITrackSelector route = navigation.controlSignalScout();
 		ITrackSelector watching = (graph, options) -> {
 			var chosen = route.apply(graph, options);
-			seen.add(new Seen(null, travelled[0], isDiverging(scout.edge, options.getFirst(), options.getSecond(),
+			seen.add(new Seen(null, null, travelled[0], isDiverging(scout.edge, options.getFirst(), options.getSecond(),
 				chosen)));
 			return chosen;
 		};
 		scout.travel(train.graph, (distance + SWITCH_LOOKAHEAD) * (backwards ? -1 : 1), watching,
 			(at, passed) -> {
 				travelled[0] = at;
-				if (passed.getFirst() instanceof SpeedSignPoint sign
-					&& sign.facesTrainsTowards(passed.getSecond().getSecond()) && at <= distance)
-					seen.add(new Seen(sign, at, false));
+				TrackNode to = passed.getSecond().getSecond();
+				if (passed.getFirst() instanceof SpeedSignPoint sign && sign.hasSignFacing(to) && at <= distance)
+					seen.add(new Seen(sign, to, at, false));
 				return false;
 			});
 
@@ -167,7 +169,7 @@ public final class SpeedSigns {
 				}
 			}
 			found.putIfAbsent(sign.sign.getId(), new Decision(sign.distance,
-				sign.sign.evaluate(new SignRules.TrainContext(passenger, diverging))));
+				sign.sign.evaluate(sign.to, new SignRules.TrainContext(passenger, diverging))));
 		}
 		return found;
 	}

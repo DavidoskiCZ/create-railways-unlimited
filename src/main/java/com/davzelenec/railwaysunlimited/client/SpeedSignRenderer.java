@@ -26,7 +26,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -75,7 +74,8 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		ms.translate(targetPosition.getX() - be.getBlockPos().getX(), targetPosition.getY() - be.getBlockPos().getY(),
 			targetPosition.getZ() - be.getBlockPos().getZ());
 		TrackTargetingBehaviour.render(level, targetPosition, target.getTargetDirection(), target.getTargetBezier(), ms,
-			buffer, light, overlay, RenderedTrackOverlayType.SIGNAL, 1);
+			buffer, light, overlay,
+			be.isShared() ? RenderedTrackOverlayType.DUAL_SIGNAL : RenderedTrackOverlayType.SIGNAL, 1);
 		ms.popPose();
 	}
 
@@ -86,17 +86,16 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 			return;
 		boolean wall = state.getValue(SpeedSignBlock.WALL);
 		int height = wall ? 1 : state.getValue(SpeedSignBlock.HEIGHT);
-		Direction facing = state.getValue(SpeedSignBlock.FACING);
 		if (height > 1)
 			light = LevelRenderer.getLightColor(level, be.getBlockPos().above(height - 1));
 
 		ms.pushPose();
 		// the boards are made facing north; turn them, then go to the top middle of the front of the stack
 		ms.translate(0.5, 0, 0.5);
-		ms.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+		ms.mulPose(Axis.YP.rotationDegrees(180 - be.boardYaw()));
 		ms.translate(-0.5, 0, -0.5);
 		double topY = wall ? 15 / 16d : height - 1 + 15.5 / 16d;
-		double frontZ = (wall ? 14 : 7) / 16d;
+		double frontZ = (wall ? 14 : 6) / 16d;
 		ms.translate(0.5, topY, frontZ);
 		// pixels: x to the right and y down as seen from the front, z towards the viewer
 		ms.mulPose(Axis.YP.rotationDegrees(180));

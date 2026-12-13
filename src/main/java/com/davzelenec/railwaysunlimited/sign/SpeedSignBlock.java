@@ -54,9 +54,10 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	static {
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
 			// boxes for boards facing north, turned to the facing
-			VoxelShape post = box(facing, 7, 0, 8, 9, 16, 9);
+			// the post in the middle, so boards can turn around it to any angle
+			VoxelShape post = box(facing, 7, 0, 7, 9, 16, 9);
 			POST.put(facing, post);
-			POST_WITH_BOARD.put(facing, Shapes.or(post, box(facing, 2, 5, 7, 14, 16, 8)));
+			POST_WITH_BOARD.put(facing, Shapes.or(post, box(facing, 2, 5, 6, 14, 16, 7)));
 			WALL_SHAPES.put(facing, Shapes.or(box(facing, 2, 2, 14, 14, 15, 15), box(facing, 6, 6, 15, 10, 10, 16)));
 		}
 	}
@@ -97,6 +98,14 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer,
 							ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
+		// on a post the boards face the trains at the exact angle of the track
+		if (!level.isClientSide && !state.getValue(WALL) && level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign) {
+			Float yaw = sign.trackYaw();
+			if (yaw != null) {
+				sign.setYaw(yaw);
+				level.setBlock(pos, state.setValue(FACING, Direction.fromYRot(yaw)), Block.UPDATE_ALL);
+			}
+		}
 		if (level.isClientSide && !state.getValue(WALL) && placer instanceof Player player && player.isLocalPlayer())
 			SpeedSignScreen.pickHeight(pos);
 	}
@@ -173,10 +182,15 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	/** Turned with a wrench: the post parts above turn with it. */
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-		InteractionResult result = IWrenchable.super.onWrenched(state, context);
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
+		float before = level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign ? sign.boardYaw() : 0;
+		InteractionResult result = IWrenchable.super.onWrenched(state, context);
 		BlockState turned = level.getBlockState(pos);
+		// boards at the track's angle turn by as much as the block did
+		if (!level.isClientSide && turned.getBlock() instanceof SpeedSignBlock
+			&& level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign && !turned.getValue(WALL))
+			sign.setYaw(before + turned.getValue(FACING).toYRot() - state.getValue(FACING).toYRot());
 		if (!level.isClientSide && turned.getBlock() instanceof SpeedSignBlock && !turned.getValue(WALL))
 			for (int i = 1; i < turned.getValue(HEIGHT); i++) {
 				BlockState part = level.getBlockState(pos.above(i));
