@@ -24,7 +24,7 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   of track, and they work in unloaded chunks. A sign on a post faces the trains at the exact angle of the track.
   Who may change them is set like for speakers. The editor copies a sign's rules and pastes them into others.
   Recipe: an iron sheet over a stick
-  makes two.
+  makes two. A Ponder scene (hold W over the item) shows how to place and set them.
 
 ### Changed
 - Train delays and arrival times follow the route: the plan of a trip between two schedule points is a free run

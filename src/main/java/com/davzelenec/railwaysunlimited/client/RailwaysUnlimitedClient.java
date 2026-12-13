@@ -69,9 +69,6 @@ public class RailwaysUnlimitedClient {
 		modBus.addListener(FMLClientSetupEvent.class, event -> TooltipModifier.REGISTRY.register(
 			RUBlocks.SPEAKER_ITEM.get(),
 			new ItemDescription.Modifier(RUBlocks.SPEAKER_ITEM.get(), FontHelper.Palette.STANDARD_CREATE)));
-		modBus.addListener(FMLClientSetupEvent.class, event -> TooltipModifier.REGISTRY.register(
-			RUBlocks.SPEED_SIGN_ITEM.get(),
-			new ItemDescription.Modifier(RUBlocks.SPEED_SIGN_ITEM.get(), FontHelper.Palette.STANDARD_CREATE)));
 
 		modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
 			event -> event.registerBlockEntityRenderer(com.davzelenec.railwaysunlimited.RUBlocks.SPEED_SIGN_BLOCK_ENTITY.get(),
