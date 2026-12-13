@@ -89,7 +89,8 @@ end
 
 - **"Terminus" instruction** for train schedules: marks the end stations of a line, so announcements (and Create
   Railways Navigator) know a train's destination: the next terminus.
-- **Delays:** each trip between two schedule points is compared with its cleanest run; the delay adds up over the
+- **Delays:** each trip between two schedule points is compared with a free run along its route (speeding up,
+  slowing for turns and for speed signs that apply in any weather, braking to stop); the delay adds up over the
   stops and resets at a time-of-day wait or a terminus. Announcements can tell it.
 
 ## Optional mod support

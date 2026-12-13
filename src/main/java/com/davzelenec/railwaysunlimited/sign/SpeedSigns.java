@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.mixin.CarriageAccessor;
+import com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.trains.entity.Carriage;
 import com.simibubi.create.content.trains.entity.CarriageContraptionEntity;
@@ -24,7 +25,10 @@ import net.createmod.catnip.data.Couple;
 import net.createmod.catnip.data.Pair;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** How speed signs act on trains: passing them, and braking before them. */
 public final class SpeedSigns {
@@ -174,6 +178,41 @@ public final class SpeedSigns {
 		return found;
 	}
 
+	/** What the player driving each train by hand was last told: train, limit and when. */
+	private record Told(UUID train, int limit, int tick) {}
+
+	private static final Map<UUID, Told> TOLD = new HashMap<>();
+	/** The driver's speed gauge is told the limit again after this many ticks, else it is hidden. */
+	public static final int HUD_REFRESH = 20;
+
+	/** How much harder than it speeds up a train driven by hand brakes down to a limit (Create's brake). */
+	public static final float HAND_BRAKING = 2;
+
+	/**
+	 * A player drives the train by hand this tick: it keeps to the limit it is under, and the player's speed gauge
+	 * shows the limit. @return whether the train is faster than the limit and has to brake down to it
+	 */
+	public static boolean driveByHand(Train train, Player player) {
+		TrainSpeedLimits limits = TrainSpeedLimits.get();
+		if (limits == null || !(player instanceof ServerPlayer driver))
+			return false;
+		int limit = limits.limit(train.id);
+		boolean braking = false;
+		if (limit != TrainSpeedLimits.NONE) {
+			double cap = SignRules.blocksPerTick(limit);
+			if (Math.abs(train.targetSpeed) > cap)
+				train.targetSpeed = Math.signum(train.targetSpeed) * cap;
+			braking = Math.abs(train.speed) > cap;
+		}
+		int tick = driver.server.getTickCount();
+		Told told = TOLD.get(driver.getUUID());
+		if (told == null || !told.train.equals(train.id) || told.limit != limit || tick - told.tick >= HUD_REFRESH / 2) {
+			TOLD.put(driver.getUUID(), new Told(train.id, limit, tick));
+			PacketDistributor.sendToPlayer(driver, new SpeedLimitHudPayload(train.id, limit));
+		}
+		return braking;
+	}
+
 	/** Whether the chosen way at a switch is not the straightest one. */
 	static boolean isDiverging(TrackEdge from, boolean forward, List<Map.Entry<TrackNode, TrackEdge>> options,
 							   Map.Entry<TrackNode, TrackEdge> chosen) {
@@ -241,11 +280,14 @@ public final class SpeedSigns {
 	public static void cleanUp() {
 		AHEAD.keySet().removeIf(id -> !Create.RAILWAYS.trains.containsKey(id));
 		PASSENGER.keySet().removeIf(id -> !Create.RAILWAYS.trains.containsKey(id));
+		RouteSimulation.cleanUp(Create.RAILWAYS.trains.keySet());
 	}
 
 	/** For leaving a world: nothing carries over to the next one. */
 	public static void clear() {
 		AHEAD.clear();
 		PASSENGER.clear();
+		TOLD.clear();
+		RouteSimulation.clear();
 	}
 }

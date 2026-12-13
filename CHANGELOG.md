@@ -13,17 +13,28 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   B only counts while aiming at track with track in hand, so other mods can use it elsewhere.
 - Speed signs (Czech "rychlostník"): link one to a track like a signal, then place it on top of a block, on a post
   1 to 10 blocks tall (picked by looking up along it after placing, changed from its editor later), or against the side of a block. Its
-  editor holds up to 4 rules "when [condition] → limit the speed to X km/h / cancel all limits" (10–300 km/h, one
+  editor holds up to 4 rules "when [condition] → limit the speed to X km/h / cancel all limits" (any whole km/h from 10 to 300, one
   block is one metre): a rule whose condition holds beats "always", the highest of them winning; conditions: always, rain, thunderstorm, day, night, passenger train
   (with seats), freight train (without), and to the branch at the first switch past the sign. When no rule
   applies the sign says nothing to the train. The sign shows a yellow board for each rule with the speed (a black
   stripe for no limit) and a plate with the condition under it. Trains driven by a schedule brake before a lower
-  limit so they pass the sign at it; what a sign said as the train's front passed holds until its rear passes the
-  next sign. Signs apply to one direction, like signals two signs for opposite directions can share one spot
+  limit so they pass the sign at it; a train driven by hand brakes down to the limit, and its speed gauge is
+  hatched from the limit on, like from the throttle; what a sign said as the train's front passed holds until its rear passes the
+  next sign, and stopping at a station ends all limits. Signs apply to one direction, like signals two signs for opposite directions can share one spot
   of track, and they work in unloaded chunks. A sign on a post faces the trains at the exact angle of the track.
   Who may change them is set like for speakers. The editor copies a sign's rules and pastes them into others.
   Recipe: an iron sheet over a stick
   makes two.
+
+### Changed
+- Train delays and arrival times follow the route: the plan of a trip between two schedule points is a free run
+  along it worked out as the train sets off (speeding up, slower through turns, keeping to the speed signs that
+  say the same in any weather and at any time, which takes in the kind of train and its way at switches, braking
+  to stop), no longer the trip's fastest run so far, so a new or changed sign counts from the next trip on. A limit
+  that holds only in rain, at night and the like makes the train late. Announcement times before an arrival or a run through a waypoint count with the turns and with the
+  signs as they read for that train.
+- With Create Railways Navigator, speed signs are limits on the route for it too, so its travel times and real-time
+  forecasts count with them.
 
 ### Fixed
 - The sound of placing angled track plays at the player, not at the clicked end, which could be out of hearing.

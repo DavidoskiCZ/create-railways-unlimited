@@ -88,6 +88,9 @@ public class RailwaysUnlimitedClient {
 				AngleOverlay.LAYER);
 			event.registerAbove(VanillaGuiLayers.HOTBAR, RailwaysUnlimited.asResource("turn_hint"),
 				TurnHintOverlay.LAYER);
+			// over Create's train speed gauge
+			event.registerAbove(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "train_hud"),
+				RailwaysUnlimited.asResource("speed_limit_gauge"), SpeedLimitHud.LAYER);
 		});
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, SignHeightPicker::click);

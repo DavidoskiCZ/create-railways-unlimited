@@ -62,8 +62,6 @@ public class TrainDelays extends SavedData {
 		int lastEntry = -1;
 	}
 
-	/** Fastest time of each trip, by train and both stations. */
-	private final Map<String, Long> best = new HashMap<>();
 	private final Map<UUID, Journey> journeys = new HashMap<>();
 	/** Game time of the last look, for the trip under way. */
 	private long lastNow = -1;
@@ -139,8 +137,9 @@ public class TrainDelays extends SavedData {
 		}
 		if (j.to == null) {
 			j.to = destination.id;
-			Long fastest = best.get(key(train, j.from, j.to));
-			j.plan = fastest != null ? fastest : TrainInfo.idealTicks(train, Math.abs(train.navigation.distanceStartedAt));
+			// the plan: a free run along the route as it is now, with the signs as they read in any weather
+			double behind = Math.abs(train.navigation.distanceStartedAt) - train.navigation.distanceToDestination;
+			j.plan = TrainInfo.idealTicks(train, Math.max(0, behind));
 		}
 	}
 
@@ -151,13 +150,11 @@ public class TrainDelays extends SavedData {
 		j.plan = -1;
 	}
 
-	/** The leg is measured: its lateness carries on, and a cleaner run than ever before becomes the plan. */
+	/** The leg is over: its lateness carries on. */
 	private void finishLeg(Train train, Journey j, long now, UUID at) {
 		long took = now - j.since;
 		if (j.plan >= 0)
 			j.carried += Math.max(0, took - j.plan);
-		if (at.equals(j.to))
-			best.merge(key(train, j.from, at), took, Math::min);
 		setDirty();
 	}
 
@@ -279,20 +276,13 @@ public class TrainDelays extends SavedData {
 		long elapsed = lastNow - j.since;
 		int remaining = TrainInfo.ticksUntilArrival(train, train.navigation.destination);
 		if (remaining == TrainInfo.UNKNOWN) // waiting at a signal: from a standstill
-			remaining = TrainInfo.idealTicks(train, train.navigation.distanceToDestination);
+			remaining = TrainInfo.ticksFromStandstill(train);
 		return Math.max(0, elapsed + remaining - j.plan);
-	}
-
-	private static String key(Train train, UUID from, UUID to) {
-		return train.id + "|" + from + "|" + to;
 	}
 
 	private static TrainDelays load(CompoundTag tag, HolderLookup.Provider registries) {
 		DataVersion.read(tag, "train delays");
 		TrainDelays d = new TrainDelays();
-		CompoundTag best = tag.getCompound("Best");
-		for (String key : best.getAllKeys())
-			d.best.put(key, best.getLong(key));
 		CompoundTag trains = tag.getCompound("Trains");
 		for (String key : trains.getAllKeys()) {
 			CompoundTag t = trains.getCompound(key);
@@ -323,9 +313,6 @@ public class TrainDelays extends SavedData {
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
 		DataVersion.write(tag);
-		CompoundTag best = new CompoundTag();
-		this.best.forEach(best::putLong);
-		tag.put("Best", best);
 		CompoundTag trains = new CompoundTag();
 		journeys.forEach((id, j) -> {
 			CompoundTag t = new CompoundTag();

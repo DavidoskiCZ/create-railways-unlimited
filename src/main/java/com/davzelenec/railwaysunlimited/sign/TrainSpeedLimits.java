@@ -119,6 +119,21 @@ public class TrainSpeedLimits extends SavedData {
 		setDirty();
 	}
 
+	/**
+	 * The train stopped at a station: no limit holds any more. Signs its front passed and its rear not yet say
+	 * nothing when the rear passes them.
+	 */
+	public void stationReached(UUID train) {
+		State state = trains.get(train);
+		if (state == null)
+			return;
+		state.rear = NONE;
+		int count = state.ahead.size();
+		for (int i = 0; i < count; i++)
+			state.ahead.addLast(new Passed(state.ahead.removeFirst().sign, SILENT));
+		setDirty();
+	}
+
 	/** The limit in km/h the train is under, or {@link #NONE}. */
 	public int limit(UUID train) {
 		State state = trains.get(train);
@@ -176,6 +191,19 @@ public class TrainSpeedLimits extends SavedData {
 
 	private static int sane(int speed) {
 		return speed == SILENT ? SILENT : speed <= NONE ? NONE : SignRules.clampSpeed(speed);
+	}
+
+	/** An unsaved copy holding only this train's limits, to try out a run ahead of it. */
+	public TrainSpeedLimits copyOf(UUID train) {
+		TrainSpeedLimits copy = new TrainSpeedLimits();
+		State state = trains.get(train);
+		if (state != null) {
+			State mine = new State();
+			mine.rear = state.rear;
+			mine.ahead.addAll(state.ahead);
+			copy.trains.put(train, mine);
+		}
+		return copy;
 	}
 
 	/** For tests: a fresh, unsaved set of limits. */

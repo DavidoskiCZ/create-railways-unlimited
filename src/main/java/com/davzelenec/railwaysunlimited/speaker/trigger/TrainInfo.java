@@ -1,5 +1,6 @@
 package com.davzelenec.railwaysunlimited.speaker.trigger;
 
+import com.davzelenec.railwaysunlimited.sign.RouteSimulation;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -125,40 +126,24 @@ public final class TrainInfo {
 	private static int simulatePassing(Train train, GlobalStation station) {
 		if (train.navigation.destination != station)
 			return UNKNOWN;
-		double distance = train.navigation.distanceToDestination;
-		if (train.navigation.waitingForSignal != null && train.navigation.distanceToSignal < distance)
+		if (train.navigation.waitingForSignal != null
+			&& train.navigation.distanceToSignal < train.navigation.distanceToDestination)
 			return UNKNOWN;
-		double speed = Math.abs(train.speed);
-		double acceleration = Math.max(train.acceleration(), 1e-4);
-		double top = Math.max(train.maxSpeed(), speed);
-		int ticks = 0;
-		while (distance > 0 && ticks < MAX_ESTIMATE_TICKS) {
-			speed = Math.min(speed + acceleration, top);
-			distance -= speed;
-			ticks++;
-		}
-		return ticks;
+		return RouteSimulation.ticksToDestination(train, false, false);
 	}
 
 	/**
-	 * Ticks a train needs at best for {@code distance} blocks from a standstill to a stop: speeding up to its top
-	 * speed and braking in time, with nothing in the way.
+	 * Ticks the whole trip takes at best from a standstill at its start, {@code behind} blocks before where the train
+	 * is now, to a stop: speeding up, slowing for turns and for the speed signs (as they read whatever the weather,
+	 * time or train), braking in time, with nothing else in the way.
 	 */
-	public static int idealTicks(Train train, double distance) {
-		double acceleration = Math.max(train.acceleration(), 1e-4);
-		double top = Math.max(train.maxSpeed(), acceleration);
-		double speed = 0;
-		int ticks = 0;
-		while (distance > 0 && ticks < MAX_ESTIMATE_TICKS) {
-			double braking = speed * speed / (2 * acceleration);
-			if (distance <= braking + speed)
-				speed = Math.max(speed - acceleration, acceleration);
-			else
-				speed = Math.min(speed + acceleration, top);
-			distance -= speed;
-			ticks++;
-		}
-		return ticks;
+	public static int idealTicks(Train train, double behind) {
+		return RouteSimulation.idealTicks(train, behind);
+	}
+
+	/** Ticks to stop at the destination from a standstill where the train is now (held at a signal). */
+	public static int ticksFromStandstill(Train train) {
+		return RouteSimulation.ticksFromStandstill(train);
 	}
 
 	/**
@@ -210,7 +195,7 @@ public final class TrainInfo {
 	private static final Map<UUID, Estimate> passings = new HashMap<>();
 
 	/**
-	 * An estimate is worked out step by step over up to {@link #MAX_ESTIMATE_TICKS}, and every speaker of a station
+	 * An estimate is worked out step by step over up to {@link RouteSimulation#MAX_TICKS}, and every speaker of a station
 	 * and of a train asks for it: it is worked out again only when the train has moved or changed speed.
 	 */
 	private static int remembered(Train train, GlobalStation station, boolean passing) {
@@ -235,13 +220,10 @@ public final class TrainInfo {
 		passings.clear();
 	}
 
-	/** Longest look ahead when estimating an arrival (10 minutes). */
-	private static final int MAX_ESTIMATE_TICKS = 20 * 600;
-
 	/**
 	 * Ticks until the train reaches the station it is travelling to, or {@link #UNKNOWN}. Worked out from where it is
-	 * now, the way Create drives it: speed up to its top speed, then brake over speed² / (2 · acceleration) to stop
-	 * at the station. (Create's departure-board estimate averages past trips and is updated only now and then, too
+	 * now, the way Create drives it: up to its top speed, slower through turns and where speed signs say so, braking
+	 * to stop at the station. (Create's departure-board estimate averages past trips and is updated only now and then, too
 	 * coarse for "5 seconds before".) Unknown while the train will first stop at a signal.
 	 */
 	public static int ticksUntilArrival(Train train, GlobalStation station) {
@@ -251,23 +233,10 @@ public final class TrainInfo {
 	private static int simulateArrival(Train train, GlobalStation station) {
 		if (train.navigation.destination != station)
 			return UNKNOWN;
-		double distance = train.navigation.distanceToDestination;
-		if (train.navigation.waitingForSignal != null && train.navigation.distanceToSignal < distance)
+		if (train.navigation.waitingForSignal != null
+			&& train.navigation.distanceToSignal < train.navigation.distanceToDestination)
 			return UNKNOWN;
-		double speed = Math.abs(train.speed);
-		double acceleration = Math.max(train.acceleration(), 1e-4);
-		double topSpeed = Math.max(train.maxSpeed(), speed);
-		int ticks = 0;
-		while (distance > 0 && ticks < MAX_ESTIMATE_TICKS) {
-			double braking = speed * speed / (2 * acceleration);
-			if (distance <= braking + speed)
-				speed = Math.max(speed - acceleration, acceleration); // keep creeping in, as the train does
-			else
-				speed = Math.min(speed + acceleration, topSpeed);
-			distance -= speed;
-			ticks++;
-		}
-		return ticks;
+		return RouteSimulation.ticksToDestination(train, true, false);
 	}
 
 	/**

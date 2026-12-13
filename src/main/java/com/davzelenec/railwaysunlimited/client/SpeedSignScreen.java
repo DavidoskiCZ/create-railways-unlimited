@@ -73,8 +73,7 @@ public class SpeedSignScreen extends Screen {
 				return true;
 			try {
 				int value = Integer.parseInt(speed);
-				return value >= SignRules.MIN_SPEED && value <= SignRules.MAX_SPEED
-					&& value % SignRules.SPEED_STEP == 0;
+				return value >= SignRules.MIN_SPEED && value <= SignRules.MAX_SPEED;
 			} catch (NumberFormatException e) {
 				return false;
 			}
@@ -197,7 +196,7 @@ public class SpeedSignScreen extends Screen {
 		speed.setFilter(text -> text.chars().allMatch(Character::isDigit));
 		speed.setValue(row.speed);
 		speed.setTooltip(Tooltip.create(Component.translatable("railways_unlimited.speed_sign.speed.tooltip",
-			SignRules.MIN_SPEED, SignRules.MAX_SPEED, SignRules.SPEED_STEP)));
+			SignRules.MIN_SPEED, SignRules.MAX_SPEED)));
 		speed.setResponder(text -> {
 			row.speed = text;
 			speed.setTextColor(row.speedValid() ? EditBox.DEFAULT_TEXT_COLOR : 0xFFFF0000);

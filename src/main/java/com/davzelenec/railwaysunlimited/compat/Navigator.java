@@ -92,6 +92,17 @@ public final class Navigator {
 			values.put(Variable.CATEGORY, line[1]);
 	}
 
+	/** Tells Navigator about our speed signs, so its travel times count with them. */
+	public static void registerSpeedLimits() {
+		if (!loaded())
+			return;
+		try {
+			NavigatorSpeedLimits.register();
+		} catch (LinkageError | RuntimeException e) {
+			RailwaysUnlimited.LOGGER.warn("Create Railways Navigator does not take speed limits (has it changed?)", e);
+		}
+	}
+
 	private static void fail(Throwable e) {
 		failed = true;
 		RailwaysUnlimited.LOGGER.warn("Create Railways Navigator could not be read (has it changed?); using our own delays, no timetable times", e);

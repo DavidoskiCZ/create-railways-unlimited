@@ -73,7 +73,8 @@ public class RailwaysUnlimited {
 	 * <ul>
 	 * <li>1: up to 0.2.0-beta.1.</li>
 	 * <li>2: 0.2.0 (server options in game, sound volumes).</li>
-	 * <li>3: parallel track (a new message, the gap in the player settings), speed signs.</li>
+	 * <li>3: parallel track (a new message, the gap in the player settings), speed signs, their limit on the speed
+	 * gauge of a train driven by hand.</li>
 	 * </ul>
 	 */
 	public static final String PROTOCOL = "3";
@@ -88,6 +89,7 @@ public class RailwaysUnlimited {
 		modBus.addListener(FMLCommonSetupEvent.class, event -> event.enqueueWork(() -> {
 			TerminusInstruction.register();
 			MovingInteractionBehaviour.REGISTRY.register(RUBlocks.SPEAKER.get(), new SpeakerInteraction());
+			com.davzelenec.railwaysunlimited.compat.Navigator.registerSpeedLimits();
 		}));
 		NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
 			// settings live in the save: tell the joining player what they chose in this world
@@ -164,6 +166,9 @@ public class RailwaysUnlimited {
 			.playToServer(com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload.TYPE,
 				com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload.STREAM_CODEC,
 				com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload::handle)
+			.playToClient(com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload.TYPE,
+				com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload.STREAM_CODEC,
+				com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload::handleOnClient)
 			.playToServer(SpeakerSettingsPayload.TYPE, SpeakerSettingsPayload.STREAM_CODEC,
 				SpeakerSettingsPayload::handle)
 			.playToClient(SoundIndexPayload.TYPE, SoundIndexPayload.STREAM_CODEC, SoundIndexPayload::handleOnClient)

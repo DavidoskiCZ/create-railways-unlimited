@@ -58,6 +58,26 @@ public final class SpeedSignGameTests {
 		helper.succeed();
 	}
 
+	/** Stopping at a station ends all limits, also of signs the rear has not passed yet. */
+	@GameTest(template = TEMPLATE)
+	public static void stationEndsLimits(GameTestHelper helper) {
+		TrainSpeedLimits limits = TrainSpeedLimits.fresh();
+		UUID train = UUID.randomUUID();
+		UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+		limits.frontPassed(train, a, 60);
+		limits.rearPassed(train, a, 60);
+		limits.frontPassed(train, b, 40);
+		check(helper, limits.limit(train) == 40, "40 before the station");
+		limits.stationReached(train);
+		check(helper, limits.limit(train) == NONE, "no limit after stopping at the station");
+		limits.rearPassed(train, b, 40);
+		check(helper, limits.limit(train) == NONE, "the rear passing a sign from before the stop changes nothing");
+		limits.frontPassed(train, c, 80);
+		check(helper, limits.limit(train) == 80, "the next sign holds again");
+		limits.stationReached(UUID.randomUUID());
+		helper.succeed();
+	}
+
 	/** A short train passing several signs while its rear is still before them: the lowest of them all holds. */
 	@GameTest(template = TEMPLATE)
 	public static void severalSignsUnderOneTrain(GameTestHelper helper) {
@@ -193,7 +213,7 @@ public final class SpeedSignGameTests {
 	/** Speeds are kept in steps of 10 km/h within the range, and the rules survive saving. */
 	@GameTest(template = TEMPLATE)
 	public static void rulesAreSavedAndClamped(GameTestHelper helper) {
-		check(helper, SignRules.Action.limit(44).speed() == 40, "rounded to tens");
+		check(helper, SignRules.Action.limit(45).speed() == 45, "any whole km/h");
 		check(helper, SignRules.Action.limit(3).speed() == SignRules.MIN_SPEED, "at least the minimum");
 		check(helper, SignRules.Action.limit(9999).speed() == SignRules.MAX_SPEED, "at most the maximum");
 		SignRules rules = new SignRules(List.of(

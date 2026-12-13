@@ -24,7 +24,6 @@ public record SignRules(List<Rule> rules) {
 	public static final int MAX_RULES = 4;
 	public static final int MIN_SPEED = 10;
 	public static final int MAX_SPEED = 300;
-	public static final int SPEED_STEP = 10;
 
 	/** A new sign cancels all limits. */
 	public static final SignRules DEFAULT = new SignRules(List.of(new Rule(Condition.ALWAYS, Action.CANCEL)));
@@ -50,7 +49,8 @@ public record SignRules(List<Rule> rules) {
 		private static final int NIGHT_START = 13000;
 		private static final int NIGHT_END = 23000;
 
-		public boolean holds(Level level, @Nullable TrainContext train) {
+		/** {@code level} may be null for conditions that are {@link #fixed()}. */
+		public boolean holds(@Nullable Level level, @Nullable TrainContext train) {
 			return switch (this) {
 				case ALWAYS -> true;
 				case RAIN -> level.isRaining();
@@ -61,6 +61,11 @@ public record SignRules(List<Rule> rules) {
 				case FREIGHT -> train != null && !train.passenger();
 				case DIVERGING -> train != null && train.diverging();
 			};
+		}
+
+		/** Given by the train and its route, not by the weather or the time: the same on every run. */
+		public boolean fixed() {
+			return this == ALWAYS || this == PASSENGER || this == FREIGHT || this == DIVERGING;
 		}
 
 		private static boolean isNight(Level level) {
@@ -106,10 +111,9 @@ public record SignRules(List<Rule> rules) {
 		rules = List.copyOf(rules.size() > MAX_RULES ? rules.subList(0, MAX_RULES) : rules);
 	}
 
-	/** In steps of 10 km/h within the range. */
+	/** Within the range. */
 	public static int clampSpeed(int speed) {
-		int rounded = Math.round(speed / (float) SPEED_STEP) * SPEED_STEP;
-		return Mth.clamp(rounded, MIN_SPEED, MAX_SPEED);
+		return Mth.clamp(speed, MIN_SPEED, MAX_SPEED);
 	}
 
 	/**
@@ -119,13 +123,30 @@ public record SignRules(List<Rule> rules) {
 	 */
 	@Nullable
 	public Action evaluate(Level level, @Nullable TrainContext train) {
-		Action always = null;
+		Rule rule = decide(level, train, false);
+		return rule == null ? null : rule.action;
+	}
+
+	/**
+	 * What the sign says to this train in any weather and at any time: only the conditions given by the train and
+	 * its route count (kind of train, the way at the switch). For the timetable.
+	 */
+	@Nullable
+	public Action baseline(@Nullable TrainContext train) {
+		Rule rule = decide(null, train, true);
+		return rule == null ? null : rule.action;
+	}
+
+	/** The rule that applies, or null; with {@code fixedOnly} conditions of weather and time never hold. */
+	@Nullable
+	public Rule decide(@Nullable Level level, @Nullable TrainContext train, boolean fixedOnly) {
+		Rule always = null;
 		for (Rule rule : rules) {
 			if (rule.condition == Condition.ALWAYS) {
 				if (always == null)
-					always = rule.action;
-			} else if (rule.condition.holds(level, train))
-				return rule.action;
+					always = rule;
+			} else if ((rule.condition.fixed() || !fixedOnly && level != null) && rule.condition.holds(level, train))
+				return rule;
 		}
 		return always;
 	}

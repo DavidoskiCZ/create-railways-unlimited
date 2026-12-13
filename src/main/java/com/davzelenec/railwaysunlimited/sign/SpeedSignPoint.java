@@ -77,6 +77,24 @@ public class SpeedSignPoint extends TrackEdgePoint {
 		return signs[side] == null || level == null ? null : rules[side].evaluate(level, train);
 	}
 
+	/**
+	 * What the sign for trains travelling towards {@code to} says to this train in any weather and at any time (for
+	 * the timetable), or null.
+	 */
+	@Nullable
+	public SignRules.Action baseline(TrackNode to, @Nullable SignRules.TrainContext train) {
+		int side = index(isPrimary(to));
+		return signs[side] == null ? null : rules[side].baseline(train);
+	}
+
+	/** The rule of the sign for trains travelling towards {@code to} that applies to this train now, or null. */
+	@Nullable
+	public SignRules.Rule decide(TrackNode to, @Nullable SignRules.TrainContext train) {
+		int side = index(isPrimary(to));
+		Level level = level();
+		return signs[side] == null || level == null ? null : rules[side].decide(level, train, false);
+	}
+
 	/** The world the signs stand in. */
 	@Nullable
 	private Level level() {
