@@ -9,6 +9,8 @@ import com.davzelenec.railwaysunlimited.sign.SignRules;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,6 +36,11 @@ public class SpeedSignScreen extends Screen {
 	private final BlockPos pos;
 	private final boolean editable;
 	private final List<Row> rows = new ArrayList<>();
+	/** Rules copied with the Copy button, until the game is closed. */
+	@Nullable
+	private static SignRules clipboard;
+	/** Rules were pasted and are not saved yet. */
+	private boolean pasted;
 	private int left;
 	private int top;
 
@@ -124,14 +131,28 @@ public class SpeedSignScreen extends Screen {
 				.build());
 
 		y += ROW + 22;
+		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speed_sign.copy"), b -> {
+				clipboard = rules();
+				pasted = false;
+				rebuildWidgets();
+			})
+			.bounds(left, y, 70, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speed_sign.copy.tooltip")))
+			.build());
+		Button paste = Button.builder(Component.translatable("railways_unlimited.speed_sign.paste"), b -> paste())
+			.bounds(left + 74, y, 70, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speed_sign.paste.tooltip")))
+			.build();
+		paste.active = editable && clipboard != null;
+		addRenderableWidget(paste);
 		if (editable) {
 			addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> save())
-				.bounds(width / 2 - 104, y, 100, 20).build());
+				.bounds(left + W - 204, y, 100, 20).build());
 			addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> onClose())
-				.bounds(width / 2 + 4, y, 100, 20).build());
+				.bounds(left + W - 100, y, 100, 20).build());
 		} else
 			addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-				.bounds(width / 2 - 50, y, 100, 20).build());
+				.bounds(left + W - 100, y, 100, 20).build());
 	}
 
 	private void addRow(Row row, int index, int y) {
@@ -229,6 +250,17 @@ public class SpeedSignScreen extends Screen {
 		return new SignRules(list);
 	}
 
+	/** Puts the copied rules in the editor; they are saved with Done like any other change. */
+	private void paste() {
+		if (clipboard == null)
+			return;
+		rows.clear();
+		for (SignRules.Rule rule : clipboard.rules())
+			rows.add(new Row(rule.condition(), rule.action()));
+		pasted = true;
+		rebuildWidgets();
+	}
+
 	private void save() {
 		PacketDistributor.sendToServer(new SpeedSignRulesPayload(pos, rules()));
 		onClose();
@@ -252,7 +284,10 @@ public class SpeedSignScreen extends Screen {
 				graphics.drawString(font, "km/h", left + ACTION_X + 143, y + 6, 0xAAAAAA);
 			y += ROW;
 		}
-		if (!rows.isEmpty())
+		if (pasted)
+			graphics.drawCenteredString(font, Component.translatable("railways_unlimited.speed_sign.pasted"),
+				width / 2, y + ROW + 4, 0x95CD41);
+		else if (!rows.isEmpty())
 			graphics.drawCenteredString(font, Component.translatable("railways_unlimited.speed_sign.none_applies"),
 				width / 2, y + ROW + 4, 0x888888);
 	}

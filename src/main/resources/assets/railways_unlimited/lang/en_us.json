@@ -702,5 +702,10 @@
   "railways_unlimited.speed_sign.condition.diverging.tooltip": "The train takes a branch at the first switch past the sign (not the straightest way). Known for trains driven by a schedule, looking up to 64 blocks past the sign.",
   "railways_unlimited.speed_sign.height": "Post height: %s (change)",
   "block.railways_unlimited.speed_sign_post": "Speed Sign Post",
-  "railways_unlimited.speed_sign.height.picking": "Post height: %s blocks · look along the post · click to set, sneak-click to leave it"
+  "railways_unlimited.speed_sign.height.picking": "Post height: %s blocks · look along the post · click to set, sneak-click to leave it",
+  "railways_unlimited.speed_sign.copy": "Copy",
+  "railways_unlimited.speed_sign.copy.tooltip": "Copies the rules as they are in the editor now, to paste them into other signs. Kept until the game is closed.",
+  "railways_unlimited.speed_sign.paste": "Paste",
+  "railways_unlimited.speed_sign.paste.tooltip": "Puts the copied rules here in place of these. Save them with Done. The post height stays.",
+  "railways_unlimited.speed_sign.pasted": "Rules pasted: save them with Done"
 }

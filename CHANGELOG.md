@@ -20,7 +20,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   stripe for no limit) and a plate with the condition under it. Trains driven by a schedule brake before a lower
   limit so they pass the sign at it; what a sign said as the train's front passed holds until its rear passes the
   next sign. Signs apply to one direction and work in unloaded chunks. Who may change them is set like for
-  speakers. Recipe: an iron sheet over a stick makes two.
+  speakers. The editor copies a sign's rules and pastes them into others. Recipe: an iron sheet over a stick
+  makes two.
 
 ### Fixed
 - The sound of placing angled track plays at the player, not at the clicked end, which could be out of hearing.

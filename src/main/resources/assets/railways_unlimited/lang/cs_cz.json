@@ -702,5 +702,10 @@
   "railways_unlimited.speed_sign.condition.diverging.tooltip": "Vlak na první výhybce za značkou jede do odbočky (ne nejrovnější cestou). Známo u vlaků jedoucích podle jízdního řádu, hledá se do 64 bloků za značkou.",
   "railways_unlimited.speed_sign.height": "Výška sloupku: %s (změnit)",
   "block.railways_unlimited.speed_sign_post": "Sloupek rychlostníku",
-  "railways_unlimited.speed_sign.height.picking": "Výška sloupku: %s · koukni podél sloupku · klikni pro nastavení, se Shiftem nech jak je"
+  "railways_unlimited.speed_sign.height.picking": "Výška sloupku: %s · koukni podél sloupku · klikni pro nastavení, se Shiftem nech jak je",
+  "railways_unlimited.speed_sign.copy": "Kopírovat",
+  "railways_unlimited.speed_sign.copy.tooltip": "Zkopíruje pravidla tak, jak jsou teď v editoru, aby šla vložit do jiných značek. Drží se do zavření hry.",
+  "railways_unlimited.speed_sign.paste": "Vložit",
+  "railways_unlimited.speed_sign.paste.tooltip": "Nahradí pravidla zkopírovanými. Ulož je tlačítkem Hotovo. Výška sloupku zůstane.",
+  "railways_unlimited.speed_sign.pasted": "Pravidla vložena: ulož je tlačítkem Hotovo"
 }
