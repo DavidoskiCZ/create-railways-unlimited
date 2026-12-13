@@ -29,7 +29,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * When none applies the sign says nothing to the train.
  */
 public class SpeedSignScreen extends Screen {
-	private static final int W = 330;
+	private static final int W = 370;
+	/** Where the first rule starts below the title, leaving room for two lines of help. */
+	private static final int FIRST_ROW = 46;
 	private static final int ROW = 24;
 	private static final int ACTION_X = 120;
 
@@ -101,8 +103,8 @@ public class SpeedSignScreen extends Screen {
 	@Override
 	protected void init() {
 		left = width / 2 - W / 2;
-		top = Math.max(8, height / 2 - (rows.size() * ROW + 110) / 2);
-		int y = top + 40;
+		top = Math.max(8, height / 2 - (rows.size() * ROW + FIRST_ROW + 100) / 2);
+		int y = top + FIRST_ROW;
 		for (int i = 0; i < rows.size(); i++) {
 			addRow(rows.get(i), i, y);
 			y += ROW;
@@ -130,7 +132,7 @@ public class SpeedSignScreen extends Screen {
 				.bounds(left + W - 150, y, 150, 20)
 				.build());
 
-		y += ROW + 22;
+		y += ROW + 28;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speed_sign.copy"), b -> {
 				clipboard = rules();
 				pasted = false;
@@ -270,13 +272,13 @@ public class SpeedSignScreen extends Screen {
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		graphics.drawCenteredString(font, title, width / 2, top, 0xFFFFFF);
-		graphics.drawCenteredString(font, Component.translatable(editable ? "railways_unlimited.speed_sign.help"
-			: "railways_unlimited.speed_sign.readonly"), width / 2, top + 14, 0xAAAAAA);
+		drawWrapped(graphics, Component.translatable(editable ? "railways_unlimited.speed_sign.help"
+			: "railways_unlimited.speed_sign.readonly"), top + 13, 0xAAAAAA);
 		if (rows.isEmpty())
 			graphics.drawCenteredString(font, Component.translatable("railways_unlimited.speed_sign.no_rules")
-				.withStyle(ChatFormatting.ITALIC), width / 2, top + 28, 0x888888);
+				.withStyle(ChatFormatting.ITALIC), width / 2, top + FIRST_ROW - 11, 0x888888);
 
-		int y = top + 40;
+		int y = top + FIRST_ROW;
 		for (Row row : rows) {
 			graphics.drawString(font, Component.translatable("railways_unlimited.speed_sign.when"), left, y + 6,
 				0xFFFFFF);
@@ -285,11 +287,18 @@ public class SpeedSignScreen extends Screen {
 			y += ROW;
 		}
 		if (pasted)
-			graphics.drawCenteredString(font, Component.translatable("railways_unlimited.speed_sign.pasted"),
-				width / 2, y + ROW + 4, 0x95CD41);
+			drawWrapped(graphics, Component.translatable("railways_unlimited.speed_sign.pasted"), y + ROW + 4,
+				0x95CD41);
 		else if (!rows.isEmpty())
-			graphics.drawCenteredString(font, Component.translatable("railways_unlimited.speed_sign.none_applies"),
-				width / 2, y + ROW + 4, 0x888888);
+			drawWrapped(graphics, Component.translatable("railways_unlimited.speed_sign.none_applies"), y + ROW + 4,
+				0x888888);
+	}
+
+	/** Centred text broken into lines as wide as the rules, at most two. */
+	private void drawWrapped(GuiGraphics graphics, Component text, int y, int color) {
+		var lines = font.split(text, W);
+		for (int i = 0; i < Math.min(2, lines.size()); i++)
+			graphics.drawCenteredString(font, lines.get(i), width / 2, y + i * 10, color);
 	}
 
 	@Override
