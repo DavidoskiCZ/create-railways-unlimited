@@ -50,7 +50,9 @@ class StepTypeScreen extends EditorScreen {
 		List<Step.Type> list = new ArrayList<>(List.of(types));
 		for (Step.Type type : list) {
 			String key = key(type, inFunction);
-			Button button = addRenderableWidget(Button.builder(Component.translatable(key), b -> {
+			// the pause step also makes overlaps (a negative length): its button says so
+			String label = type == Step.Type.PAUSE ? key + ".button" : key;
+			Button button = addRenderableWidget(Button.builder(Component.translatable(label), b -> {
 					minecraft.setScreen(parent);
 					onPick.accept(type);
 				})

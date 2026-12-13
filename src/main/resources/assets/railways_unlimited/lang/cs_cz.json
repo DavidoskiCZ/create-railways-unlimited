@@ -297,6 +297,7 @@
   "railways_unlimited.rules.step.play_by_value": "Přehrát soubor podle hodnoty",
   "railways_unlimited.rules.step.play_by_value.tooltip": "Přehraje soubor pojmenovaný podle hodnoty, např. příští stanice.",
   "railways_unlimited.rules.step.pause": "Pauza",
+  "railways_unlimited.rules.step.pause.button": "Pauza / překryv",
   "railways_unlimited.rules.step.pause.tooltip": "Mezera mezi nahrávkami, nebo jejich překryv.",
   "railways_unlimited.rules.step.if": "Když / jinak",
   "railways_unlimited.rules.step.if.tooltip": "Provede kroky první větve, jejíž podmínky platí: když, jinak když, jinak.",

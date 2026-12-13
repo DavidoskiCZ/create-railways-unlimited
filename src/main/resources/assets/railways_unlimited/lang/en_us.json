@@ -297,6 +297,7 @@
   "railways_unlimited.rules.step.play_by_value": "Play a file by value",
   "railways_unlimited.rules.step.play_by_value.tooltip": "Plays the file named like a value, e.g. the next station.",
   "railways_unlimited.rules.step.pause": "Pause",
+  "railways_unlimited.rules.step.pause.button": "Pause / overlap",
   "railways_unlimited.rules.step.pause.tooltip": "A gap between recordings, or an overlap of them.",
   "railways_unlimited.rules.step.if": "If / else",
   "railways_unlimited.rules.step.if.tooltip": "Runs the steps of the first branch whose conditions hold: if, else if, else.",
