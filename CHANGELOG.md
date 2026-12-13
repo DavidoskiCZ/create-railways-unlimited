@@ -15,6 +15,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Pauses between recordings in speaker announcements were about 0.1-0.15 s longer than set, and recordings without
   a pause had such a gap too: the next recording now starts right at the end of the one before (counted from its
   length).
+- In a paused single player game, speaker announcements went on: the playing recording paused, but the next ones
+  still started. Now the whole queue waits and goes on where it stopped when the game does.
 
 ## [0.3.0-beta.1] - 2026-12-13
 

@@ -9,13 +9,15 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload;
 import com.davzelenec.railwaysunlimited.speaker.Emitter;
+import com.davzelenec.railwaysunlimited.speaker.sound.PausableClock;
 import com.davzelenec.railwaysunlimited.speaker.sound.SpeakerChannel;
 
 import net.minecraft.client.Minecraft;
 
 /**
  * Plays announcements per channel (speaker group or train), see {@link SpeakerChannel} for the order and timing of
- * the files. The editor's "Try" replaces everything on the channel.
+ * the files. The editor's "Try" replaces everything on the channel. While a single player game is paused nothing
+ * moves on (see {@link PausableClock}).
  */
 public final class SpeakerSequencer {
 	/** Told about each announcement that arrives (the dev test bridge writes them down); null in a normal game. */
@@ -26,6 +28,8 @@ public final class SpeakerSequencer {
 	public static Consumer<String> startListener;
 
 	private static final Map<String, SpeakerChannel<SpeakerSoundInstance>> channels = new HashMap<>();
+	/** What the channels count in: stands still while the game is paused. */
+	private static final PausableClock clock = new PausableClock();
 
 	private SpeakerSequencer() {}
 
@@ -89,9 +93,12 @@ public final class SpeakerSequencer {
 	}
 
 	public static void tick() {
-		if (channels.isEmpty())
+		Minecraft mc = Minecraft.getInstance();
+		boolean paused = mc.isPaused();
+		long now = clock.now(System.currentTimeMillis(), paused);
+		// a paused single player game holds the announcements too: nothing starts until it goes on
+		if (channels.isEmpty() || paused)
 			return;
-		long now = System.currentTimeMillis();
 		channels.values().removeIf(line -> !line.tick(now));
 	}
 }

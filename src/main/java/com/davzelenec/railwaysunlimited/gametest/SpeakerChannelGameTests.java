@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
 import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload.Clip;
 import com.davzelenec.railwaysunlimited.speaker.Emitter;
+import com.davzelenec.railwaysunlimited.speaker.sound.PausableClock;
 import com.davzelenec.railwaysunlimited.speaker.sound.SpeakerChannel;
 
 import net.minecraft.gametest.framework.GameTest;
@@ -308,6 +309,47 @@ public final class SpeakerChannelGameTests {
 		add(channel2, Clip.EMPTY, clip("a", -300, "b"), Clip.EMPTY, Clip.EMPTY);
 		run(channel2, sounds2, 10000);
 		expect(helper, sounds2, "b", 600);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void clockStandsStillWhilePaused(GameTestHelper helper) {
+		PausableClock clock = new PausableClock();
+		helper.assertTrue(clock.now(10_000, false) == 0, "starts at 0");
+		helper.assertTrue(clock.now(10_500, false) == 500, "runs with the game");
+		helper.assertTrue(clock.now(10_550, true) == 550, "the time before the pause still counts");
+		helper.assertTrue(clock.now(15_000, true) == 550, "stands while paused");
+		helper.assertTrue(clock.now(20_000, false) == 550, "the paused time never counts");
+		helper.assertTrue(clock.now(20_300, false) == 850, "runs again");
+		helper.assertTrue(clock.now(20_200, false) == 850, "a wall clock going back does not turn it back");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void pausedGameHoldsTheQueue(GameTestHelper helper) {
+		// a game paused from 1500 to 6500 (wall clock): the channel only moves on while it runs, like the client
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		PausableClock clock = new PausableClock();
+		add(channel, clip("intro"), clip("a", 200, "b", -300, "c"), Clip.EMPTY, Clip.EMPTY);
+		List<long[]> startsAtWall = new ArrayList<>();
+		int started = 0;
+		for (long wall = 0; wall <= 20_000; wall += STEP) {
+			boolean paused = wall >= 1500 && wall < 6500;
+			sounds.now = clock.now(wall, paused);
+			if (!paused)
+				channel.tick(sounds.now);
+			for (; started < sounds.started.size(); started++)
+				startsAtWall.add(new long[] { started, wall });
+		}
+		helper.assertTrue(sounds.order().equals(List.of("intro", "a", "b", "c")), "order: " + sounds.order());
+		// in the game's own time nothing changed: intro 0, a 1000, b 2200, c 2900
+		expect(helper, sounds, "a", 1000);
+		expect(helper, sounds, "b", 2200);
+		expect(helper, sounds, "c", 2900);
+		// and on the wall clock b and c came 5 s later, after the pause
+		helper.assertTrue(startsAtWall.get(2)[1] == 7200 && startsAtWall.get(3)[1] == 7900,
+			"b and c after the pause: " + startsAtWall.stream().map(w -> w[1]).toList());
 		helper.succeed();
 	}
 
