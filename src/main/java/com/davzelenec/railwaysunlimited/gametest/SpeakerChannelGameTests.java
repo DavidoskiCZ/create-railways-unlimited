@@ -1,0 +1,275 @@
+package com.davzelenec.railwaysunlimited.gametest;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload.Clip;
+import com.davzelenec.railwaysunlimited.speaker.Emitter;
+import com.davzelenec.railwaysunlimited.speaker.sound.SpeakerChannel;
+
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** When the files of an announcement start: pauses, overlaps (negative pauses) and the jingles around it. */
+@GameTestHolder(RailwaysUnlimited.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class SpeakerChannelGameTests {
+	private static final String TEMPLATE = "empty_32";
+	/** How often the client moves the channel on, in milliseconds (a frame). */
+	private static final int STEP = 10;
+
+	private SpeakerChannelGameTests() {}
+
+	/** Files that play for a set time on a made-up clock; the length of some is not known to the channel. */
+	private static final class FakeSounds implements SpeakerChannel.Sounds<FakeSounds.Sound> {
+		record Sound(String path, long start, long end) {}
+
+		final Map<String, Long> lengths = new HashMap<>();
+		final Set<String> unknownLength = new java.util.HashSet<>();
+		final Set<String> missing = new java.util.HashSet<>();
+		final List<Sound> started = new ArrayList<>();
+		final List<Sound> stopped = new ArrayList<>();
+		long now;
+
+		@Override
+		@Nullable
+		public Sound start(String path, List<Emitter> emitters) {
+			if (missing.contains(path))
+				return null;
+			Sound sound = new Sound(path, now, now + lengths.getOrDefault(path, 1000L));
+			started.add(sound);
+			return sound;
+		}
+
+		@Override
+		public boolean playing(Sound sound) {
+			return !stopped.contains(sound) && now < sound.end();
+		}
+
+		@Override
+		public void stop(Sound sound) {
+			stopped.add(sound);
+		}
+
+		@Override
+		public long lengthMillis(String path) {
+			return unknownLength.contains(path) ? -1 : lengths.getOrDefault(path, 1000L);
+		}
+
+		long startOf(String path) {
+			return started.stream().filter(s -> s.path().equals(path)).mapToLong(Sound::start).findFirst()
+				.orElse(-1);
+		}
+
+		List<String> order() {
+			return started.stream().map(Sound::path).toList();
+		}
+	}
+
+	/** A clip from files and pauses: a number is a pause in milliseconds. */
+	private static Clip clip(Object... items) {
+		List<String> paths = new ArrayList<>();
+		List<Integer> pauses = new ArrayList<>();
+		for (Object item : items) {
+			paths.add(item instanceof Integer ? "" : (String) item);
+			pauses.add(item instanceof Integer ms ? ms : 0);
+		}
+		return new Clip(paths, pauses);
+	}
+
+	private static void add(SpeakerChannel<?> channel, Clip intro, Clip announcement, Clip separator, Clip outro) {
+		channel.add(List.of(), announcement, intro, separator, outro);
+	}
+
+	/** Moves the channel on frame by frame until {@code until}; the time it finished, or -1. */
+	private static long run(SpeakerChannel<?> channel, FakeSounds sounds, long until) {
+		for (; sounds.now <= until; sounds.now += STEP)
+			if (!channel.tick(sounds.now))
+				return sounds.now;
+		return -1;
+	}
+
+	private static void expect(GameTestHelper helper, FakeSounds sounds, String path, long start) {
+		helper.assertTrue(sounds.startOf(path) == start,
+			path + " should start at " + start + " ms, started at " + sounds.startOf(path) + " (" + sounds.started
+				+ ")");
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void pauseCountsFromTheEndOfTheFile(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip("a", 200, "b"), Clip.EMPTY, Clip.EMPTY);
+		run(channel, sounds, 5000);
+		expect(helper, sounds, "a", 0);
+		expect(helper, sounds, "b", 1200);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void filesFollowEachOtherWithoutPause(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		sounds.lengths.put("a", 700L);
+		add(channel, Clip.EMPTY, clip("a", "b", "c"), Clip.EMPTY, Clip.EMPTY);
+		long end = run(channel, sounds, 5000);
+		expect(helper, sounds, "b", 700);
+		expect(helper, sounds, "c", 1700);
+		helper.assertTrue(end == 2700, "finished when the last file ended: " + end);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void negativePauseOverlapsTheEnd(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip("a", -300, "b", "c"), Clip.EMPTY, Clip.EMPTY);
+		run(channel, sounds, 5000);
+		expect(helper, sounds, "b", 700);
+		// both play at once: a is not cut off
+		helper.assertTrue(sounds.stopped.isEmpty(), "nothing stopped: " + sounds.stopped);
+		// the next file without a pause still waits for the end of b, not of a
+		expect(helper, sounds, "c", 1700);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void overlapLongerThanTheFileStartsTogether(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip("a", -5000, "b"), Clip.EMPTY, Clip.EMPTY);
+		run(channel, sounds, 5000);
+		expect(helper, sounds, "a", 0);
+		expect(helper, sounds, "b", 0);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void pausesInARowAddUp(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		sounds.lengths.put("b", 2000L);
+		add(channel, Clip.EMPTY, clip("a", 500, -200, "b", -200, -100, "c", -100, 400, "d"), Clip.EMPTY,
+			Clip.EMPTY);
+		run(channel, sounds, 10000);
+		// gap 300 after a (0-1000)
+		expect(helper, sounds, "b", 1300);
+		// overlap 300 with b (1300-3300)
+		expect(helper, sounds, "c", 3000);
+		// gap 300 after c (3000-4000)
+		expect(helper, sounds, "d", 4300);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void unknownLengthWaitsForTheEnd(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		sounds.unknownLength.add("a");
+		add(channel, Clip.EMPTY, clip("a", -300, "b"), Clip.EMPTY, Clip.EMPTY);
+		run(channel, sounds, 5000);
+		expect(helper, sounds, "b", 1000);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void overlapReachesAcrossTheJingles(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		sounds.lengths.put("intro", 500L);
+		add(channel, clip("intro", -100), clip("a", -300), Clip.EMPTY, clip("outro"));
+		long end = run(channel, sounds, 5000);
+		expect(helper, sounds, "intro", 0);
+		expect(helper, sounds, "a", 400);
+		expect(helper, sounds, "outro", 1100);
+		helper.assertTrue(end == 2100, "finished when the outro ended: " + end);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void pauseAtTheStartWaits(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip(300, "a"), Clip.EMPTY, Clip.EMPTY);
+		run(channel, sounds, 5000);
+		expect(helper, sounds, "a", 300);
+
+		FakeSounds sounds2 = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel2 = new SpeakerChannel<>(sounds2);
+		add(channel2, Clip.EMPTY, clip(-300, "a"), Clip.EMPTY, Clip.EMPTY);
+		run(channel2, sounds2, 5000);
+		expect(helper, sounds2, "a", 0);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void pauseAtTheEndKeepsTheChannel(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip("a", 500), Clip.EMPTY, Clip.EMPTY);
+		long end = run(channel, sounds, 5000);
+		helper.assertTrue(end == 1500, "the channel lasts until the pause is over: " + end);
+
+		FakeSounds sounds2 = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel2 = new SpeakerChannel<>(sounds2);
+		add(channel2, Clip.EMPTY, clip("a", -500), Clip.EMPTY, Clip.EMPTY);
+		long end2 = run(channel2, sounds2, 5000);
+		helper.assertTrue(end2 == 1000, "a file still plays to its end after a final overlap: " + end2);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void queuedAnnouncementGetsTheSeparator(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, clip("intro"), clip("a"), clip("sep"), clip("outro"));
+		run(channel, sounds, 1500);
+		// a plays now (1000-2000): the second one comes after the separator, the outro after both
+		add(channel, clip("intro"), clip("b"), clip("sep"), clip("outro"));
+		run(channel, sounds, 10000);
+		helper.assertTrue(sounds.order().equals(List.of("intro", "a", "sep", "b", "outro")),
+			"order: " + sounds.order());
+
+		// with an overlap into the outro, the outro has started when the next one comes: a new run
+		FakeSounds sounds2 = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel2 = new SpeakerChannel<>(sounds2);
+		add(channel2, Clip.EMPTY, clip("a", -800), clip("sep"), clip("outro"));
+		run(channel2, sounds2, 500);
+		add(channel2, clip("intro"), clip("b"), clip("sep"), clip("outro"));
+		run(channel2, sounds2, 10000);
+		helper.assertTrue(sounds2.order().equals(List.of("a", "outro", "intro", "b", "outro")),
+			"order: " + sounds2.order());
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void stopStopsEveryOverlappingFile(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip("a", -500, "b", "c"), Clip.EMPTY, Clip.EMPTY);
+		run(channel, sounds, 600);
+		channel.stop();
+		helper.assertTrue(sounds.stopped.size() == 2, "a and b stopped: " + sounds.stopped);
+		helper.assertTrue(!channel.tick(sounds.now), "nothing left");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void missingFileIsSkipped(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		sounds.missing.add("b");
+		add(channel, Clip.EMPTY, clip("a", -300, "b", "c"), Clip.EMPTY, Clip.EMPTY);
+		run(channel, sounds, 5000);
+		expect(helper, sounds, "c", 700);
+		helper.succeed();
+	}
+}

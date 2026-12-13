@@ -20,6 +20,8 @@ public final class RulesLimits {
 	/** Steps one announcement may run in total, loops and calls included. */
 	public static final int MAX_STEPS_RUN = 2000;
 	public static final int MAX_PAUSE_MS = 10_000;
+	/** A negative pause is an overlap: the next recording starts that long before the one before it ends. */
+	public static final int MIN_PAUSE_MS = -MAX_PAUSE_MS;
 
 	/**
 	 * The version of the saved form of announcements, jingles and functions ("Format", missing = 1). Raise it when

@@ -133,6 +133,8 @@ final class RuleText {
 				? Component.translatable("railways_unlimited.rules.no_file") : Component.literal(s.path));
 			case Step.PlayByValue s -> Component.literal("▶ " + (s.folder.isEmpty() ? "" : s.folder + " + "))
 				.append(value(s.value));
+			case Step.Pause s when s.preset == Step.Pause.Preset.CUSTOM && s.millis < 0 ->
+				Component.literal("⏩ ").append(Component.translatable("railways_unlimited.rules.overlap_ms", -s.millis));
 			case Step.Pause s -> Component.literal("⏸ ").append(s.preset == Step.Pause.Preset.CUSTOM
 				? Component.translatable("railways_unlimited.rules.pause_ms", s.millis)
 				: Component.translatable("railways_unlimited.rules.pause." + s.preset.name().toLowerCase()));

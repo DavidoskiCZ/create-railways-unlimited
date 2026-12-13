@@ -172,10 +172,13 @@ public final class Announcer {
 					case SHORT -> pauses.shortMs();
 					case MEDIUM -> pauses.mediumMs();
 					case LONG -> pauses.longMs();
-					case CUSTOM -> Math.clamp(s.millis, 0, RulesLimits.MAX_PAUSE_MS);
+					case CUSTOM -> Math.clamp(s.millis, RulesLimits.MIN_PAUSE_MS, RulesLimits.MAX_PAUSE_MS);
 				};
 				out.add(Item.pause(ms));
-				note(depth, TraceKind.STEP, "pause", String.valueOf(ms));
+				if (ms < 0)
+					note(depth, TraceKind.STEP, "overlap", String.valueOf(-ms));
+				else
+					note(depth, TraceKind.STEP, "pause", String.valueOf(ms));
 			}
 			case Step.Set s -> {
 				Value value = s.fromCall ? call(s.call, frame, depth) : resolve(s.value, frame);

@@ -78,6 +78,20 @@ public final class AudioDecoders {
 		}
 	}
 
+	/** How long a recording plays, in milliseconds (decodes all of it; at most an hour is counted). */
+	public static long lengthMillis(Path file) throws IOException {
+		try (AudioStream stream = openMono(file)) {
+			float rate = stream.getFormat().getSampleRate();
+			long limit = (long) rate * 3600;
+			long samples = 0;
+			ByteBuffer chunk;
+			// Minecraft's OGG stream ends with empty chunks, not null: either ends the file
+			while ((chunk = stream.read(65536)) != null && chunk.hasRemaining() && samples < limit)
+				samples += chunk.remaining() / 2;
+			return (long) (samples * 1000.0 / rate);
+		}
+	}
+
 	private static AudioStream openMono(Path file) throws IOException {
 		InputStream in = new BufferedInputStream(Files.newInputStream(file), 65536);
 		try {

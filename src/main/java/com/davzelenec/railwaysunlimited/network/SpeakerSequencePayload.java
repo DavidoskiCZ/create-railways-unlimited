@@ -25,7 +25,7 @@ public record SpeakerSequencePayload(String channel, List<Emitter> emitters, Cli
 	Clip separator, Clip outro, boolean queue) implements CustomPacketPayload {
 	public static final int MAX_EMITTERS = 256;
 
-	/** Files one after another; an empty path is a pause of that many milliseconds. */
+	/** Files one after another; an empty path is a pause of that many milliseconds (negative: an overlap). */
 	public record Clip(List<String> paths, List<Integer> pauses) {
 		public static final Clip EMPTY = new Clip(List.of(), List.of());
 		public static final StreamCodec<ByteBuf, Clip> STREAM_CODEC = StreamCodec.composite(

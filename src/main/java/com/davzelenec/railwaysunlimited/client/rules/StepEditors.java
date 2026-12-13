@@ -226,7 +226,7 @@ final class StepEditors {
 		}
 	}
 
-	/** A pause: a preset length or a custom one in milliseconds. */
+	/** A pause: a preset length or a custom one in milliseconds (negative: an overlap). */
 	static final class PauseScreen extends EditorScreen {
 		private final Step.Pause step;
 		private final boolean editable;
@@ -260,14 +260,15 @@ final class StepEditors {
 				}));
 			if (step.preset == Step.Pause.Preset.CUSTOM) {
 				EditBox ms = new EditBox(font, left + 110, y + 28, 80, 18, Component.empty());
-				ms.setMaxLength(5);
-				ms.setFilter(text -> text.chars().allMatch(Character::isDigit));
+				ms.setMaxLength(6);
+				// a minus in front makes it an overlap
+				ms.setFilter(text -> text.matches("-?\\d*"));
 				ms.setValue(String.valueOf(step.millis));
 				ms.setResponder(text -> {
 					try {
-						step.millis = Math.clamp(Integer.parseInt(text), 0, RulesLimits.MAX_PAUSE_MS);
+						step.millis = Math.clamp(Integer.parseInt(text), RulesLimits.MIN_PAUSE_MS, RulesLimits.MAX_PAUSE_MS);
 					} catch (NumberFormatException ignored) {
-						// empty while typing
+						// empty or a lone minus while typing
 					}
 				});
 				addRenderableWidget(ms);

@@ -77,7 +77,7 @@ public abstract sealed class Step {
 				} catch (IllegalArgumentException ignored) {
 					// keep the default
 				}
-				s.millis = Math.clamp(tag.getInt("Millis"), 0, RulesLimits.MAX_PAUSE_MS);
+				s.millis = Math.clamp(tag.getInt("Millis"), RulesLimits.MIN_PAUSE_MS, RulesLimits.MAX_PAUSE_MS);
 				yield s;
 			}
 			case SET -> {
@@ -235,7 +235,10 @@ public abstract sealed class Step {
 		}
 	}
 
-	/** A gap between recordings: a preset length (set in the server config) or a custom one in milliseconds. */
+	/**
+	 * A gap between recordings: a preset length (set in the server config) or a custom one in milliseconds. A
+	 * negative custom one is an overlap: the next recording starts that long before the one before it ends.
+	 */
 	public static final class Pause extends Step {
 		public enum Preset { SHORT, MEDIUM, LONG, CUSTOM }
 

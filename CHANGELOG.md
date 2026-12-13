@@ -4,6 +4,13 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 
 ## [Unreleased]
 
+### Added
+- Overlap in speaker announcements: a custom pause with a negative length (down to -10000 ms) starts the next
+  recording that long before the one before it ends, and both play at once for that time. It skips silence at the
+  end of a recording that would make the announcement slow. The step list shows it as "⏩ Overlap 300 ms". Pauses
+  in a row add up (500 and -200 make a 300 ms gap), also across the end of an announcement into the jingles around
+  it; the next recording never starts before the one before it did.
+
 ## [0.3.0-beta.1] - 2026-12-13
 
 Parallel track and speed signs, with travel times in the timetable that follow the signs.

@@ -16,6 +16,7 @@ import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
 import com.davzelenec.railwaysunlimited.speaker.rules.Announcer;
 import com.davzelenec.railwaysunlimited.speaker.rules.Jingles;
 import com.davzelenec.railwaysunlimited.speaker.rules.Rule;
+import com.davzelenec.railwaysunlimited.speaker.rules.RulesLimits;
 import com.davzelenec.railwaysunlimited.speaker.rules.Step;
 import com.davzelenec.railwaysunlimited.speaker.rules.Trigger;
 import com.davzelenec.railwaysunlimited.speaker.rules.ValueRef;
@@ -130,6 +131,29 @@ public final class SpeakerGameTests {
 		helper.assertTrue("gong.ogg".equals(items.get(0).path()), "first the gong");
 		helper.assertTrue(items.get(1).path() == null && items.get(1).pauseMillis() == 400, "then a medium pause");
 		helper.assertTrue("stations/Main Station.ogg".equals(items.get(2).path()), "then the station's file");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void negativeCustomPauseIsAnOverlap(GameTestHelper helper) {
+		Set<String> files = Set.of("gong.ogg", "stations/Main Station.ogg");
+		Announcer announcer = new Announcer(Map.of(Variable.STATION_NAME, "Main Station"), List.of(), files,
+			new Announcer.PausePresets(150, 400, 1000));
+		Rule rule = sampleRule();
+		Step.Pause pause = (Step.Pause) rule.steps.get(1);
+		pause.preset = Step.Pause.Preset.CUSTOM;
+		pause.millis = -250;
+		List<Announcer.Item> items = announcer.traced().announce(rule);
+		helper.assertTrue(items.get(1).path() == null && items.get(1).pauseMillis() == -250,
+			"the overlap goes out as a negative pause: " + items);
+		helper.assertTrue(announcer.trace().stream().anyMatch(l -> l.key().equals("overlap")),
+			"the trace calls it an overlap: " + announcer.trace());
+		pause.millis = -50_000;
+		helper.assertTrue(announcer.announce(rule).get(1).pauseMillis() == RulesLimits.MIN_PAUSE_MS,
+			"an overlap is kept in range");
+		Rule back = Rule.readAll(Rule.writeAll(List.of(rule))).getFirst();
+		helper.assertTrue(((Step.Pause) back.steps.get(1)).millis == RulesLimits.MIN_PAUSE_MS,
+			"saved and read back");
 		helper.succeed();
 	}
 

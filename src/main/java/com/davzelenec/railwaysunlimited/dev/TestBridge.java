@@ -1,6 +1,7 @@
 package com.davzelenec.railwaysunlimited.dev;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.client.sound.SoundLengths;
 import com.davzelenec.railwaysunlimited.client.sound.SpeakerSequencer;
 import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload;
 import com.davzelenec.railwaysunlimited.client.ScriptedKeys;
@@ -77,7 +78,7 @@ import java.util.Locale;
  * blocks X1 Y1 Z1 X2 Y2 Z2   write every block in the box with its state (air, grass and dirt left out)
  * entities X1 Y1 Z1 X2 Y2 Z2 write every entity in the box: type, position and bounding box (e.g. super glue)
  * </pre>
- * Announcements heard while a file runs are written as "announce: ...". Lines starting with # are comments. A window minimised to the taskbar is restored before a new file is run.
+ * Announcements heard while a file runs are written as "announce: ...", each file as it starts as "sound start: +ms path (length)". Lines starting with # are comments. A window minimised to the taskbar is restored before a new file is run.
  */
 @EventBusSubscriber(modid = RailwaysUnlimited.MOD_ID, value = Dist.CLIENT)
 public final class TestBridge {
@@ -88,6 +89,8 @@ public final class TestBridge {
     private static boolean waitWorld;
     /** The world being waited for was just created, so it still needs its test settings. */
     private static boolean freshWorld;
+    /** When the last announcement arrived (wall clock), for the start times of its files. */
+    private static long announcedAt;
     private static boolean running;
     private static Runnable nextTick;
     private static Method onPress, onMove, onScroll, charTyped;
@@ -155,8 +158,15 @@ public final class TestBridge {
         dir = mc.gameDirectory.toPath().resolve("claude");
         // announcements heard by this player, so a test can check what a speaker said without listening
         SpeakerSequencer.listener = p -> {
+            announcedAt = System.currentTimeMillis();
             if (running)
                 log("announce: " + clip(p.announcement()));
+        };
+        // when each file really started (ms after the announcement arrived) and how long it is, for overlaps
+        SpeakerSequencer.startListener = path -> {
+            if (running)
+                log("sound start: +" + (System.currentTimeMillis() - announcedAt) + " ms " + path + " (length "
+                    + SoundLengths.millis(path) + " ms)");
         };
         try {
             Files.createDirectories(dir);

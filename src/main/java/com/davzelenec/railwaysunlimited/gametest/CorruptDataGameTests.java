@@ -145,7 +145,11 @@ public final class CorruptDataGameTests {
 		pause.putInt("Millis", Integer.MAX_VALUE);
 		for (Step step : Rule.read(ruleWith(pause)).steps)
 			if (step instanceof Step.Pause p)
-				helper.assertTrue(p.millis >= 0 && p.millis <= RulesLimits.MAX_PAUSE_MS, "pause kept in range");
+				helper.assertTrue(p.millis == RulesLimits.MAX_PAUSE_MS, "pause kept in range: " + p.millis);
+		pause.putInt("Millis", Integer.MIN_VALUE);
+		for (Step step : Rule.read(ruleWith(pause)).steps)
+			if (step instanceof Step.Pause p)
+				helper.assertTrue(p.millis == RulesLimits.MIN_PAUSE_MS, "overlap kept in range: " + p.millis);
 		helper.succeed();
 	}
 
@@ -249,7 +253,8 @@ public final class CorruptDataGameTests {
 				}
 				case Step.ForEach s -> checkSteps(helper, s.body, depth + 1);
 				case Step.Repeat s -> checkSteps(helper, s.body, depth + 1);
-				case Step.Pause s -> helper.assertTrue(s.millis >= 0 && s.millis <= RulesLimits.MAX_PAUSE_MS,
+				case Step.Pause s -> helper.assertTrue(s.millis >= RulesLimits.MIN_PAUSE_MS
+					&& s.millis <= RulesLimits.MAX_PAUSE_MS,
 					"pause out of range: " + s.millis);
 				case Step.Call s -> helper.assertTrue(s.args.size() <= RulesLimits.MAX_PARAMS, "too many arguments");
 				default -> {}
