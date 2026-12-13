@@ -1,6 +1,7 @@
 package com.davzelenec.railwaysunlimited.dev;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.client.ScriptedKeys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -8,7 +9,14 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -59,7 +67,11 @@ import java.util.Locale;
  * keydown / keyup NAME       hold or let go a key
  * type TEXT                  type text into the focused field
  * screenshot NAME            save run/screenshots/NAME.png
+ * clearchat                  empty the chat (F3+D cannot be scripted: F3 is read from the keyboard itself)
+ * hud on|off                 show or hide the HUD, like F1
  * state                      write the player's position, look, screen, held item and what is aimed at
+ * blocks X1 Y1 Z1 X2 Y2 Z2   write every block in the box with its state (air, grass and dirt left out)
+ * entities X1 Y1 Z1 X2 Y2 Z2 write every entity in the box: type, position and bounding box (e.g. super glue)
  * </pre>
  * Lines starting with # are comments.
  */
@@ -122,7 +134,8 @@ public final class TestBridge {
 
     @SubscribeEvent
     public static void onChat(ClientChatReceivedEvent event) {
-        if (ACTIVE && running)
+        // action bar texts repeat every tick, only real chat lines are written down
+        if (ACTIVE && running && !(event instanceof ClientChatReceivedEvent.System system && system.isOverlay()))
             log("chat: " + event.getMessage().getString());
     }
 
@@ -201,15 +214,29 @@ public final class TestBridge {
             case "scroll" -> onScroll.invoke(mc.mouseHandler, window, 0.0, Double.parseDouble(a[0]));
             case "key" -> {
                 int k = key(a[0]);
+                ScriptedKeys.HELD.add(k);
                 mc.keyboardHandler.keyPress(window, k, 0, GLFW.GLFW_PRESS, 0);
-                nextTick = () -> mc.keyboardHandler.keyPress(window, k, 0, GLFW.GLFW_RELEASE, 0);
+                nextTick = () -> {
+                    ScriptedKeys.HELD.remove(k);
+                    mc.keyboardHandler.keyPress(window, k, 0, GLFW.GLFW_RELEASE, 0);
+                };
             }
-            case "keydown" -> mc.keyboardHandler.keyPress(window, key(a[0]), 0, GLFW.GLFW_PRESS, 0);
-            case "keyup" -> mc.keyboardHandler.keyPress(window, key(a[0]), 0, GLFW.GLFW_RELEASE, 0);
+            case "keydown" -> {
+                ScriptedKeys.HELD.add(key(a[0]));
+                mc.keyboardHandler.keyPress(window, key(a[0]), 0, GLFW.GLFW_PRESS, 0);
+            }
+            case "keyup" -> {
+                ScriptedKeys.HELD.remove(key(a[0]));
+                mc.keyboardHandler.keyPress(window, key(a[0]), 0, GLFW.GLFW_RELEASE, 0);
+            }
+            case "clearchat" -> mc.gui.getChat().clearMessages(false);
+            case "hud" -> mc.options.hideGui = a[0].equalsIgnoreCase("off");
             case "type" -> arg.codePoints().forEach(c -> invoke(charTyped, mc.keyboardHandler, window, c, 0));
             case "screenshot" -> Screenshot.grab(mc.gameDirectory, a[0] + ".png", mc.getMainRenderTarget(),
                     msg -> log("screenshot: " + msg.getString()));
             case "state" -> log(state(mc));
+            case "blocks" -> blocks(mc, a);
+            case "entities" -> entities(mc, a);
             default -> log("ERROR unknown command " + op);
         }
     }
@@ -276,6 +303,34 @@ public final class TestBridge {
         if (key == InputConstants.UNKNOWN)
             throw new IllegalArgumentException("key " + name);
         return key.getValue();
+    }
+
+    private static void blocks(Minecraft mc, String[] a) {
+        int x1 = Integer.parseInt(a[0]), y1 = Integer.parseInt(a[1]), z1 = Integer.parseInt(a[2]);
+        int x2 = Integer.parseInt(a[3]), y2 = Integer.parseInt(a[4]), z2 = Integer.parseInt(a[5]);
+        StringBuilder out = new StringBuilder();
+        for (BlockPos pos : BlockPos.betweenClosed(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2),
+            Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2))) {
+            BlockState state = mc.level.getBlockState(pos);
+            if (state.isAir() || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.BEDROCK))
+                continue;
+            out.append("block ").append(pos.getX()).append(' ').append(pos.getY()).append(' ').append(pos.getZ())
+                .append(' ').append(BlockStateParser.serialize(state)).append('\n');
+        }
+        log(out.isEmpty() ? "no blocks" : out.toString().stripTrailing());
+    }
+
+    private static void entities(Minecraft mc, String[] a) {
+        AABB box = new AABB(Double.parseDouble(a[0]), Double.parseDouble(a[1]), Double.parseDouble(a[2]),
+            Double.parseDouble(a[3]) + 1, Double.parseDouble(a[4]) + 1, Double.parseDouble(a[5]) + 1);
+        StringBuilder out = new StringBuilder();
+        for (Entity e : mc.level.getEntities((Entity) null, box, e -> true)) {
+            AABB b = e.getBoundingBox();
+            out.append(String.format(Locale.ROOT, "entity %s pos %.2f %.2f %.2f box %.2f %.2f %.2f .. %.2f %.2f %.2f%n",
+                BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()), e.getX(), e.getY(), e.getZ(),
+                b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ));
+        }
+        log(out.isEmpty() ? "no entities" : out.toString().stripTrailing());
     }
 
     private static String state(Minecraft mc) {
