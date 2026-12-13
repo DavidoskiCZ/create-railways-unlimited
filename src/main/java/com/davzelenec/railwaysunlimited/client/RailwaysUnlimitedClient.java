@@ -53,6 +53,10 @@ public class RailwaysUnlimitedClient {
 	public static final KeyMapping KEEP_GRADE = new KeyMapping("key.railways_unlimited.keep_grade",
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, "key.categories.railways_unlimited");
 
+	/** Held while aiming at track with track in hand: lay a parallel track. Counts only then (see its context). */
+	public static final KeyMapping PARALLEL_TRACK = new KeyMapping("key.railways_unlimited.parallel_track",
+		ParallelTrackClient.CONTEXT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "key.categories.railways_unlimited");
+
 	private static boolean straightHeld = false;
 	private static boolean keepHeightHeld = false;
 	private static boolean keepGradeHeld = false;
@@ -71,6 +75,7 @@ public class RailwaysUnlimitedClient {
 			event.register(STRAIGHT_TRACK);
 			event.register(KEEP_HEIGHT);
 			event.register(KEEP_GRADE);
+			event.register(PARALLEL_TRACK);
 		});
 		modBus.addListener(RegisterGuiLayersEvent.class, event -> {
 			event.registerAbove(VanillaGuiLayers.HOTBAR, RailwaysUnlimited.asResource("placement_angle"),

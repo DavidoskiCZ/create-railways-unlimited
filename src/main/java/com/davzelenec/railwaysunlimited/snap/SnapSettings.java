@@ -52,6 +52,15 @@ public final class SnapSettings {
 			: WorldSettings.get(server).get(player.getUUID()).maxLength();
 	}
 
+	/** The gap this player wants between the edges of a track and a parallel one. */
+	public static double getParallelGap(Player player) {
+		if (player.level().isClientSide)
+			return clientSettings.parallelGap();
+		MinecraftServer server = player.getServer();
+		return server == null ? PlayerSettings.DEFAULT_PARALLEL_GAP
+			: WorldSettings.get(server).get(player.getUUID()).parallelGap();
+	}
+
 	/** The settings the client currently knows, as last sent by the server or chosen in the settings screen. */
 	public static PlayerSettings getClientSettings() {
 		return clientSettings;

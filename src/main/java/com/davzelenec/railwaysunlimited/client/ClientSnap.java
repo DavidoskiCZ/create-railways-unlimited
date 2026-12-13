@@ -19,6 +19,10 @@ public final class ClientSnap {
 		change(SnapSettings.getClientSettings().withMaxLength(length));
 	}
 
+	public static void setParallelGap(double gap) {
+		change(SnapSettings.getClientSettings().withParallelGap(gap));
+	}
+
 	public static void setShowJoints(boolean show) {
 		change(SnapSettings.getClientSettings().withShowJoints(show));
 	}

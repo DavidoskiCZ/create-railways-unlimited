@@ -16,6 +16,7 @@
   ],
   "client": [
     "client.CurvedTrackInteractionMixin",
+    "client.KeyMappingLookupMixin",
     "client.PlacementInfoAccessor",
     "client.ToolboxHandlerClientMixin",
     "client.TrackBlockOutlineMixin",

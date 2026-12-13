@@ -1,4 +1,13 @@
 {
+  "key.railways_unlimited.parallel_track": "Parallel track (hold, aiming at track)",
+  "railways_unlimited.screen.parallel_gap": "Gap to parallel track",
+  "railways_unlimited.screen.parallel_gap_tooltip": "Hold %s with track in hand and aim at a track: a click lays a parallel track next to it. This is the gap in blocks between the two tracks' edges (sleeper ends), so it stays about the same for wide and narrow gauge; the distance between their middles is rounded to whole blocks. 1 puts two standard tracks 4 blocks apart, middle to middle.",
+  "railways_unlimited.screen.parallel_gap_current": "set: %s",
+  "railways_unlimited.track.parallel.preview": "Parallel track: gap %s, middles %s blocks apart",
+  "railways_unlimited.track.parallel.no_track": "No track to lay a parallel track next to",
+  "railways_unlimited.track.parallel.unsupported": "A parallel track cannot follow this piece (crossings and steep ramp blocks)",
+  "railways_unlimited.track.parallel.too_tight": "The turn is too tight for a parallel track on this side",
+  "railways_unlimited.track.parallel.already_there": "The parallel track is already there",
   "railways_unlimited.ponder.editor.panel_16": "On servers, the server settings decide who may change speakers and functions; everyone else sees these screens read only",
   "railways_unlimited.ponder.editor.panel_15": "Even out measures the recordings and sets them as loud as the typical one, without distorting. Listen, then Save: the volumes apply to every speaker on the server, and only operators change them",
   "railways_unlimited.ponder.editor.panel_14": "Select a file and move the slider (0–400 %); ▶ plays it at the new volume. Changed files are marked until saved",

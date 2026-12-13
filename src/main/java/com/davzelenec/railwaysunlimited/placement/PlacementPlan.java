@@ -25,6 +25,8 @@ public class PlacementPlan {
 	/** Blocks that must be placed before the curves are attached (anchors, a new Create track at the end). */
 	public final List<NewBlock> newBlocks = new ArrayList<>();
 	public final List<BezierConnection> curves = new ArrayList<>();
+	/** Rails only drawn in the preview, never placed (a run of Create track blocks). */
+	public final List<BezierConnection> previewCurves = new ArrayList<>();
 	/** Anchor points (for the preview). */
 	public final List<Vec3> anchorPoints = new ArrayList<>();
 

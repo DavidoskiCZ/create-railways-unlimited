@@ -72,10 +72,11 @@ public class RailwaysUnlimited {
 	 * one (NeoForge tells them it does not match), so raise it whenever a message is added, removed or changes.
 	 * <ul>
 	 * <li>1: up to 0.2.0-beta.1.</li>
-	 * <li>2: server options in game.</li>
+	 * <li>2: 0.2.0 (server options in game, sound volumes).</li>
+	 * <li>3: parallel track (a new message, the gap in the player settings).</li>
 	 * </ul>
 	 */
-	public static final String PROTOCOL = "2";
+	public static final String PROTOCOL = "3";
 
 	public RailwaysUnlimited(IEventBus modBus, ModContainer container) {
 		RUBlocks.register(modBus);
@@ -147,6 +148,9 @@ public class RailwaysUnlimited {
 					PlayerSettingsPayload::handleOnServer))
 			.playToServer(StraightModePayload.TYPE, StraightModePayload.STREAM_CODEC, StraightModePayload::handle)
 			.playToServer(ConnectToLinePayload.TYPE, ConnectToLinePayload.STREAM_CODEC, ConnectToLinePayload::handle)
+			.playToServer(com.davzelenec.railwaysunlimited.network.ParallelTrackPayload.TYPE,
+				com.davzelenec.railwaysunlimited.network.ParallelTrackPayload.STREAM_CODEC,
+				com.davzelenec.railwaysunlimited.network.ParallelTrackPayload::handle)
 			.playToServer(SpeakerSettingsPayload.TYPE, SpeakerSettingsPayload.STREAM_CODEC,
 				SpeakerSettingsPayload::handle)
 			.playToClient(SoundIndexPayload.TYPE, SoundIndexPayload.STREAM_CODEC, SoundIndexPayload::handleOnClient)

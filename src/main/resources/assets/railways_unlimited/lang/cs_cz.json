@@ -1,4 +1,13 @@
 {
+  "key.railways_unlimited.parallel_track": "Souběžná kolej (držet, při pohledu na kolej)",
+  "railways_unlimited.screen.parallel_gap": "Mezera k souběžné koleji",
+  "railways_unlimited.screen.parallel_gap_tooltip": "Držte %s s kolejí v ruce a dívejte se na kolej: kliknutí vedle ní položí souběžnou kolej. Tohle je mezera v blocích mezi okraji obou kolejí (konci pražců), takže zůstává zhruba stejná i pro široký a úzký rozchod; vzdálenost os se zaokrouhluje na celé bloky. Při 1 mají dvě běžné koleje osy 4 bloky od sebe.",
+  "railways_unlimited.screen.parallel_gap_current": "nastaveno: %s",
+  "railways_unlimited.track.parallel.preview": "Souběžná kolej: mezera %s, osy %s bloků od sebe",
+  "railways_unlimited.track.parallel.no_track": "Tady není kolej, vedle které by šla položit souběžná",
+  "railways_unlimited.track.parallel.unsupported": "K tomuto kusu nejde položit souběžnou kolej (křížení a strmé rampy)",
+  "railways_unlimited.track.parallel.too_tight": "Oblouk je na souběžnou kolej z této strany příliš ostrý",
+  "railways_unlimited.track.parallel.already_there": "Souběžná kolej už tu je",
   "railways_unlimited.ponder.editor.panel_16": "Na serverech o tom, kdo smí měnit reproduktory a funkce, rozhoduje nastavení serveru; ostatní vidí tyto obrazovky jen pro čtení",
   "railways_unlimited.ponder.editor.panel_15": "Srovnat změří nahrávky a nastaví je stejně hlasitě jako ta běžná, bez zkreslení. Poslechněte si je a uložte: hlasitost platí pro všechny reproduktory na serveru a mění ji jen operátoři",
   "railways_unlimited.ponder.editor.panel_14": "Vyberte soubor a posuňte posuvník (0–400 %); ▶ ho přehraje s novou hlasitostí. Změněné soubory jsou označené, dokud je neuložíte",

@@ -56,7 +56,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AngledTrackPlacement {
 	public static final double MAX_GRADE = 1 / 3d;
-	private static final Vec3 UP = new Vec3(0, 1, 0);
+	static final Vec3 UP = new Vec3(0, 1, 0);
 
 	/** Set by the client every tick; used for the client-side copy of a placement. */
 	public static volatile boolean clientSprintHeld = false;
@@ -190,8 +190,9 @@ public final class AngledTrackPlacement {
 			held.remove(AllDataComponents.TRACK_EXTENDED_CURVE);
 		}
 
+		// at the player: the clicked block can be the far end of a long piece, out of hearing
 		SoundType sound = plan.material.getBlock().defaultBlockState().getSoundType();
-		level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F,
+		level.playSound(null, player.blockPosition(), sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1.0F) / 2.0F,
 			sound.getPitch() * 0.8F);
 		return InteractionResult.SUCCESS;
 	}
@@ -1152,13 +1153,13 @@ public final class AngledTrackPlacement {
 	}
 
 	/** The block a joint at this horizontal point and height would occupy. */
-	private static BlockPos jointBlock(Vec3 horizontalPoint, double y) {
+	static BlockPos jointBlock(Vec3 horizontalPoint, double y) {
 		return BlockPos.containing(horizontalPoint.x, Math.floor(y + 1e-6), horizontalPoint.z);
 	}
 
 	/** An existing anchor whose point is exactly this joint, which a new straight along its line can reuse. */
 	@Nullable
-	private static BlockPos existingAnchorAt(Level level, Vec3 horizontalPoint, double y) {
+	static BlockPos existingAnchorAt(Level level, Vec3 horizontalPoint, double y) {
 		BlockPos pos = jointBlock(horizontalPoint, y);
 		if (!AngledTrackBlock.isAnchor(level.getBlockState(pos)))
 			return null;
@@ -1224,7 +1225,7 @@ public final class AngledTrackPlacement {
 		return BlockPos.containing(grid.x * times, 0, grid.z * times);
 	}
 
-	private static BlockState createTrackState(TrackMaterial material, Vec3 gridAxis) {
+	static BlockState createTrackState(TrackMaterial material, Vec3 gridAxis) {
 		return material.getBlock()
 			.defaultBlockState()
 			.setValue(TrackBlock.SHAPE, shapeFor(gridAxis))
@@ -1235,7 +1236,7 @@ public final class AngledTrackPlacement {
 	 * Places one of Create's own track blocks, merging with track that is already there the way Create does.
 	 * @return false when the position is blocked
 	 */
-	private static boolean addCreateTrack(Level level, BlockPos pos, BlockState state, PlacementPlan plan,
+	static boolean addCreateTrack(Level level, BlockPos pos, BlockState state, PlacementPlan plan,
 										  Set<BlockPos> used) {
 		BlockState existing = level.getBlockState(pos);
 		if (!used.add(pos)) {
@@ -1271,7 +1272,7 @@ public final class AngledTrackPlacement {
 		return flat.getLength();
 	}
 
-	private static TrackShape shapeFor(Vec3 gridAxis) {
+	static TrackShape shapeFor(Vec3 gridAxis) {
 		if (gridAxis.x == 0)
 			return TrackShape.ZO;
 		if (gridAxis.z == 0)
@@ -1283,7 +1284,7 @@ public final class AngledTrackPlacement {
 	 * Whether a graph node of real track already sits where a new joint would go. Checked on both sides, so previews
 	 * agree. Nodes no track holds any more are ignored (and removed on the server).
 	 */
-	private static boolean nodeTaken(Level level, Vec3 point) {
+	static boolean nodeTaken(Level level, Vec3 point) {
 		return TrackGraphCleanup.purgeStale(level, point);
 	}
 
@@ -1433,11 +1434,11 @@ public final class AngledTrackPlacement {
 
 	// ---------------------------------------------------------------- text
 
-	private static Component createText(String key) {
+	static Component createText(String key) {
 		return Component.translatable("create." + key);
 	}
 
-	private static Component ownText(String key) {
+	static Component ownText(String key) {
 		return Component.translatable(RailwaysUnlimited.MOD_ID + ".track." + key);
 	}
 }

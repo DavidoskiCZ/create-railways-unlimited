@@ -1,6 +1,8 @@
 package com.davzelenec.railwaysunlimited.client;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
@@ -9,6 +11,7 @@ import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
 import com.davzelenec.railwaysunlimited.block.AngledTrackBlock;
 import com.davzelenec.railwaysunlimited.mixin.client.TrackPlacementAccessor;
 import com.davzelenec.railwaysunlimited.placement.AngledTrackPlacement;
+import com.davzelenec.railwaysunlimited.placement.ParallelTrack;
 import com.davzelenec.railwaysunlimited.placement.PlacementPlan;
 import com.davzelenec.railwaysunlimited.placement.TrackGeometry;
 import com.davzelenec.railwaysunlimited.snap.SnapSettings;
@@ -66,6 +69,23 @@ public final class PlacementPreview {
 			return false;
 		}
 		AngledTrackPlacement.clientSprintHeld = mc.options.keySprint.isDown();
+
+		// the parallel track key held while aiming at track: preview the parallel piece a click would lay
+		if (ParallelTrackClient.held()) {
+			ParallelTrackClient.Target target = ParallelTrackClient.target();
+			if (target != null) {
+				PlacementPlan plan = ParallelTrack.plan(player.level(), player, target.source(), target.aim(),
+					player.getMainHandItem());
+				lastPlan = plan;
+				logRefusal(plan, target.source().pos());
+				TrackPlacementAccessor.railwaysUnlimited$setExtraTipWarmup(0);
+				if (plan.message != null)
+					player.displayClientMessage(plan.message.copy().withStyle(plan.valid ? ChatFormatting.GREEN
+						: plan.neutralMessage ? ChatFormatting.WHITE : ChatFormatting.RED), true);
+				draw(plan);
+				return true;
+			}
+		}
 
 		// connecting into the middle of an angled straight (a curve; there may be no block under the crosshair)
 		AnchorClicks.LineTarget line = player.isShiftKeyDown() ? null : AnchorClicks.findLineTarget();
@@ -300,8 +320,10 @@ public final class PlacementPreview {
 		double railOffset = railOffset(plan.material);
 		showTrackCost(plan);
 
-		for (int c = 0; c < plan.curves.size(); c++) {
-			BezierConnection bc = plan.curves.get(c);
+		List<BezierConnection> curves = new ArrayList<>(plan.curves);
+		curves.addAll(plan.previewCurves);
+		for (int c = 0; c < curves.size(); c++) {
+			BezierConnection bc = curves.get(c);
 			int segments = Math.max(1, bc.getSegmentCount());
 			Vec3 previous1 = null;
 			Vec3 previous2 = null;
@@ -357,7 +379,7 @@ public final class PlacementPreview {
 			outliner.remove(Pair.of("railways_unlimited_block", b));
 		drawnBlocks = blocks;
 
-		removeStale(plan.curves.size(), plan.anchorPoints.size());
+		removeStale(curves.size(), plan.anchorPoints.size());
 	}
 
 	private static void removeStale(int curves, int anchors) {

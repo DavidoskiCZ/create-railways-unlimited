@@ -4,6 +4,17 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 
 ## [Unreleased]
 
+### Added
+- Parallel track: hold **B** with track in hand and aim at a track; a click lays the same piece next to it, on the
+  aimed side, keeping its turns and grade. Pieces laid one after another join into one track. The gap between the
+  two tracks' edges is set in the track settings (G), default 1 block (two standard tracks 4 blocks apart), and
+  stays about the same next to wide or narrow gauge; the distance between the middles is whole blocks, the same on
+  straights and in turns. Turns too tight for a parallel track on their inner side are refused.
+  B only counts while aiming at track with track in hand, so other mods can use it elsewhere.
+
+### Fixed
+- The sound of placing angled track plays at the player, not at the clicked end, which could be out of hearing.
+
 ## [0.2.0] - 2026-12-12
 
 The first full release: speakers tested in multiplayer, Ponder scenes, sound volumes, operators changing server

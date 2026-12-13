@@ -116,6 +116,8 @@ public final class AnchorClicks {
 
 	/** @return true when the click was handled here */
 	public static boolean redirect(InputEvent.InteractionKeyMappingTriggered event) {
+		if (ParallelTrackClient.click(event))
+			return true;
 		if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND)
 			return false;
 		Minecraft mc = Minecraft.getInstance();
