@@ -17,8 +17,8 @@ import com.davzelenec.railwaysunlimited.speaker.Emitter;
  * Pauses in a row add up, across the end of one part (intro, announcement, separator, outro) into the next. What
  * they add up to is the gap from the end of the file before them to the start of the next one; a negative sum is an
  * overlap: the next file starts that long before the one before it ends, and both play at once (to skip silence at
- * the end of a recording). The next file never starts before the one before it did, and while the length of that
- * one is not known yet it starts at its end.
+ * the end of a recording). The next file never starts before the one before it did. The end of a file is its start
+ * plus its length; while its length is not known yet, when the sound engine tells it has stopped (a little late).
  * <p>
  * Plain logic on a clock in milliseconds; {@link Sounds} plays the files (the client's sound engine, or a stand-in
  * in the game tests).
@@ -138,7 +138,7 @@ public final class SpeakerChannel<S> {
 				continue;
 			}
 			if (part == null || part.done())
-				return !playing.isEmpty() || !gapOver(now);
+				return !playing.isEmpty() || !mayStart(now);
 			emitters = part.emitters;
 			int i = part.next;
 			String path = part.clip.paths().get(i);
@@ -168,21 +168,30 @@ public final class SpeakerChannel<S> {
 		return last != null && playing.contains(last) && sounds.playing(last);
 	}
 
-	/** Whether the next file may start: the pauses since the last file are over, or the overlap has come. */
+	/**
+	 * Whether the next file may start: the pauses since the last file are over, or the overlap has come. Counted
+	 * from the last file's start and length when known: the sound engine tells that a file has stopped a little
+	 * after it really ended, which would make every pause longer.
+	 */
 	private boolean mayStart(long now) {
-		if (pending >= 0)
-			return gapOver(now);
-		if (!lastPlaying())
-			return true;
-		long length = sounds.lengthMillis(lastPath);
-		if (length < 0)
-			return false;
-		return now >= Math.max(lastStart, lastStart + length + pending);
+		boolean lastPlaying = lastPlaying();
+		long length = last == null ? -1 : sounds.lengthMillis(lastPath);
+		if (length >= 0) {
+			if (now >= Math.max(lastStart, lastStart + length + pending))
+				return true;
+			if (lastPlaying)
+				return false;
+			// it stopped sooner than its length says (stopped, or could not be played to its end): the pauses count
+			// from then
+		}
+		if (pending < 0)
+			return !lastPlaying;
+		return gapOver(now, lastPlaying);
 	}
 
-	/** Whether the last file has ended and the pauses after it have passed. */
-	private boolean gapOver(long now) {
-		if (lastPlaying())
+	/** Whether the last file has ended (as far as the sound engine tells) and the pauses after it have passed. */
+	private boolean gapOver(long now, boolean lastPlaying) {
+		if (lastPlaying)
 			return false;
 		if (pending <= 0)
 			return true;

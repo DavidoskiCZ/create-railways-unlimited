@@ -11,6 +11,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   in a row add up (500 and -200 make a 300 ms gap), also across the end of an announcement into the jingles around
   it; the next recording never starts before the one before it did.
 
+### Fixed
+- Pauses between recordings in speaker announcements were about 0.1-0.15 s longer than set, and recordings without
+  a pause had such a gap too: the next recording now starts right at the end of the one before (counted from its
+  length).
+
 ## [0.3.0-beta.1] - 2026-12-13
 
 Parallel track and speed signs, with travel times in the timetable that follow the signs.
