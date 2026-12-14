@@ -95,11 +95,7 @@ public final class TrainInfo {
 	}
 
 	private static boolean matches(DestinationInstruction destination, GlobalStation station) {
-		try {
-			return station.name.matches(destination.getFilterForRegex());
-		} catch (java.util.regex.PatternSyntaxException e) {
-			return false;
-		}
+		return matches(destination, station.name);
 	}
 
 	/** The station the train is passing through now (its current schedule entry is a waypoint), or null. */
@@ -169,13 +165,17 @@ public final class TrainInfo {
 	 * Waypoints are skipped; wildcards of the station filter are dropped.
 	 */
 	public static String nextStation(Train train) {
-		ScheduleRuntime runtime = train.runtime;
-		Schedule schedule = runtime.getSchedule();
+		return nextStation(train, train.runtime.currentEntry);
+	}
+
+	/** The stop after schedule entry {@code entry}. */
+	public static String nextStation(Train train, int entry) {
+		Schedule schedule = train.runtime.getSchedule();
 		if (schedule == null || schedule.entries.isEmpty())
 			return "";
 		int size = schedule.entries.size();
 		for (int step = 1; step <= size; step++) {
-			int index = runtime.currentEntry + step;
+			int index = entry + step;
 			if (index >= size) {
 				if (!schedule.cyclic)
 					return "";
@@ -249,19 +249,29 @@ public final class TrainInfo {
 		if (schedule == null || runtime.paused || runtime.state != ScheduleRuntime.State.POST_TRANSIT
 			|| runtime.currentEntry < 0 || runtime.currentEntry >= schedule.entries.size())
 			return UNKNOWN;
-		ScheduleEntry entry = schedule.entries.get(runtime.currentEntry);
+		return stay(schedule.entries.get(runtime.currentEntry), runtime, level, 0);
+	}
+
+	/**
+	 * Ticks a stop of the schedule keeps the train, {@code later} ticks from now: from where its wait is now when
+	 * {@code runtime} is given (the train stands there), else the whole wait. {@link #UNKNOWN} unless it waits for
+	 * time only.
+	 */
+	private static int stay(ScheduleEntry entry, @Nullable ScheduleRuntime runtime, Level level, int later) {
 		if (entry.conditions.isEmpty())
 			return UNKNOWN;
 		int soonest = Integer.MAX_VALUE;
 		// the train leaves when any group is done; a group's conditions are checked one after another
 		for (int group = 0; group < entry.conditions.size(); group++) {
 			List<ScheduleWaitCondition> conditions = entry.conditions.get(group);
-			int progress = group < runtime.conditionProgress.size() ? runtime.conditionProgress.get(group) : 0;
-			CompoundTag context = group < runtime.conditionContext.size() ? runtime.conditionContext.get(group)
-				: new CompoundTag();
+			int progress = runtime != null && group < runtime.conditionProgress.size()
+				? runtime.conditionProgress.get(group) : 0;
+			CompoundTag context = runtime != null && group < runtime.conditionContext.size()
+				? runtime.conditionContext.get(group) : new CompoundTag();
 			int ticks = 0;
 			for (int i = progress; i < conditions.size(); i++) {
-				int left = ticksLeft(conditions.get(i), i == progress ? context : new CompoundTag(), level, ticks);
+				int left = ticksLeft(conditions.get(i), i == progress ? context : new CompoundTag(), level,
+					later + ticks);
 				if (left == UNKNOWN)
 					return UNKNOWN; // a group that may end any moment: the departure is not known
 				ticks += left;
@@ -269,6 +279,89 @@ public final class TrainInfo {
 			soonest = Math.min(soonest, ticks);
 		}
 		return soonest == Integer.MAX_VALUE ? UNKNOWN : soonest;
+	}
+
+	/**
+	 * A station further on in a train's schedule: passed through (a waypoint) or stopped at, when, and its entry of
+	 * the schedule.
+	 */
+	public record Ahead(boolean passing, int ticks, int entry) {}
+
+	/**
+	 * When a train not travelling to {@code station} yet gets there, going by its schedule (one round at most):
+	 * what is left of the wait where it stands or of the trip it is on, then every stop between, each its wait (time
+	 * conditions only) and its trip as the train ran it at best before ({@link TrainDelays#legTicks}). Null when the
+	 * schedule does not lead there; {@link Ahead#ticks()} {@link #UNKNOWN} when some of it cannot be known yet (a
+	 * wait for cargo or redstone, a trip never run, a train held at a signal).
+	 */
+	@Nullable
+	public static Ahead ahead(Train train, GlobalStation station, Level level, TrainDelays delays) {
+		ScheduleRuntime runtime = train.runtime;
+		Schedule schedule = runtime.getSchedule();
+		if (schedule == null || runtime.paused || schedule.entries.isEmpty()
+			|| train.navigation.destination == station || train.getCurrentStation() == station)
+			return null;
+		List<ScheduleEntry> entries = schedule.entries;
+		int size = entries.size();
+		int current = runtime.currentEntry;
+		if (current < 0 || current >= size)
+			return null;
+		int ticks;
+		int first = 1;
+		switch (runtime.state) {
+			case POST_TRANSIT -> ticks = ticksUntilDeparture(train, level);
+			case IN_TRANSIT -> {
+				GlobalStation heading = train.navigation.destination;
+				if (heading != null && heading.name.equals(station.name))
+					return null; // on its way to another platform of this station
+				if (heading == null)
+					ticks = UNKNOWN;
+				else if (waypoint(train) != null)
+					ticks = ticksUntilPassing(train, heading);
+				else {
+					ticks = ticksUntilArrival(train, heading);
+					if (ticks != UNKNOWN)
+						ticks = plus(ticks, stay(entries.get(current), null, level, ticks));
+				}
+			}
+			default -> { // about to set off for the current entry
+				ticks = 0;
+				first = 0;
+			}
+		}
+		for (int offset = first; offset < size; offset++) {
+			int index = current + offset;
+			if (index >= size) {
+				if (!schedule.cyclic)
+					return null;
+				index %= size;
+			}
+			ScheduleEntry entry = entries.get(index);
+			if (!(entry.instruction instanceof DestinationInstruction destination))
+				continue;
+			boolean stop = isStop(destination);
+			boolean here = matches(destination, station);
+			int leg = ticks == UNKNOWN ? UNKNOWN : delays.legTicks(train, index, destination, here ? station : null);
+			ticks = plus(ticks, leg);
+			if (here)
+				return new Ahead(!stop, ticks, index);
+			if (stop && ticks != UNKNOWN)
+				ticks = plus(ticks, stay(entry, null, level, ticks));
+		}
+		return null;
+	}
+
+	private static int plus(int a, int b) {
+		return a == UNKNOWN || b == UNKNOWN ? UNKNOWN : a + b;
+	}
+
+	/** Whether the schedule's station filter names {@code station}. */
+	public static boolean matches(DestinationInstruction destination, String station) {
+		try {
+			return station.matches(destination.getFilterForRegex());
+		} catch (java.util.regex.PatternSyntaxException e) {
+			return false;
+		}
 	}
 
 	private static int ticksLeft(ScheduleWaitCondition condition, CompoundTag context, Level level, int later) {

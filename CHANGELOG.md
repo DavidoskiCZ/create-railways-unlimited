@@ -17,6 +17,12 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   length).
 - In a paused single player game, speaker announcements went on: the playing recording paused, but the next ones
   still started. Now the whole queue waits and goes on where it stopped when the game does.
+- "Train approaching the station" and "train passing" set in seconds were told only once the train set off for
+  this station, too late when the trip from the stop before is shorter than the time set. They now count the trains
+  still coming from further away too, waiting at an earlier stop or travelling to it: what is left of their wait or
+  trip, then each stop's wait (when it waits for time) and trip on the way, as the train ran that trip at best
+  before. A trip the train has never run yet (or a wait for cargo, redstone and such) is still told when the train
+  sets off. The trips are kept in the world.
 
 ## [0.3.0-beta.1] - 2026-12-13
 

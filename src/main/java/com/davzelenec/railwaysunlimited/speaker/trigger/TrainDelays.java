@@ -60,7 +60,15 @@ public class TrainDelays extends SavedData {
 		final Map<String, Long> told = new HashMap<>();
 		/** Schedule entry seen last, to notice the train going past a terminus (stopping there or not). */
 		int lastEntry = -1;
+		/** The plan of each trip of the schedule run so far (by entry), for when a train comes: see {@link Leg}. */
+		final Map<Integer, Leg> legs = new HashMap<>();
 	}
+
+	/**
+	 * A trip of the schedule: to which station block it led (a platform: of several with the name of the entry the
+	 * train takes one only when it sets off, most likely the same again), and its plan (ticks).
+	 */
+	private record Leg(UUID id, String station, int ticks) {}
 
 	private final Map<UUID, Journey> journeys = new HashMap<>();
 	/** Game time of the last look, for the trip under way. */
@@ -140,6 +148,9 @@ public class TrainDelays extends SavedData {
 			// the plan: a free run along the route as it is now, with the signs as they read in any weather
 			double behind = Math.abs(train.navigation.distanceStartedAt) - train.navigation.distanceToDestination;
 			j.plan = TrainInfo.idealTicks(train, Math.max(0, behind));
+			// kept per schedule entry: the next time, the trip is known before the train sets off
+			j.legs.put(runtime.currentEntry, new Leg(destination.id, destination.name, (int) j.plan));
+			setDirty();
 		}
 	}
 
@@ -261,6 +272,21 @@ public class TrainDelays extends SavedData {
 		return step <= 0 ? seconds : seconds / step * step;
 	}
 
+	/**
+	 * The plan of a trip of the train's schedule (entry {@code entry}), as it was the last time it ran it from a
+	 * stop, or {@link TrainInfo#UNKNOWN}: never run so, or the schedule changed since (the station it went to no
+	 * longer fits). {@code station}: it must have led to this very station block (platform).
+	 */
+	public int legTicks(Train train, int entry, com.simibubi.create.content.trains.schedule.destination.DestinationInstruction
+		destination, @Nullable GlobalStation station) {
+		Journey j = journeys.get(train.id);
+		Leg leg = j == null ? null : j.legs.get(entry);
+		if (leg == null || !TrainInfo.matches(destination, leg.station)
+			|| station != null && !station.id.equals(leg.id))
+			return TrainInfo.UNKNOWN;
+		return leg.ticks;
+	}
+
 	/** The train's delay now, in ticks (0 when on time or unknown). */
 	public long delayTicks(Train train) {
 		Journey j = journeys.get(train.id);
@@ -301,6 +327,17 @@ public class TrainDelays extends SavedData {
 			CompoundTag told = t.getCompound("Told");
 			for (String k : told.getAllKeys())
 				j.told.put(k, told.getLong(k));
+			CompoundTag legs = t.getCompound("Legs");
+			for (String k : legs.getAllKeys()) {
+				CompoundTag leg = legs.getCompound(k);
+				try {
+					if (leg.hasUUID("Id"))
+						j.legs.put(Integer.parseInt(k),
+							new Leg(leg.getUUID("Id"), leg.getString("Station"), leg.getInt("Ticks")));
+				} catch (NumberFormatException ignored) {
+					// not an entry
+				}
+			}
 			try {
 				d.journeys.put(UUID.fromString(key), j);
 			} catch (IllegalArgumentException ignored) {
@@ -331,6 +368,17 @@ public class TrainDelays extends SavedData {
 				CompoundTag told = new CompoundTag();
 				j.told.forEach(told::putLong);
 				t.put("Told", told);
+			}
+			if (!j.legs.isEmpty()) {
+				CompoundTag legs = new CompoundTag();
+				j.legs.forEach((entry, leg) -> {
+					CompoundTag l = new CompoundTag();
+					l.putUUID("Id", leg.id);
+					l.putString("Station", leg.station);
+					l.putInt("Ticks", leg.ticks);
+					legs.put(Integer.toString(entry), l);
+				});
+				t.put("Legs", legs);
 			}
 			trains.put(id.toString(), t);
 		});

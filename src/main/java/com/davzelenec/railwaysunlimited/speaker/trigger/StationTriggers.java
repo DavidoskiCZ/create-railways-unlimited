@@ -29,7 +29,8 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * Watches the stations of one speaker and plays its announcements: a train approaching (seconds or blocks before
- * it arrives at this very station block), the departure of a standing train coming close, and periodic ones. Each
+ * it arrives at this very station block; seconds counted over the stops before it too, so a train waiting one stop
+ * earlier is told in time), the departure of a standing train coming close, and periodic ones. Each
  * rule fires once per train and event; every matching rule plays, one after another.
  */
 public final class StationTriggers {
@@ -68,12 +69,25 @@ public final class StationTriggers {
 			GlobalStation station = sbe.getStation();
 			if (station == null)
 				continue;
-			// trains on their way to this station block
+			// trains on their way to this station block, or coming later by their schedule (stopping or waiting
+			// elsewhere first): "N seconds before" counts the waits and trips between too
+			boolean anySeconds = false;
+			for (Rule rule : rules)
+				anySeconds |= rule.enabled && rule.trigger.unit == Trigger.Unit.SECONDS
+					&& (rule.trigger.type == Trigger.Type.STATION_TRAIN_APPROACHING
+						|| rule.trigger.type == Trigger.Type.STATION_TRAIN_PASSING);
+			TrainDelays delays = TrainDelays.get(level.getServer());
 			for (Train train : Create.RAILWAYS.trains.values()) {
-				if (train.invalid || train.navigation.destination != station)
+				if (train.invalid)
 					continue;
+				boolean heading = train.navigation.destination == station;
+				TrainInfo.Ahead ahead = null;
+				if (!heading) {
+					if (!anySeconds || (ahead = TrainInfo.ahead(train, station, level, delays)) == null)
+						continue;
+				}
 				// a waypoint ("Waypoint through Station") is passed, a normal stop is arrived at
-				boolean passing = TrainInfo.waypoint(train) == station;
+				boolean passing = heading ? TrainInfo.waypoint(train) == station : ahead.passing();
 				Trigger.Type type = passing ? Trigger.Type.STATION_TRAIN_PASSING : Trigger.Type.STATION_TRAIN_APPROACHING;
 				int ticks = -2; // looked up only when a rule counts in seconds
 				for (int r = 0; r < rules.size(); r++) {
@@ -83,10 +97,11 @@ public final class StationTriggers {
 					String key = key(r, train, link.station(), passing ? "p" : "a");
 					boolean close;
 					if (rule.trigger.unit == Trigger.Unit.BLOCKS)
-						close = train.navigation.distanceToDestination <= rule.trigger.amount;
+						close = heading && train.navigation.distanceToDestination <= rule.trigger.amount;
 					else {
 						if (ticks == -2)
-							ticks = passing ? TrainInfo.ticksUntilPassing(train, station)
+							ticks = !heading ? ahead.ticks()
+								: passing ? TrainInfo.ticksUntilPassing(train, station)
 								: TrainInfo.ticksUntilArrival(train, station);
 						close = ticks != TrainInfo.UNKNOWN && ticks <= rule.trigger.amount * 20;
 					}
@@ -95,7 +110,7 @@ public final class StationTriggers {
 					} else if (close) {
 						stillGoing.add(key);
 						dueRules.add(rule);
-						due.add(trainValues(station, link, train));
+						due.add(trainValues(station, link, train, ahead == null ? -1 : ahead.entry()));
 					}
 				}
 			}
@@ -198,13 +213,19 @@ public final class StationTriggers {
 
 	private static Map<Variable, String> trainValues(GlobalStation station, SpeakerBlockEntity.Link link,
 		Train train) {
+		return trainValues(station, link, train, -1);
+	}
+
+	/** {@code entry}: the schedule entry of this station, for a train still coming from further away (else -1). */
+	private static Map<Variable, String> trainValues(GlobalStation station, SpeakerBlockEntity.Link link,
+		Train train, int entry) {
 		Map<Variable, String> values = new EnumMap<>(Variable.class);
 		values.put(Variable.STATION_NAME, station.name);
 		if (link.platform() > 0)
 			values.put(Variable.PLATFORM, String.valueOf(link.platform()));
 		values.put(Variable.TRAIN_NAME, TrainInfo.name(train));
 		values.put(Variable.DESTINATION, TrainInfo.destination(train));
-		values.put(Variable.NEXT_STATION, TrainInfo.nextStation(train));
+		values.put(Variable.NEXT_STATION, entry < 0 ? TrainInfo.nextStation(train) : TrainInfo.nextStation(train, entry));
 		TrainDelays.putValues(values, TrainDelays.secondsAt(train, station));
 		com.davzelenec.railwaysunlimited.compat.Navigator.putTimes(values, train.id, station.name);
 		com.davzelenec.railwaysunlimited.compat.Navigator.putLine(values, train.id, station.name);

@@ -95,6 +95,8 @@ end
 - **Triggers** at stations: a train approaching this platform, departure coming close, a train late by each
   further N seconds, a train passing through. On trains: approaching the next stop, departure coming close, after
   departing, passing a station, running late. "Every N seconds" plays anywhere.
+  "N seconds before a train arrives" counts over the stops before too: a train still waiting at an earlier stop
+  is told in time, once it has run the trips on the way before.
 - **Steps:** play a file, play the file named like a value (a list plays each item), pauses, variables, if / else
   if / else, for each, repeat, break, function calls and return. A pause with a negative length is an overlap: the
   next recording starts that long before the one before it ends, to skip silence at the end of a recording.
