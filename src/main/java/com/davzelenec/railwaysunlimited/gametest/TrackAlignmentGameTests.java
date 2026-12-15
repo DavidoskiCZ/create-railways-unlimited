@@ -27,12 +27,14 @@ import com.simibubi.create.content.trains.track.TrackShape;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -80,6 +82,9 @@ public final class TrackAlignmentGameTests {
 					helper.assertTrue(level.getBlockState(placed).getValue(SpeedSignBlock.HEIGHT) == 3,
 						"its post should be as tall as the model's");
 					assertLevel(helper, level, model, placed);
+					CustomData copied = level.getBlockEntity(placed).components().get(DataComponents.CUSTOM_DATA);
+					helper.assertTrue(copied == null || !copied.contains(AlignedTarget.KEY),
+						"the lined up point should not be kept a second time as the item's custom data");
 					helper.succeed();
 				});
 			});

@@ -4,6 +4,7 @@
   "package": "com.davzelenec.railwaysunlimited.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlockEntityAlignedDataMixin",
     "CarriageAccessor",
     "CarriageContraptionEntityMixin",
     "CurvedTrackDestroyPacketRangeMixin",
