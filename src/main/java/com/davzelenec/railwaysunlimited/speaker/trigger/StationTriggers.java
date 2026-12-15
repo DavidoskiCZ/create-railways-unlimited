@@ -25,6 +25,10 @@ import com.simibubi.create.content.trains.station.GlobalStation;
 import com.simibubi.create.content.trains.station.StationBlockEntity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -38,8 +42,14 @@ public final class StationTriggers {
 	public static final int INTERVAL = 5;
 
 	private final SpeakerBlockEntity speaker;
-	/** Events already announced, still going on ("rule|train|station"). */
+	/** Events already announced, still going on ("rule|train|station"); kept with the speaker. */
 	private Set<String> fired = new HashSet<>();
+	/**
+	 * As loaded with the world: kept for {@link #RESTORED_TICKS} whatever is seen, as stations and trains may not be
+	 * ready in the first looks, until the looks find them going on still.
+	 */
+	private Set<String> restored = Set.of();
+	private long restoredUntil = -1;
 	/** Last periodic slot seen per rule; the first look only remembers it, so loading does not announce. */
 	private final Map<Integer, Long> periodicSlots = new HashMap<>();
 	/** Announcements that came due so far, heard by anyone or not (the game tests count them). */
@@ -49,9 +59,44 @@ public final class StationTriggers {
 		this.speaker = speaker;
 	}
 
+	/** What was announced is saved with the speaker: loading the world again, it is not told once more. */
+	public void save(CompoundTag tag) {
+		if (fired.isEmpty())
+			return;
+		ListTag list = new ListTag();
+		for (String key : fired)
+			list.add(StringTag.valueOf(key));
+		tag.put("Announced", list);
+	}
+
+	public void load(CompoundTag tag) {
+		fired = new HashSet<>();
+		for (Tag t : tag.getList("Announced", Tag.TAG_STRING))
+			fired.add(t.getAsString());
+		restored = Set.copyOf(fired);
+		restoredUntil = -1;
+	}
+
+	/** How long announcements loaded with the world are kept before they must be seen going on, in ticks. */
+	public static final int RESTORED_TICKS = 100;
+
+	/** Adds what was loaded with the world while it is new: see {@link #restored}. */
+	public static Set<String> keepRestored(Set<String> stillGoing, Set<String> restored, long now, long[] until) {
+		if (restored.isEmpty())
+			return restored;
+		if (until[0] < 0)
+			until[0] = now + RESTORED_TICKS;
+		if (now >= until[0])
+			return Set.of();
+		stillGoing.addAll(restored);
+		return restored;
+	}
+
 	public void tick(ServerLevel level) {
 		List<Rule> rules = speaker.rules();
 		if (rules.isEmpty()) {
+			if (!fired.isEmpty())
+				speaker.setChanged();
 			fired.clear();
 			return;
 		}
@@ -160,6 +205,11 @@ public final class StationTriggers {
 				}
 			}
 		}
+		long[] until = { restoredUntil };
+		restored = keepRestored(stillGoing, restored, level.getGameTime(), until);
+		restoredUntil = until[0];
+		if (!stillGoing.equals(fired))
+			speaker.setChanged();
 		fired = stillGoing;
 
 		// periodic: once per speaker, with its first station

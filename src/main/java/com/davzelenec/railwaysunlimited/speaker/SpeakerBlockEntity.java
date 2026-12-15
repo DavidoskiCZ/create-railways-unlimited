@@ -264,6 +264,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
 		super.saveAdditional(tag, registries);
 		writeSettings(tag);
+		triggers.save(tag);
 	}
 
 	@Override
@@ -278,6 +279,7 @@ public class SpeakerBlockEntity extends BlockEntity {
 		rules = Rule.readAll(tag.getList("Rules", Tag.TAG_COMPOUND));
 		jingles = Jingles.readFrom(tag);
 		rulesRevision = tag.getLong("RulesRevision");
+		triggers.load(tag);
 		groupKey = null;
 		links.clear();
 		names.clear();

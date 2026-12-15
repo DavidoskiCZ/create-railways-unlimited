@@ -79,6 +79,13 @@ public final class TrainSpeakers {
 
 	private TrainSpeakers() {}
 
+	/** What each train's speakers have announced and is still going on, for saving with the world. */
+	static Map<UUID, Set<String>> announced() {
+		Map<UUID, Set<String>> announced = new HashMap<>();
+		states.forEach((id, state) -> announced.put(id, Set.copyOf(state.fired)));
+		return announced;
+	}
+
 	public static void clear() {
 		positions.clear();
 		states.clear();
@@ -96,7 +103,12 @@ public final class TrainSpeakers {
 				continue;
 			seen.add(train.id);
 			unify(speakers);
-			states.computeIfAbsent(train.id, id -> new State()).tick(server, train, speakers);
+			states.computeIfAbsent(train.id, id -> {
+				State state = new State();
+				state.fired = AnnouncedTrains.get(server).take(id); // as saved with the world
+				state.restored = Set.copyOf(state.fired);
+				return state;
+			}).tick(server, train, speakers);
 		}
 		states.keySet().retainAll(seen);
 	}
@@ -219,6 +231,9 @@ public final class TrainSpeakers {
 	/** What one train has announced and where it has been. */
 	private static final class State {
 		private Set<String> fired = new HashSet<>();
+		/** As loaded with the world, kept a while: see {@link StationTriggers#keepRestored}. */
+		private Set<String> restored = Set.of();
+		private final long[] restoredUntil = { -1 };
 		private final Map<Integer, Long> periodicSlots = new HashMap<>();
 		private long rulesRevision = -1;
 		private List<Rule> rules = List.of();
@@ -348,6 +363,7 @@ public final class TrainSpeakers {
 					due.add(rule);
 				}
 			}
+			restored = StationTriggers.keepRestored(stillGoing, restored, now, restoredUntil);
 			fired = stillGoing;
 			periodicSlots.keySet().removeIf(r -> r >= rules.size()
 				|| !rules.get(r).trigger.type.periodic());

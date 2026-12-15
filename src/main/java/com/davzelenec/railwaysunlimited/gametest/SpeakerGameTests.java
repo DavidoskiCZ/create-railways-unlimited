@@ -448,6 +448,41 @@ public final class SpeakerGameTests {
 		return tag;
 	}
 
+	@GameTest(template = TEMPLATE)
+	public static void loadedAnnouncementsAreKeptWhileTheWorldStarts(GameTestHelper helper) {
+		java.util.Set<String> restored = java.util.Set.of("0|train|station|a");
+		long[] until = { -1 };
+		java.util.Set<String> seen = new java.util.HashSet<>();
+		// first look, the station not ready yet: nothing seen, the loaded one is kept
+		restored = com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers.keepRestored(seen, restored, 1000,
+			until);
+		helper.assertTrue(seen.contains("0|train|station|a"), "kept at first: " + seen);
+		seen = new java.util.HashSet<>();
+		restored = com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers.keepRestored(seen, restored, 1099,
+			until);
+		helper.assertTrue(seen.contains("0|train|station|a"), "still kept within 100 ticks: " + seen);
+		seen = new java.util.HashSet<>();
+		restored = com.davzelenec.railwaysunlimited.speaker.trigger.StationTriggers.keepRestored(seen, restored, 1100,
+			until);
+		helper.assertTrue(seen.isEmpty() && restored.isEmpty(), "then only what is seen going on: " + seen);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void announcedTrainsAreSavedWithTheSpeaker(GameTestHelper helper) {
+		SpeakerBlockEntity speaker = speaker(helper, new BlockPos(1, 2, 1));
+		var registries = helper.getLevel().registryAccess();
+		CompoundTag tag = speaker.saveWithoutMetadata(registries);
+		helper.assertTrue(!tag.contains("Announced"), "nothing announced yet: " + tag);
+		ListTag announced = new ListTag();
+		announced.add(net.minecraft.nbt.StringTag.valueOf("0|train|station|a"));
+		tag.put("Announced", announced);
+		speaker.loadWithComponents(tag, registries);
+		CompoundTag again = speaker.saveWithoutMetadata(registries);
+		helper.assertTrue(announced.equals(again.get("Announced")), "kept through saving: " + again);
+		helper.succeed();
+	}
+
 	private static SpeakerBlockEntity speaker(GameTestHelper helper, BlockPos pos) {
 		helper.setBlock(pos.below(), Blocks.STONE);
 		helper.setBlock(pos, RUBlocks.SPEAKER.get().defaultBlockState());

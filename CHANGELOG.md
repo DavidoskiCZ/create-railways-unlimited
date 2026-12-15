@@ -23,6 +23,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   trip, then each stop's wait (when it waits for time) and trip on the way, as the train ran that trip at best
   before. A trip the train has never run yet (or a wait for cargo, redstone and such) is still told when the train
   sets off. The trips are kept in the world.
+- Loading a world again, a speaker announced once more what it had already announced (a train still coming):
+  speakers at stations and on trains now keep what they have announced with the world.
 
 ## [0.3.0-beta.1] - 2026-12-13
 
