@@ -97,6 +97,7 @@ public class RailwaysUnlimitedClient {
 		NeoForge.EVENT_BUS.addListener(SpeakerOutlines::render);
 		NeoForge.EVENT_BUS.addListener(SpeakerRanges::render);
 		// per-save settings: forget the last world's values; the server sends this world's on join
+		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingIn.class, event -> SpeakerSequencer.joined());
 		NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
 			ClientSnap.reset();
 			SpeakerPlayback.stopPreview();

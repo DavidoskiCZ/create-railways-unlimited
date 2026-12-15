@@ -10,6 +10,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   end of a recording that would make the announcement slow. The step list shows it as "⏩ Overlap 300 ms". Pauses
   in a row add up (500 and -200 make a 300 ms gap), also across the end of an announcement into the jingles around
   it; the next recording never starts before the one before it did.
+- Speaker announcements going on when a single player world is left (or saved by autosave) are kept with it and go
+  on when it is played again: the recording that was playing plays again from its start, then the rest of the
+  queue with its jingles. Announcements tried in the editor are not kept; speakers on trains are found again on
+  their train.
 
 ### Fixed
 - Pauses between recordings in speaker announcements were about 0.1-0.15 s longer than set, and recordings without

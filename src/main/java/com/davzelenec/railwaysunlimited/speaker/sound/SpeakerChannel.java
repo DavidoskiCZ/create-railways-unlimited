@@ -48,13 +48,16 @@ public final class SpeakerChannel<S> {
 		final Kind kind;
 		final List<Emitter> emitters;
 		final Clip clip;
+		/** Kept when the game is saved (a real announcement, not one tried in the editor). */
+		final boolean kept;
 		/** The next item of the clip to play. */
 		int next;
 
-		Part(Kind kind, List<Emitter> emitters, Clip clip) {
+		Part(Kind kind, List<Emitter> emitters, Clip clip, boolean kept) {
 			this.kind = kind;
 			this.emitters = emitters;
 			this.clip = clip;
+			this.kept = kept;
 		}
 
 		boolean started() {
@@ -77,6 +80,10 @@ public final class SpeakerChannel<S> {
 	private S last;
 	@Nullable
 	private String lastPath;
+	/** Where the file started last is: its part and item. */
+	@Nullable
+	private Part lastPart;
+	private int lastIndex;
 	private long lastStart;
 	/** Pauses since the file started last, added up (negative: overlap). */
 	private long pending;
@@ -89,15 +96,21 @@ public final class SpeakerChannel<S> {
 
 	/** Queues an announcement with the jingles around it. */
 	public void add(List<Emitter> emitters, Clip announcement, Clip intro, Clip separator, Clip outro) {
-		Part lastPart = parts.isEmpty() ? null : parts.getLast();
-		if (lastPart != null && lastPart.kind == Kind.OUTRO && !lastPart.started()) {
+		add(emitters, announcement, intro, separator, outro, true);
+	}
+
+	/** {@code kept}: kept when the game is saved (false for one tried in the editor). */
+	public void add(List<Emitter> emitters, Clip announcement, Clip intro, Clip separator, Clip outro,
+		boolean kept) {
+		Part end = parts.isEmpty() ? null : parts.getLast();
+		if (end != null && end.kind == Kind.OUTRO && !end.started()) {
 			// the run goes on: the separator instead of the outro, which moves after this announcement
 			parts.removeLast();
-			parts.add(new Part(Kind.SEPARATOR, emitters, separator));
+			parts.add(new Part(Kind.SEPARATOR, emitters, separator, kept));
 		} else
-			parts.add(new Part(Kind.INTRO, emitters, intro));
-		parts.add(new Part(Kind.ANNOUNCEMENT, emitters, announcement));
-		parts.add(new Part(Kind.OUTRO, emitters, outro));
+			parts.add(new Part(Kind.INTRO, emitters, intro, kept));
+		parts.add(new Part(Kind.ANNOUNCEMENT, emitters, announcement, kept));
+		parts.add(new Part(Kind.OUTRO, emitters, outro, kept));
 		dropOverflow();
 		if (this.emitters.isEmpty())
 			this.emitters = emitters;
@@ -160,6 +173,8 @@ public final class SpeakerChannel<S> {
 			playing.add(sound);
 			last = sound;
 			lastPath = path;
+			lastPart = part;
+			lastIndex = i;
 			lastStart = now;
 		}
 	}
@@ -206,6 +221,61 @@ public final class SpeakerChannel<S> {
 			sounds.stop(sound);
 		playing.clear();
 		parts.clear();
+		last = null;
+		lastPart = null;
+	}
+
+	/** A part of the queue as saved: which one, at which speakers, its files and pauses, and the next item. */
+	public record SavedPart(String kind, List<Emitter> emitters, Clip clip, int next) {}
+
+	/** What is left to play, as saved with the game: the parts, and the pauses already counted after the last file. */
+	public record Snapshot(List<SavedPart> parts, long pending) {}
+
+	/**
+	 * What is left to play, to go on with after the game is loaded again; null when nothing is. The file playing now
+	 * is played again from its start (a sound can't be resumed in its middle), and so are the pauses after it.
+	 * Announcements tried in the editor are left out.
+	 */
+	@Nullable
+	public Snapshot snapshot() {
+		boolean again = lastPart != null && lastPlaying();
+		List<Part> from = new ArrayList<>(parts);
+		if (again && !from.contains(lastPart))
+			from.addFirst(lastPart); // done, its last file still playing
+		List<SavedPart> saved = new ArrayList<>();
+		boolean afterLast = false;
+		for (Part part : from) {
+			int next = part.next;
+			if (again && part == lastPart) {
+				next = lastIndex;
+				afterLast = true;
+			} else if (again && afterLast)
+				next = 0; // only pauses counted in it so far, counted again after the file played again
+			if (!part.kept || next >= part.clip.paths().size())
+				continue;
+			saved.add(new SavedPart(part.kind.name(), part.emitters, part.clip, next));
+		}
+		return saved.isEmpty() ? null : new Snapshot(saved, again ? 0 : pending);
+	}
+
+	/** A channel going on with what {@link #snapshot()} saved. */
+	public static <S> SpeakerChannel<S> restore(Sounds<S> sounds, Snapshot snapshot) {
+		SpeakerChannel<S> channel = new SpeakerChannel<>(sounds);
+		for (SavedPart saved : snapshot.parts()) {
+			Kind kind;
+			try {
+				kind = Kind.valueOf(saved.kind());
+			} catch (IllegalArgumentException e) {
+				continue;
+			}
+			Part part = new Part(kind, saved.emitters(), saved.clip(), true);
+			part.next = Math.clamp(saved.next(), 0, saved.clip().paths().size());
+			channel.parts.add(part);
+		}
+		channel.pending = snapshot.pending();
+		if (!channel.parts.isEmpty())
+			channel.emitters = channel.parts.getFirst().emitters;
+		return channel;
 	}
 
 	/** All paths queued, for getting their lengths ready. */

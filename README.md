@@ -100,6 +100,8 @@ end
 - **Steps:** play a file, play the file named like a value (a list plays each item), pauses, variables, if / else
   if / else, for each, repeat, break, function calls and return. A pause with a negative length is an overlap: the
   next recording starts that long before the one before it ends, to skip silence at the end of a recording.
+- **Saved with the world:** in single player, announcements still playing when the world is left go on when it is
+  played again, and nothing already announced is announced twice.
 - **Values:** texts, numbers and lists; game values such as the station, platform, train, destination, next
   station and delay, each with a description and an example.
 - **Functions:** built-in ones split texts, work with lists, do arithmetic and turn numbers into digits or place

@@ -12,6 +12,7 @@ import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
 import com.davzelenec.railwaysunlimited.network.SpeakerSequencePayload.Clip;
 import com.davzelenec.railwaysunlimited.speaker.Emitter;
 import com.davzelenec.railwaysunlimited.speaker.sound.PausableClock;
+import com.davzelenec.railwaysunlimited.speaker.sound.SavedQueue;
 import com.davzelenec.railwaysunlimited.speaker.sound.SpeakerChannel;
 
 import net.minecraft.gametest.framework.GameTest;
@@ -309,6 +310,76 @@ public final class SpeakerChannelGameTests {
 		add(channel2, Clip.EMPTY, clip("a", -300, "b"), Clip.EMPTY, Clip.EMPTY);
 		run(channel2, sounds2, 10000);
 		expect(helper, sounds2, "b", 600);
+		helper.succeed();
+	}
+
+	/** The channel saved at {@code at} (through NBT, as the world keeps it), then played on from 0 in a new game. */
+	private static FakeSounds savedAndRestored(GameTestHelper helper, SpeakerChannel<FakeSounds.Sound> channel,
+		FakeSounds sounds, long at) {
+		run(channel, sounds, at);
+		SpeakerChannel.Snapshot snapshot = channel.snapshot();
+		helper.assertTrue(snapshot != null, "something left to play at " + at);
+		var tag = SavedQueue.write(snapshot, SavedQueue::writeEmitter);
+		SpeakerChannel.Snapshot read = SavedQueue.read(tag, t -> SavedQueue.readEmitter(t, Emitter.WORLD));
+		helper.assertTrue(read != null && read.equals(snapshot), "the same after NBT: " + snapshot + " / " + read);
+		FakeSounds again = new FakeSounds();
+		again.lengths.putAll(sounds.lengths);
+		run(SpeakerChannel.restore(again, read), again, 20_000);
+		return again;
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void savedQueuePlaysThePlayingFileAgain(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		List<Emitter> speakers = List.of(Emitter.block(new net.minecraft.core.BlockPos(3, -60, 7), 48));
+		channel.add(speakers, clip("a", 200, "b", "c"), clip("intro"), Clip.EMPTY, clip("outro"));
+		// left at 1500, while a plays (1000-2000)
+		FakeSounds again = savedAndRestored(helper, channel, sounds, 1500);
+		helper.assertTrue(again.order().equals(List.of("a", "b", "c", "outro")), "order: " + again.order());
+		expect(helper, again, "a", 0);
+		expect(helper, again, "b", 1200);
+		expect(helper, again, "c", 2200);
+		expect(helper, again, "outro", 3200);
+		var snapshot = channel.snapshot();
+		helper.assertTrue(snapshot.parts().getFirst().emitters().equals(speakers), "speakers kept: " + snapshot);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void savedQueueBetweenFilesKeepsThePause(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip("a", 500, "b"), Clip.EMPTY, Clip.EMPTY);
+		// left at 1200: a is over (1000), the 500 ms pause going on
+		FakeSounds again = savedAndRestored(helper, channel, sounds, 1200);
+		helper.assertTrue(again.order().equals(List.of("b")), "order: " + again.order());
+		expect(helper, again, "b", 500);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void savedQueueKeepsTheLastFileOfAFinishedPart(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		add(channel, Clip.EMPTY, clip("a"), Clip.EMPTY, clip(300, "outro"));
+		// left at 500: the announcement has no more files, its last one plays, the outro's pause is counted
+		FakeSounds again = savedAndRestored(helper, channel, sounds, 500);
+		helper.assertTrue(again.order().equals(List.of("a", "outro")), "order: " + again.order());
+		expect(helper, again, "outro", 1300);
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void triedAnnouncementIsNotSaved(GameTestHelper helper) {
+		FakeSounds sounds = new FakeSounds();
+		SpeakerChannel<FakeSounds.Sound> channel = new SpeakerChannel<>(sounds);
+		channel.add(List.of(), clip("tried"), Clip.EMPTY, Clip.EMPTY, Clip.EMPTY, false);
+		run(channel, sounds, 500);
+		helper.assertTrue(channel.snapshot() == null, "a tried one alone: nothing saved, " + channel.snapshot());
+		channel.add(List.of(), clip("real"), Clip.EMPTY, Clip.EMPTY, Clip.EMPTY, true);
+		FakeSounds again = savedAndRestored(helper, channel, sounds, 600);
+		helper.assertTrue(again.order().equals(List.of("real")), "only the real one: " + again.order());
 		helper.succeed();
 	}
 
