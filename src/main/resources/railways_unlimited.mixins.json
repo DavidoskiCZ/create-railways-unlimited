@@ -26,6 +26,7 @@
     "client.PlacementInfoAccessor",
     "client.ScriptedKeysMixin",
     "client.SignalRendererMixin",
+    "client.SignalVisualMixin",
     "client.ToolboxHandlerClientMixin",
     "client.TrackBlockOutlineMixin",
     "client.TrackPlacementAccessor",

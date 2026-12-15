@@ -26,6 +26,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   signal block is placed anywhere as usual.
 
 ### Fixed
+- Marks of signals and speed signs on curved track are drawn exactly where trains take them; Create draws them
+  up to a quarter of a block off along the curve, so marks lined up across parallel curves did not look lined up.
 - Pauses between recordings in speaker announcements were about 0.1-0.15 s longer than set, and recordings without
   a pause had such a gap too: the next recording now starts right at the end of the one before (counted from its
   length).

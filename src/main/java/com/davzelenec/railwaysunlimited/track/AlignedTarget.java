@@ -69,11 +69,13 @@ public interface AlignedTarget {
 
 	/**
 	 * How far the exact point is from where Create draws the point's marker (the middle of the targeted block, or
-	 * the step of the curve): the marker is drawn moved by this. Zero when not lined up.
+	 * the step of the curve): the marker is drawn moved by this. For a point not lined up on a curve, the exact point
+	 * is where Create's track graph has it, (segment + 1) / 2 blocks along the curve, which Create draws up to a
+	 * quarter of a block off; elsewhere it is zero when not lined up.
 	 */
 	static Vec3 shift(Level level, TrackTargetingBehaviour<?> target) {
 		Vec3 aligned = ((AlignedTarget) target).railwaysUnlimited$aligned();
-		if (aligned == null)
+		if (aligned == null && target.getTargetBezier() == null)
 			return Vec3.ZERO;
 		BlockPos pos = target.getGlobalPosition();
 		BlockState state = level.getBlockState(pos);
@@ -89,6 +91,11 @@ public interface AlignedTarget {
 				return Vec3.ZERO;
 			double length = Mth.floor(curve.getLength() * 2);
 			marker = curve.getPosition((bezier.segment() + 1) / length);
+			if (aligned == null) {
+				if (curve.getLength() <= 0)
+					return Vec3.ZERO;
+				aligned = curve.getPosition(Mth.clamp((bezier.segment() + 1) / 2.0 / curve.getLength(), 0, 1));
+			}
 		} else {
 			marker = Vec3.atBottomCenterOf(pos).add(0, track.getElevationAtCenter(level, pos, state), 0);
 		}
