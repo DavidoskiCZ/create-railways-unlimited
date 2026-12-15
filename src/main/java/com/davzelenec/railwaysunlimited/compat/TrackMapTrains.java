@@ -83,12 +83,17 @@ public final class TrackMapTrains {
 
 	/** The map's train data (JSON) with our values added to each train we know. */
 	public static String addToTrainData(String json) {
-		if (!active || json == null || !json.contains("\"trains\""))
+		String signs = TrackMapSigns.token();
+		if (!active && signs == null || json == null || !json.contains("\"trains\""))
 			return json;
 		try {
 			JsonElement root = JsonParser.parseString(json);
 			if (!root.isJsonObject() || !root.getAsJsonObject().has("trains"))
 				return json;
+			if (signs != null)
+				root.getAsJsonObject().addProperty("railwaysUnlimitedSigns", signs);
+			if (!active)
+				return root.toString();
 			JsonArray trains = root.getAsJsonObject().getAsJsonArray("trains");
 			for (JsonElement element : trains) {
 				JsonObject train = element.getAsJsonObject();
@@ -117,9 +122,23 @@ public final class TrackMapTrains {
 	 * classes added at its end. Unchanged when the option is off or the script is not the one we know.
 	 */
 	public static byte[] patchScript(byte[] script) {
-		if (!wanted())
+		boolean signs = TrackMapSigns.wanted();
+		if (!wanted() && !signs)
 			return script;
 		String js = new String(script, StandardCharsets.UTF_8);
+		if (wanted())
+			js = patchTrains(js);
+		if (signs) {
+			String hook = "const dmgr = new DataManager()";
+			if (js.contains(hook))
+				js = js.replace(hook, hook + "; window.railwaysUnlimitedData = dmgr") + TrackMapSigns.script();
+			else
+				RailwaysUnlimited.LOGGER.warn("Create Track Map's script has changed; speed signs are not drawn");
+		}
+		return js.getBytes(StandardCharsets.UTF_8);
+	}
+
+	private static String patchTrains(String js) {
 		String newline = js.contains("\r\n") ? "\r\n" : "\n";
 		String label = "(train." + FIELD + " && train." + FIELD + ".label ? train." + FIELD + ".label : train.name)";
 		String[][] changes = {
@@ -136,7 +155,7 @@ public final class TrackMapTrains {
 				if (!warned)
 					RailwaysUnlimited.LOGGER.warn("Create Track Map's script has changed; trains are drawn as it does");
 				warned = true;
-				return script;
+				return js;
 			}
 			js = js.replace(change[0], change[1]);
 		}
@@ -163,6 +182,6 @@ public final class TrackMapTrains {
 			+ "    }).catch(() => {})\n"
 			+ "  }, 1000)\n"
 			+ "})()\n";
-		return js.getBytes(StandardCharsets.UTF_8);
+		return js;
 	}
 }

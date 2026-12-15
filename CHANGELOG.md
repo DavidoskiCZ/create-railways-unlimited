@@ -14,6 +14,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   on when it is played again: the recording that was playing plays again from its start, then the rest of the
   queue with its jingles. Announcements tried in the editor are not kept; speakers on trains are found again on
   their train.
+- Speed signs on Create Track Map's web map: small icons beside the track on the side the sign stands, showing its
+  first two boards like in the world ("+N" for more rules), a small square when zoomed out. Hovering one tells
+  what it says now to passenger and freight trains, straight on and into a branch (by the weather and time of
+  day), and lists all its rules, in Czech or English by the browser. It has its own layer to switch it off, and a
+  server option ("Track Map: speed signs", on by default). The map fetches the signs again only when they change.
 
 ### Fixed
 - Pauses between recordings in speaker announcements were about 0.1-0.15 s longer than set, and recordings without

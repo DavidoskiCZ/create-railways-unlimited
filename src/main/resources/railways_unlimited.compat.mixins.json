@@ -17,6 +17,7 @@
     "navigator.TerminusStopoversMixin",
     "navigator.RestoredTimetableMixin",
     "navigator.KeepDelaysMixin",
+    "trackmap.TrackMapSignalDataMixin",
     "trackmap.TrackMapTrainDataMixin",
     "trackmap.TrackMapScriptMixin"
   ],

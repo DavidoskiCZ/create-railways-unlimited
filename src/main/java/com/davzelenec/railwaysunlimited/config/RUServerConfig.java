@@ -16,6 +16,7 @@ public final class RUServerConfig {
 	public static final ModConfigSpec.BooleanValue REAL_CLOCK;
 	public static final ModConfigSpec.BooleanValue KEEP_DELAYS;
 	public static final ModConfigSpec.BooleanValue TRACK_MAP_TRAINS;
+	public static final ModConfigSpec.BooleanValue TRACK_MAP_SIGNS;
 	public static final ModConfigSpec.IntValue TRACK_MAP_LATE_SECONDS;
 	public static final ModConfigSpec.IntValue TRACK_MAP_VERY_LATE_SECONDS;
 
@@ -94,6 +95,11 @@ public final class RUServerConfig {
 			.comment("Delay from which a train is drawn red on Create Track Map's map, in seconds.")
 			.translation("railways_unlimited.configuration.trackMapVeryLateSeconds")
 			.defineInRange("veryLateSeconds", 300, 1, 86400);
+		TRACK_MAP_SIGNS = builder
+			.comment("With Create Track Map installed: its web map draws the speed signs as small icons beside the track,",
+				"and hovering one tells what it says to each kind of train now and all its rules.")
+			.translation("railways_unlimited.configuration.trackMapSigns")
+			.define("signs", true);
 		builder.pop();
 		SPEC = builder.build();
 	}

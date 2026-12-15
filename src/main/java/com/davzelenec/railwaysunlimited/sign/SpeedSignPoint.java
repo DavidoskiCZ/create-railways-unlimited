@@ -43,6 +43,18 @@ public class SpeedSignPoint extends TrackEdgePoint {
 		return front ? 1 : 0;
 	}
 
+	/** Where the sign of this side stands, or null when this side has none. */
+	@Nullable
+	public BlockPos signPos(boolean front) {
+		return signs[index(front)];
+	}
+
+	/** The dimension of its track, once known. */
+	@Nullable
+	public ResourceKey<Level> dimension() {
+		return dimension;
+	}
+
 	public SignRules getRules(boolean front) {
 		return rules[index(front)];
 	}

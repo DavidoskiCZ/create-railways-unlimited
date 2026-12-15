@@ -142,6 +142,8 @@ None of these is required.
   delays; client options for times with seconds and both arrival and departure times.
 - **Steam 'n' Rails:** preview by track type; passing triggers react to its "Waypoint through Station".
 - **Create Track Map:** a server option shows a train's line, destination and delay colour on the web map.
+- **Speed signs on Create Track Map:** the web map draws speed signs as small icons beside the track (a server
+  option, on by default); hovering one tells what it says to each kind of train now and lists its rules.
 
 ## How it works
 
