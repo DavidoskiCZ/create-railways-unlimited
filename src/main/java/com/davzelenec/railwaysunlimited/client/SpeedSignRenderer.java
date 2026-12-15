@@ -28,6 +28,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -71,8 +72,11 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		if (!(level.getBlockState(targetPosition).getBlock() instanceof ITrackBlock))
 			return;
 		ms.pushPose();
-		ms.translate(targetPosition.getX() - be.getBlockPos().getX(), targetPosition.getY() - be.getBlockPos().getY(),
-			targetPosition.getZ() - be.getBlockPos().getZ());
+		// lined up with the track alongside: at its exact point
+		Vec3 shift = com.davzelenec.railwaysunlimited.track.AlignedTarget.shift(level, target);
+		ms.translate(targetPosition.getX() - be.getBlockPos().getX() + shift.x,
+			targetPosition.getY() - be.getBlockPos().getY() + shift.y,
+			targetPosition.getZ() - be.getBlockPos().getZ() + shift.z);
 		TrackTargetingBehaviour.render(level, targetPosition, target.getTargetDirection(), target.getTargetBezier(), ms,
 			buffer, light, overlay,
 			be.isShared() ? RenderedTrackOverlayType.DUAL_SIGNAL : RenderedTrackOverlayType.SIGNAL, 1);

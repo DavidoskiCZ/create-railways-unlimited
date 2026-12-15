@@ -19,6 +19,11 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   what it says now to passenger and freight trains, straight on and into a branch (by the weather and time of
   day), and lists all its rules, in Czech or English by the browser. It has its own layer to switch it off, and a
   server option ("Track Map: speed signs", on by default). The map fetches the signs again only when they change.
+- Lining up speed signs and train signals with the track alongside: hold Left Alt (rebindable) with a speed sign
+  or a signal and click a track, and the spot goes level with the nearest sign or signal on a parallel track, also
+  partway along angled track. A blue line shows it while the key is held. A speed sign is then put up like its
+  neighbour (same distance and side from the track, the same post height picked in advance, you confirm it); a
+  signal block is placed anywhere as usual.
 
 ### Fixed
 - Pauses between recordings in speaker announcements were about 0.1-0.15 s longer than set, and recordings without

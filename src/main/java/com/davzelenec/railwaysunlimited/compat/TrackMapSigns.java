@@ -107,7 +107,7 @@ public final class TrackMapSigns {
 			return;
 		double t = Math.clamp(point.getLocationOn(edge) / edge.getLength(), 0, 1);
 		Vec3 at = edge.getPosition(graph, t);
-		Vec3 way = edge.getDirectionAt(t);
+		Vec3 way = edge.getDirectionAt(t * edge.getLength());
 		String dimension = first.getLocation().getDimension().location().toString();
 		for (boolean front : new boolean[] { true, false }) {
 			BlockPos sign = point.signPos(front);

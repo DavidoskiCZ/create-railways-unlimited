@@ -42,8 +42,28 @@ public class RailwaysUnlimitedClient {
 	public static final KeyMapping SNAP_MENU = new KeyMapping("key.railways_unlimited.snap_menu",
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "key.categories.railways_unlimited");
 
+	/** Counts only with track in the main hand, so the align key may share Left Alt. */
+	private static final net.neoforged.neoforge.client.settings.IKeyConflictContext HOLDING_TRACK =
+		new net.neoforged.neoforge.client.settings.IKeyConflictContext() {
+			@Override
+			public boolean isActive() {
+				Minecraft mc = Minecraft.getInstance();
+				return mc.player != null && net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME.isActive()
+					&& com.simibubi.create.AllTags.AllBlockTags.TRACKS.matches(mc.player.getMainHandItem());
+			}
+
+			@Override
+			public boolean conflicts(net.neoforged.neoforge.client.settings.IKeyConflictContext other) {
+				return other == this;
+			}
+		};
+
 	public static final KeyMapping STRAIGHT_TRACK = new KeyMapping("key.railways_unlimited.straight_track",
-		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.railways_unlimited");
+		HOLDING_TRACK, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.railways_unlimited");
+
+	/** Held while clicking track with a speed sign or signal: line it up with the track alongside. */
+	public static final KeyMapping ALIGN_TARGET = new KeyMapping("key.railways_unlimited.align_target",
+		AlignClient.CONTEXT, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.railways_unlimited");
 
 	/** Held while placing: end at the start's height. GLFW names keys by their US position; on a Czech (QWERTZ)
 	 * keyboard this is the key labelled Y, right above Alt. */
@@ -76,6 +96,7 @@ public class RailwaysUnlimitedClient {
 		modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
 			event.register(SNAP_MENU);
 			event.register(STRAIGHT_TRACK);
+			event.register(ALIGN_TARGET);
 			event.register(KEEP_HEIGHT);
 			event.register(KEEP_GRADE);
 			event.register(PARALLEL_TRACK);
@@ -91,6 +112,8 @@ public class RailwaysUnlimitedClient {
 		});
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, SignHeightPicker::click);
+		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
+			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AlignClient::click);
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AnchorClicks::syncLook);
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> onClientTick());
@@ -118,6 +141,7 @@ public class RailwaysUnlimitedClient {
 		LocalPlayer player = mc.player;
 		JointDebugView.tick();
 		SignHeightPicker.tick();
+		AlignClient.tick();
 		SpeakerOutlines.tick();
 		SpeakerRanges.tick();
 		SpeakerSequencer.tick();

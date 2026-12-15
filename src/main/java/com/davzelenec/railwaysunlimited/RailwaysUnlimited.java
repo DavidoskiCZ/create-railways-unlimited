@@ -169,6 +169,12 @@ public class RailwaysUnlimited {
 			.playToServer(com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload.TYPE,
 				com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload.STREAM_CODEC,
 				com.davzelenec.railwaysunlimited.network.SpeedSignHeightPayload::handle)
+			.playToServer(com.davzelenec.railwaysunlimited.network.AlignTrackTargetPayload.TYPE,
+				com.davzelenec.railwaysunlimited.network.AlignTrackTargetPayload.STREAM_CODEC,
+				com.davzelenec.railwaysunlimited.network.AlignTrackTargetPayload::handle)
+			.playToClient(com.davzelenec.railwaysunlimited.network.SpeedSignPickHeightPayload.TYPE,
+				com.davzelenec.railwaysunlimited.network.SpeedSignPickHeightPayload.STREAM_CODEC,
+				com.davzelenec.railwaysunlimited.network.SpeedSignPickHeightPayload::handleOnClient)
 			.playToClient(com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload.TYPE,
 				com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload.STREAM_CODEC,
 				com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload::handleOnClient)

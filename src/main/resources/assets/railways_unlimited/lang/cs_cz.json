@@ -74,6 +74,7 @@
   "key.categories.railways_unlimited": "Create: Railways Unlimited",
   "key.railways_unlimited.snap_menu": "Krok úhlu kolejí (brýle + kolej v ruce)",
   "key.railways_unlimited.straight_track": "Držet pro rovnou kolej při napojování",
+  "key.railways_unlimited.align_target": "Zarovnat se sousední kolejí (držet při kliknutí značkou nebo návěstidlem na kolej)",
   "railways_unlimited.hint.hold": "Drž: %1$s, %2$s, %3$s, %4$s",
   "railways_unlimited.hint.maximized_turn": "%1$s - největší zatáčka",
   "railways_unlimited.hint.straight": "%1$s - rovně",
@@ -735,5 +736,9 @@
   "railways_unlimited.ponder.speed_sign.text_10": "Šipky posunou pravidlo nahoru nebo dolů, ✕ ho smaže; Kopírovat a Vložit přenesou pravidla na jiné značky",
   "railways_unlimited.ponder.speed_sign.text_11": "Vlaky jedoucí podle jízdního řádu brzdí před nižším limitem. Vyšší limit nebo zrušení platí, až značku mine konec vlaku",
   "railways_unlimited.ponder.speed_sign.text_12": "Ručně řízený vlak dobrzdí na limit, který ukáže jeho ukazatel rychlosti. Zastavení ve stanici všechna omezení ruší",
-  "railways_unlimited.ponder.speed_sign.text_13": "Dvě značky pro opačné směry mohou sdílet jedno místo koleje; jízdní doby v jízdním řádu se značkami počítají"
+  "railways_unlimited.ponder.speed_sign.text_13": "Dvě značky pro opačné směry mohou sdílet jedno místo koleje; jízdní doby v jízdním řádu se značkami počítají",
+  "railways_unlimited.align.none": "Na sousední koleji není rychlostník ani návěstidlo, ke kterému zarovnat",
+  "railways_unlimited.align.set": "Zarovnáno s %s na sousední koleji",
+  "railways_unlimited.align.sign": "rychlostníkem",
+  "railways_unlimited.align.signal": "návěstidlem"
 }

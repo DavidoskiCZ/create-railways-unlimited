@@ -74,6 +74,7 @@
   "key.categories.railways_unlimited": "Create: Railways Unlimited",
   "key.railways_unlimited.snap_menu": "Track angle step (goggles + track in hand)",
   "key.railways_unlimited.straight_track": "Hold for straight track while connecting",
+  "key.railways_unlimited.align_target": "Line up with the track alongside (hold, clicking track with a speed sign or signal)",
   "railways_unlimited.hint.hold": "Hold: %1$s, %2$s, %3$s, %4$s",
   "railways_unlimited.hint.maximized_turn": "%1$s - maximized turn",
   "railways_unlimited.hint.straight": "%1$s - straight",
@@ -735,5 +736,9 @@
   "railways_unlimited.ponder.speed_sign.text_10": "The arrows move a rule up or down, ✕ removes it; Copy and Paste carry the rules to other signs",
   "railways_unlimited.ponder.speed_sign.text_11": "Trains driven by a schedule brake before a lower limit. A higher limit or a cancel holds once their rear has passed the sign",
   "railways_unlimited.ponder.speed_sign.text_12": "A train driven by hand brakes down to the limit, shown on its speed gauge. Stopping at a station ends all limits",
-  "railways_unlimited.ponder.speed_sign.text_13": "Two signs for opposite directions can share one spot of the track; travel times in the timetable count with the signs"
+  "railways_unlimited.ponder.speed_sign.text_13": "Two signs for opposite directions can share one spot of the track; travel times in the timetable count with the signs",
+  "railways_unlimited.align.none": "No speed sign or signal on a track alongside to line up with",
+  "railways_unlimited.align.set": "Lined up with the %s on the track alongside",
+  "railways_unlimited.align.sign": "speed sign",
+  "railways_unlimited.align.signal": "signal"
 }

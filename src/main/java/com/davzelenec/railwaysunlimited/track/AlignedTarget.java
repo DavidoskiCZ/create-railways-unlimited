@@ -1,0 +1,98 @@
+package com.davzelenec.railwaysunlimited.track;
+
+import javax.annotation.Nullable;
+
+import com.simibubi.create.content.trains.track.BezierConnection;
+import com.simibubi.create.content.trains.track.BezierTrackPointLocation;
+import com.simibubi.create.content.trains.track.ITrackBlock;
+import com.simibubi.create.content.trains.track.TrackBlockEntity;
+import com.simibubi.create.content.trains.track.TrackTargetingBehaviour;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The exact point of a track-targeting block lined up by {@link TrackAlignment}, kept with its
+ * {@link TrackTargetingBehaviour} (see TrackTargetingBehaviourMixin) and, between the click on the track and the
+ * placing, with the item.
+ */
+public interface AlignedTarget {
+	/** Key of the point: in the block entity's data and in the item's custom data. World coordinates. */
+	String KEY = "RailwaysUnlimitedAligned";
+
+	@Nullable
+	Vec3 railwaysUnlimited$aligned();
+
+	void railwaysUnlimited$setAligned(@Nullable Vec3 point);
+
+	static ListTag write(Vec3 point) {
+		ListTag list = new ListTag();
+		list.add(DoubleTag.valueOf(point.x));
+		list.add(DoubleTag.valueOf(point.y));
+		list.add(DoubleTag.valueOf(point.z));
+		return list;
+	}
+
+	@Nullable
+	static Vec3 read(CompoundTag tag) {
+		if (!tag.contains(KEY, Tag.TAG_LIST))
+			return null;
+		ListTag list = tag.getList(KEY, Tag.TAG_DOUBLE);
+		return list.size() == 3 ? new Vec3(list.getDouble(0), list.getDouble(1), list.getDouble(2)) : null;
+	}
+
+	/** The point the item was lined up to, or null. */
+	@Nullable
+	static Vec3 ofItem(ItemStack stack) {
+		CustomData data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+		return data == null ? null : read(data.copyTag());
+	}
+
+	static void setOnItem(ItemStack stack, @Nullable Vec3 point) {
+		if (point == null) {
+			if (ofItem(stack) != null)
+				CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(KEY));
+			return;
+		}
+		CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, stack,
+			tag -> tag.put(KEY, write(point)));
+	}
+
+	/**
+	 * How far the exact point is from where Create draws the point's marker (the middle of the targeted block, or
+	 * the step of the curve): the marker is drawn moved by this. Zero when not lined up.
+	 */
+	static Vec3 shift(Level level, TrackTargetingBehaviour<?> target) {
+		Vec3 aligned = ((AlignedTarget) target).railwaysUnlimited$aligned();
+		if (aligned == null)
+			return Vec3.ZERO;
+		BlockPos pos = target.getGlobalPosition();
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof ITrackBlock track))
+			return Vec3.ZERO;
+		Vec3 marker;
+		BezierTrackPointLocation bezier = target.getTargetBezier();
+		if (bezier != null) {
+			if (!(level.getBlockEntity(pos) instanceof TrackBlockEntity tbe))
+				return Vec3.ZERO;
+			BezierConnection curve = tbe.getConnections().get(bezier.curveTarget());
+			if (curve == null)
+				return Vec3.ZERO;
+			double length = Mth.floor(curve.getLength() * 2);
+			marker = curve.getPosition((bezier.segment() + 1) / length);
+		} else {
+			marker = Vec3.atBottomCenterOf(pos).add(0, track.getElevationAtCenter(level, pos, state), 0);
+		}
+		Vec3 shift = aligned.subtract(marker);
+		return shift.lengthSqr() > 16 * 16 ? Vec3.ZERO : shift;
+	}
+}

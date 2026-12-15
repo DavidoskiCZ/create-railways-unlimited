@@ -53,6 +53,10 @@ aiming at track with track in hand, so other mods can use the key elsewhere.
   in unloaded chunks.
 - **A train driven by hand** brakes down to the limit, and its speed gauge is hatched from the limit on.
 - **Timetables:** travel times and arrival estimates count with the signs (see below).
+- **Line up with the track alongside:** hold **Left Alt** (rebindable) with a speed sign or a train signal and click
+  a track: the spot goes level with the nearest sign or signal on a parallel track, even partway along an angled
+  block; a blue line shows it first. A speed sign then also stands where its neighbour stands, moved over by the
+  track spacing and with its post height picked in advance; a signal block is placed wherever you like.
 - Who may change signs is set like for speakers. Recipe: an iron sheet over a stick makes two.
 
 Hold **W** over the sign for a Ponder scene.
