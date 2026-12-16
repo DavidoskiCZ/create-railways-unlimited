@@ -65,6 +65,22 @@ aiming at track with track in hand, so other mods can use the key elsewhere.
 
 Hold **W** over the sign for a Ponder scene.
 
+## Light signals
+
+A head of three lamps, yellow, green and red from the top, showing what a Create train signal shows (red blinks
+while the signal is invalid; an unlinked head is dark).
+
+1. **Link:** right-click a train signal with the light signal.
+2. **Place** within 32 blocks of it: on top of a block it stands on a post 1–10 blocks tall like a speed sign and
+   faces the signal's trains at the exact angle of the track; against the side of a block it hangs from it; click
+   the top of the linked signal again to put it right on the signal. Many heads can show one signal.
+3. **With a speed sign:** click a speed sign with it to mount it on the sign: the upper half of the board puts it
+   above the boards, the post or the lower half below them; on a sign hanging on a block it hangs under the
+   boards. Put the sign up first. A speed sign (or another light signal) placed under a light signal hanging on a
+   block hangs under it. Sneak + right-click the sign with an empty hand takes mounted light signals off.
+
+Recipe: an iron sheet and a nixie tube.
+
 ## Speakers
 
 ### Getting started

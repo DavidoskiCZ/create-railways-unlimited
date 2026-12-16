@@ -30,6 +30,14 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   kind, the weather, the time and its way at the switch), "---" for no limit. It blinks while the train is faster
   than the limit and is dark without a train. Yellow at first; right-click it with any dye to change the colour
   (uses up the dye). Works on a post and hanging from a block; trains keep to it as to any sign.
+- Light signal: a head of three lamps (yellow, green, red from the top) showing what a Create train signal shows,
+  red blinking while the signal is invalid. Right-click a train signal with it to link it, then place it within 32
+  blocks: on a post 1–10 blocks tall like a speed sign (facing the signal's trains at the exact angle of the
+  track), hanging on the side of a block, or on top of the signal itself (click its top again). Click a speed
+  sign with it to mount it on the sign: the upper half of the board puts it above, the post or the lower half
+  below, and under a sign hanging on a block. A speed sign or light signal placed under one hanging on a block
+  hangs under it. Sneak + right-click the sign with an empty hand takes mounted light signals off. Recipe: an iron
+  sheet and a nixie tube.
 
 ### Fixed
 - Marks of signals and speed signs on curved track are drawn exactly where trains take them; Create draws them

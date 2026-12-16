@@ -747,5 +747,16 @@
   "railways_unlimited.speed_sign.look.tooltip": "Tabule: ukazuje všechna svá pravidla.\nSvítící: skříňka se svítícími body, která se rozsvítí pro nejbližší vlak jedoucí ke značce a ukáže rychlost platnou pro ten vlak (--- bez omezení). Bliká, když jede vlak moc rychle, a bez vlaku je tmavá. Pravým kliknutím barvivem změníš barvu.",
   "railways_unlimited.configuration.speedSign": "Rychlostníky",
   "railways_unlimited.configuration.litSignRange": "Dosah svítícího rychlostníku",
-  "railways_unlimited.configuration.litSignRange.tooltip": "Svítící rychlostník se rozsvítí pro nejbližší vlak, který k němu jede, do této vzdálenosti po koleji, v blocích; i pro vlak stojící ve stanici před ním."
+  "railways_unlimited.configuration.litSignRange.tooltip": "Svítící rychlostník se rozsvítí pro nejbližší vlak, který k němu jede, do této vzdálenosti po koleji, v blocích; i pro vlak stojící ve stanici před ním.",
+  "block.railways_unlimited.light_signal": "Světelné návěstidlo",
+  "railways_unlimited.light_signal.linked": "Propojeno s tímto návěstidlem. Postav světelné návěstidlo do %s bloků, klikni na vršek návěstidla a postaví se na něj, nebo klikni na rychlostník a připevní se na něj",
+  "railways_unlimited.light_signal.not_linked": "Není propojeno s návěstidlem: zůstane tmavé. Nejdřív s ním klikni pravým na vlakové návěstidlo",
+  "railways_unlimited.light_signal.link_first": "Nejdřív klikni světelným návěstidlem pravým na vlakové návěstidlo",
+  "railways_unlimited.light_signal.too_far": "Moc daleko od svého návěstidla (nejvýš %s bloků)",
+  "railways_unlimited.light_signal.taken_above": "Nad tímto rychlostníkem už světelné návěstidlo je",
+  "railways_unlimited.light_signal.taken_below": "Pod tímto rychlostníkem už světelné návěstidlo je",
+  "railways_unlimited.light_signal.mounted_above": "Světelné návěstidlo připevněno nad rychlostník (sundáš ho kliknutím pravým s prázdnou rukou se Shiftem)",
+  "railways_unlimited.light_signal.mounted_below": "Světelné návěstidlo připevněno pod rychlostník (sundáš ho kliknutím pravým s prázdnou rukou se Shiftem)",
+  "railways_unlimited.light_signal.tooltip.unlinked": "Klikni pravým na vlakové návěstidlo a propojí se",
+  "railways_unlimited.light_signal.tooltip.linked": "Propojeno s návěstidlem na %s %s %s"
 }

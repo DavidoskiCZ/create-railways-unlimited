@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    { "item": "create:iron_sheet" },
+    { "item": "create:nixie_tube" }
+  ],
+  "result": { "id": "railways_unlimited:light_signal", "count": 1 }
+}

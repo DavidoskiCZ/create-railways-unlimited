@@ -12,6 +12,7 @@ import com.davzelenec.railwaysunlimited.sign.LitSpeedSigns;
 import com.davzelenec.railwaysunlimited.sign.SignRules;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
+import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -51,7 +52,7 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 	}
 
 	/** Sizes in pixels (sixteenths of a block). */
-	private static final float BOARD_W = 12, BOARD_H = 10, PLATE_W = 12, PLATE_H = 7, GAP = 1, DEPTH = 1, ROD_W = 2;
+	private static final float BOARD_W = 12, BOARD_H = 10, PLATE_W = 12, PLATE_H = 7, GAP = 1, DEPTH = 1;
 
 	/** The lit box and its light dots, in pixels. */
 	private static final float LIT_W = 13, LIT_H = 7, PITCH = 0.7f, DOT = 0.55f;
@@ -125,14 +126,18 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		ms.mulPose(Axis.YP.rotationDegrees(180));
 		ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
 
+		float bottom;
 		if (be.isLit()) {
 			litBox(be, level, ms, buffer, light);
-			if (wall)
-				rod(ms, buffer, light, LIT_H);
-			ms.popPose();
-			return;
-		}
+			bottom = LIT_H;
+		} else
+			bottom = boards(be, ms, buffer, light);
+		heads(be, level, ms, buffer, light, wall, bottom);
+		ms.popPose();
+	}
 
+	/** The boards and plates for the rules. @return where the last one ends (pixels down) */
+	private float boards(SpeedSignBlockEntity be, PoseStack ms, MultiBufferSource buffer, int light) {
 		List<SignRules.Rule> rules = be.getRules().rules();
 		if (rules.isEmpty())
 			board(ms, buffer, light, 0);
@@ -153,9 +158,31 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 			}
 			y += GAP;
 		}
+		return Math.max(BOARD_H, y - GAP);
+	}
+
+	/**
+	 * Light signal heads mounted on the sign: one above the boards (the post goes on up behind it) and one below
+	 * them; and for a sign hanging on a block the bar behind, down to the last thing hanging, up to what it hangs
+	 * under.
+	 */
+	private static void heads(SpeedSignBlockEntity be, Level level, PoseStack ms, MultiBufferSource buffer,
+							  int light, boolean wall, float bottom) {
+		float rodBottom = bottom;
+		for (SignalHeads.Mounted head : be.getHeads()) {
+			float top = head.above() ? -1 - SignalHeadRenderer.HEIGHT : bottom + 1;
+			ms.pushPose();
+			ms.translate(0, top, 0);
+			SignalHeadRenderer.render(ms, buffer, light, SignalHeads.state(level, head.signal()), level.getGameTime());
+			ms.popPose();
+			if (head.above())
+				SignalHeadRenderer.rod(ms, buffer, light, top, 0, -SignalHeadRenderer.DEPTH);
+			else
+				rodBottom = top + SignalHeadRenderer.HEIGHT;
+		}
 		if (wall)
-			rod(ms, buffer, light, Math.max(BOARD_H, y - GAP));
-		ms.popPose();
+			SignalHeadRenderer.rod(ms, buffer, light, LightSignalRenderer.hangsUnderAnother(level, be) ? -2 : 0,
+				rodBottom, -DEPTH);
 	}
 
 	/**
@@ -209,17 +236,6 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 			consumer.addVertex(pose, corners[i][0], corners[i][1], z).setColor(color).setLight(light);
 		for (int i = 3; i >= 0; i--)
 			consumer.addVertex(pose, corners[i][0], corners[i][1], z).setColor(color).setLight(light);
-	}
-
-	/**
-	 * Behind the boards of a sign hanging on a block, between them and the block: a bar they are fixed to, from the
-	 * top down to the bottom of the last one, so boards below the block do not float.
-	 */
-	private static void rod(PoseStack ms, MultiBufferSource buffer, int light, float bottom) {
-		ms.pushPose();
-		ms.translate(0, 0, -DEPTH);
-		box(ms, buffer, light, METAL, -ROD_W / 2, 0, ROD_W / 2, bottom);
-		ms.popPose();
 	}
 
 	private static void board(PoseStack ms, MultiBufferSource buffer, int light, float y) {

@@ -747,5 +747,16 @@
   "railways_unlimited.speed_sign.look.tooltip": "Boards: shows all its rules.\nLit: a box of light dots that lights up for the nearest train coming towards the sign and shows the limit for that train (--- for no limit). It blinks while the train is too fast and is dark without a train. Right-click it with a dye to change the colour.",
   "railways_unlimited.configuration.speedSign": "Speed signs",
   "railways_unlimited.configuration.litSignRange": "Lit sign range",
-  "railways_unlimited.configuration.litSignRange.tooltip": "A lit speed sign lights up for the nearest train coming towards it within this distance along the track, in blocks; also for a train standing in a station before it."
+  "railways_unlimited.configuration.litSignRange.tooltip": "A lit speed sign lights up for the nearest train coming towards it within this distance along the track, in blocks; also for a train standing in a station before it.",
+  "block.railways_unlimited.light_signal": "Light Signal",
+  "railways_unlimited.light_signal.linked": "Linked to this signal. Place the light signal within %s blocks, click the top of the signal to put it on it, or click a speed sign to mount it there",
+  "railways_unlimited.light_signal.not_linked": "Not linked to a signal: it stays dark. Right-click a train signal with it first",
+  "railways_unlimited.light_signal.link_first": "Right-click a train signal with the light signal first",
+  "railways_unlimited.light_signal.too_far": "Too far from its signal (at most %s blocks)",
+  "railways_unlimited.light_signal.taken_above": "There is a light signal above this sign already",
+  "railways_unlimited.light_signal.taken_below": "There is a light signal below this sign already",
+  "railways_unlimited.light_signal.mounted_above": "Light signal mounted above the sign (sneak + right-click the sign with an empty hand to take it off)",
+  "railways_unlimited.light_signal.mounted_below": "Light signal mounted below the sign (sneak + right-click the sign with an empty hand to take it off)",
+  "railways_unlimited.light_signal.tooltip.unlinked": "Right-click a train signal to link",
+  "railways_unlimited.light_signal.tooltip.linked": "Linked to the signal at %s %s %s"
 }

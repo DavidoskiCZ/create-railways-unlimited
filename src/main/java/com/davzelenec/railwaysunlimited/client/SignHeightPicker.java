@@ -51,7 +51,7 @@ public final class SignHeightPicker {
 			return;
 		}
 		BlockState state = mc.level.getBlockState(sign);
-		if (!(state.getBlock() instanceof SpeedSignBlock) || state.getValue(SpeedSignBlock.WALL)
+		if (!SpeedSignBlock.isMast(state) || state.getValue(SpeedSignBlock.WALL)
 			|| mc.player.distanceToSqr(Vec3.atCenterOf(sign)) > MAX_DISTANCE * MAX_DISTANCE) {
 			stop(mc);
 			return;

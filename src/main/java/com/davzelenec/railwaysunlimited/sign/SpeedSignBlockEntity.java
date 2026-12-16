@@ -1,10 +1,13 @@
 package com.davzelenec.railwaysunlimited.sign;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
+import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.simibubi.create.Create;
 import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
 import com.simibubi.create.content.contraptions.StructureTransform;
@@ -20,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
@@ -41,6 +45,8 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	private boolean lit;
 	/** The colour of the light dots. */
 	private DyeColor color = DEFAULT_COLOR;
+	/** Light signal heads mounted on the sign: at most one above its boards and one below. */
+	private final List<SignalHeads.Mounted> heads = new ArrayList<>();
 	/** What a lit sign shows now, from the server. */
 	private LitSpeedSigns.Shown shown = LitSpeedSigns.Shown.OFF;
 
@@ -106,6 +112,28 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		notifyUpdate();
 	}
 
+	public List<SignalHeads.Mounted> getHeads() {
+		return heads;
+	}
+
+	/** Mounts a light signal head. @return false when there is one at that place already */
+	public boolean mount(SignalHeads.Mounted head) {
+		if (heads.stream().anyMatch(other -> other.above() == head.above()))
+			return false;
+		heads.add(head);
+		notifyUpdate();
+		return true;
+	}
+
+	/** Takes all mounted heads off. @return how many there were */
+	public int unmountAll() {
+		int count = heads.size();
+		heads.clear();
+		if (count > 0)
+			notifyUpdate();
+		return count;
+	}
+
 	public LitSpeedSigns.Shown getShown() {
 		return shown;
 	}
@@ -129,36 +157,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	 */
 	@Nullable
 	public Float trackYaw() {
-		if (level == null)
-			return null;
-		BlockPos trackPos = edgePoint.getGlobalPosition();
-		BlockState trackState = level.getBlockState(trackPos);
-		if (!(trackState.getBlock() instanceof ITrackBlock track))
-			return null;
-		Vec3 travel;
-		BezierTrackPointLocation bezier = edgePoint.getTargetBezier();
-		if (bezier != null) {
-			if (!(level.getBlockEntity(trackPos) instanceof TrackBlockEntity trackBE))
-				return null;
-			BezierConnection curve = trackBE.getConnections().get(bezier.curveTarget());
-			if (curve == null)
-				return null;
-			// the same point of the curve Create marks
-			double length = Mth.floor(curve.getLength() * 2);
-			int segment = bezier.segment() + 1;
-			travel = curve.getPosition((segment + 1) / length).subtract(curve.getPosition((segment - 1) / length))
-				.scale(edgePoint.getTargetDirection().getStep());
-		} else {
-			List<Vec3> axes = track.getTrackAxes(level, trackPos, trackState);
-			if (axes.isEmpty())
-				return null;
-			travel = axes.get(0).scale(edgePoint.getTargetDirection().getStep());
-		}
-		// facing the way the track link's arrow points
-		double x = travel.x, z = travel.z;
-		if (x * x + z * z < 1e-8)
-			return null;
-		return (float) Math.toDegrees(Math.atan2(-x, z));
+		return level == null ? null : LightSignalBlock.trackYaw(level, edgePoint);
 	}
 
 	@Override
@@ -200,6 +199,12 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			tag.putFloat("Yaw", yaw);
 		if (lit)
 			tag.putBoolean("Lit", true);
+		if (!heads.isEmpty()) {
+			ListTag list = new ListTag();
+			for (SignalHeads.Mounted head : heads)
+				list.add(head.write(worldPosition));
+			tag.put("SignalHeads", list);
+		}
 		if (color != DEFAULT_COLOR)
 			tag.putString("Color", color.getSerializedName());
 		if (clientPacket) {
@@ -216,6 +221,13 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			: SignRules.DEFAULT;
 		yaw = tag.contains("Yaw", Tag.TAG_FLOAT) ? Mth.wrapDegrees(tag.getFloat("Yaw")) : Float.NaN;
 		lit = tag.getBoolean("Lit");
+		heads.clear();
+		ListTag list = tag.getList("SignalHeads", Tag.TAG_COMPOUND);
+		for (int i = 0; i < list.size(); i++) {
+			SignalHeads.Mounted head = SignalHeads.Mounted.read(list.getCompound(i), worldPosition);
+			if (head != null && heads.stream().noneMatch(other -> other.above() == head.above()))
+				heads.add(head);
+		}
 		color = DyeColor.byName(tag.getString("Color"), DEFAULT_COLOR);
 		if (clientPacket) {
 			shared = tag.getBoolean("Shared");

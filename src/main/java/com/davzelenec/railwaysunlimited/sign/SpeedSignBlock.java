@@ -7,6 +7,8 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.client.SpeedSignScreen;
+import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+import com.davzelenec.railwaysunlimited.signal.LightSignalItem;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
@@ -56,7 +58,7 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	public static final int MAX_HEIGHT = 10;
 	public static final IntegerProperty HEIGHT = IntegerProperty.create("height", 1, MAX_HEIGHT);
 
-	static final Map<Direction, VoxelShape> POST = new EnumMap<>(Direction.class);
+	public static final Map<Direction, VoxelShape> POST = new EnumMap<>(Direction.class);
 	static final Map<Direction, VoxelShape> POST_WITH_BOARD = new EnumMap<>(Direction.class);
 	private static final Map<Direction, VoxelShape> WALL_SHAPES = new EnumMap<>(Direction.class);
 
@@ -97,9 +99,24 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 		Direction face = context.getClickedFace();
 		if (face.getAxis().isHorizontal())
 			return defaultBlockState().setValue(FACING, face).setValue(WALL, true);
+		BlockState hanging = hangingAbove(context);
+		if (hanging != null)
+			return defaultBlockState().setValue(FACING, hanging.getValue(FACING)).setValue(WALL, true);
 		// on a post, facing the player
 		return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
 			.setValue(WALL, false);
+	}
+
+	/**
+	 * A speed sign or light signal hanging on a block whose bottom was clicked: what is placed hangs under it, the
+	 * same way round; else null.
+	 */
+	@Nullable
+	public static BlockState hangingAbove(BlockPlaceContext context) {
+		if (context.getClickedFace() != Direction.DOWN)
+			return null;
+		BlockState above = context.getLevel().getBlockState(context.getClickedPos().above());
+		return isMast(above) && above.getValue(WALL) ? above : null;
 	}
 
 	/** On a post: the player picks how tall it is. */
@@ -133,11 +150,22 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 		return dye(level, pos, player, stack);
 	}
 
+	/** Mounted light signal heads come off as items (not in creative). */
+	static void dropHeads(Level level, BlockPos pos, int count, @Nullable Player player) {
+		if (player != null && player.isCreative())
+			return;
+		for (int i = 0; i < count; i++)
+			Block.popResource(level, pos, new ItemStack(RUBlocks.LIGHT_SIGNAL_ITEM.get()));
+	}
+
 	/**
 	 * A dye on a lit sign colours its light dots, and is used up (not in creative). @return whether that happened;
 	 * anything else goes on as without the item
 	 */
 	static ItemInteractionResult dye(Level level, BlockPos signPos, Player player, ItemStack stack) {
+		// a light signal is mounted on the sign by the item
+		if (stack.getItem() instanceof LightSignalItem)
+			return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
 		if (!(stack.getItem() instanceof DyeItem dye) || !(level.getBlockEntity(signPos) instanceof SpeedSignBlockEntity sign)
 			|| !sign.isLit())
 			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -159,15 +187,36 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
 											   BlockHitResult hit) {
+		// sneaking: takes the mounted light signals off
+		if (player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign
+			&& !sign.getHeads().isEmpty()) {
+			if (!level.isClientSide)
+				dropHeads(level, pos, sign.unmountAll(), player);
+			return InteractionResult.sidedSuccess(level.isClientSide);
+		}
 		if (level.isClientSide)
 			SpeedSignScreen.open(pos);
 		return InteractionResult.sidedSuccess(level.isClientSide);
+	}
+
+	/** Broken in creative: its mounted light signals go without dropping. */
+	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		forgetHeadsInCreative(level, pos, player);
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
+	static void forgetHeadsInCreative(Level level, BlockPos pos, Player player) {
+		if (player.isCreative() && !level.isClientSide && level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign)
+			sign.unmountAll();
 	}
 
 	/** Takes the sign off the track graph and its post with it. */
 	@Override
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
 		if (!state.is(newState.getBlock())) {
+			if (!level.isClientSide && level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign)
+				dropHeads(level, pos, sign.getHeads().size(), null);
 			removePost(level, pos, state.getValue(HEIGHT));
 			IBE.onRemove(state, level, pos, newState);
 			return;
@@ -176,12 +225,20 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	}
 
 	/** The post blocks above a sign standing {@code height} blocks tall. */
-	private static void removePost(Level level, BlockPos pos, int height) {
+	public static void removePost(Level level, BlockPos pos, int height) {
 		for (int i = 1; i < height; i++) {
 			BlockPos above = pos.above(i);
 			if (level.getBlockState(above).getBlock() instanceof SpeedSignPostBlock)
 				level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		}
+	}
+
+	/**
+	 * A block standing on a post of {@link SpeedSignPostBlock}s or hanging on a block like a speed sign, with its
+	 * {@link #FACING}, {@link #WALL} and {@link #HEIGHT}: a speed sign or a light signal.
+	 */
+	public static boolean isMast(BlockState state) {
+		return state.getBlock() instanceof SpeedSignBlock || state.getBlock() instanceof LightSignalBlock;
 	}
 
 	/** Whether a sign on a post at {@code pos} can be {@code height} blocks tall: room above it. */
@@ -199,7 +256,7 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	/** Makes the post of the sign at {@code pos} {@code height} blocks tall. @return whether it could */
 	public static boolean setHeight(Level level, BlockPos pos, int height) {
 		BlockState state = level.getBlockState(pos);
-		if (!(state.getBlock() instanceof SpeedSignBlock) || state.getValue(WALL) || !canBeTall(level, pos, height))
+		if (!isMast(state) || state.getValue(WALL) || !canBeTall(level, pos, height))
 			return false;
 		int old = state.getValue(HEIGHT);
 		if (old == height)

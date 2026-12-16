@@ -1,5 +1,8 @@
 package com.davzelenec.railwaysunlimited;
 
+import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
+import com.davzelenec.railwaysunlimited.signal.LightSignalItem;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPoint;
@@ -13,6 +16,7 @@ import com.davzelenec.railwaysunlimited.speaker.SpeakerSelection;
 import com.simibubi.create.AllBlockEntityTypes;
 import com.simibubi.create.AllCreativeModeTabs;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
@@ -91,6 +95,29 @@ public final class RUBlocks {
 		SPEED_SIGN_BLOCK_ENTITY = BLOCK_ENTITIES.register("speed_sign",
 			() -> BlockEntityType.Builder.of(SpeedSignBlockEntity::new, SPEED_SIGN.get()).build(null));
 
+	/** A light signal: three lamps showing a Create signal's state, on a post or hanging. */
+	public static final DeferredBlock<LightSignalBlock> LIGHT_SIGNAL = BLOCKS.register("light_signal",
+		() -> new LightSignalBlock(BlockBehaviour.Properties.of()
+			.mapColor(MapColor.COLOR_BLACK)
+			.strength(1f)
+			.sound(SoundType.METAL)
+			.noOcclusion()
+			.pushReaction(PushReaction.BLOCK)));
+
+	public static final DeferredItem<LightSignalItem> LIGHT_SIGNAL_ITEM = ITEMS.register("light_signal",
+		() -> new LightSignalItem(LIGHT_SIGNAL.get(), new Item.Properties()));
+
+	@SuppressWarnings("DataFlowIssue")
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LightSignalBlockEntity>>
+		LIGHT_SIGNAL_BLOCK_ENTITY = BLOCK_ENTITIES.register("light_signal",
+			() -> BlockEntityType.Builder.of(LightSignalBlockEntity::new, LIGHT_SIGNAL.get()).build(null));
+
+	/** The Create signal a light signal item is linked to, applied when it is placed. */
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<BlockPos>> LINKED_SIGNAL =
+		COMPONENTS.registerComponentType("linked_signal", builder -> builder
+			.persistent(BlockPos.CODEC)
+			.networkSynchronized(BlockPos.STREAM_CODEC));
+
 	/** Stations picked with a speaker item, applied when it is placed. */
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<SpeakerSelection>> SPEAKER_SELECTION =
 		COMPONENTS.registerComponentType("speaker_selection", builder -> builder
@@ -114,6 +141,7 @@ public final class RUBlocks {
 		if (event.getTabKey().equals(AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey())) {
 			event.accept(SPEAKER_ITEM.get());
 			event.accept(SPEED_SIGN_ITEM.get());
+			event.accept(LIGHT_SIGNAL_ITEM.get());
 		}
 	}
 

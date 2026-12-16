@@ -1,7 +1,6 @@
 package com.davzelenec.railwaysunlimited.sign;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
-import com.davzelenec.railwaysunlimited.client.SpeedSignScreen;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -48,10 +47,10 @@ public class SpeedSignPostBlock extends Block {
 	}
 
 	/** The sign this post part belongs to, or null. */
-	static BlockPos signBelow(BlockGetter level, BlockPos pos) {
+	public static BlockPos signBelow(BlockGetter level, BlockPos pos) {
 		for (int i = 1; i < SpeedSignBlock.MAX_HEIGHT; i++) {
 			BlockState below = level.getBlockState(pos.below(i));
-			if (below.getBlock() instanceof SpeedSignBlock)
+			if (SpeedSignBlock.isMast(below))
 				return below.getValue(SpeedSignBlock.HEIGHT) > i ? pos.below(i) : null;
 			if (!(below.getBlock() instanceof SpeedSignPostBlock))
 				return null;
@@ -73,17 +72,18 @@ public class SpeedSignPostBlock extends Block {
 		BlockPos sign = signBelow(level, pos);
 		if (sign == null)
 			return InteractionResult.PASS;
-		if (level.isClientSide)
-			SpeedSignScreen.open(sign);
-		return InteractionResult.sidedSuccess(level.isClientSide);
+		// as if the sign itself was clicked
+		return level.getBlockState(sign).useWithoutItem(level, player, hit.withPosition(sign));
 	}
 
 	/** Breaking the post in creative takes the sign without dropping it. */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
 		BlockPos sign = signBelow(level, pos);
-		if (sign != null && player.isCreative() && !level.isClientSide)
+		if (sign != null && player.isCreative() && !level.isClientSide) {
+			SpeedSignBlock.forgetHeadsInCreative(level, sign, player);
 			level.setBlock(sign, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		}
 		return super.playerWillDestroy(level, pos, state, player);
 	}
 
