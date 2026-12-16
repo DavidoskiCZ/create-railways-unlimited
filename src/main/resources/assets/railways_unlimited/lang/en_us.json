@@ -740,5 +740,12 @@
   "railways_unlimited.align.none": "No speed sign or signal on a track alongside to line up with",
   "railways_unlimited.align.set": "Lined up with the %s on the track alongside",
   "railways_unlimited.align.sign": "speed sign",
-  "railways_unlimited.align.signal": "signal"
+  "railways_unlimited.align.signal": "signal",
+  "railways_unlimited.speed_sign.look": "Look: %s",
+  "railways_unlimited.speed_sign.look.boards": "Boards",
+  "railways_unlimited.speed_sign.look.lit": "Lit",
+  "railways_unlimited.speed_sign.look.tooltip": "Boards: shows all its rules.\nLit: a box of light dots that lights up for the nearest train coming towards the sign and shows the limit for that train (--- for no limit). It blinks while the train is too fast and is dark without a train. Right-click it with a dye to change the colour.",
+  "railways_unlimited.configuration.speedSign": "Speed signs",
+  "railways_unlimited.configuration.litSignRange": "Lit sign range",
+  "railways_unlimited.configuration.litSignRange.tooltip": "A lit speed sign lights up for the nearest train coming towards it within this distance along the track, in blocks; also for a train standing in a station before it."
 }

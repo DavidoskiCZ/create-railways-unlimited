@@ -7,12 +7,21 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.client.SpeedSignScreen;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -116,6 +125,35 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 		if (state.getValue(WALL))
 			return WALL_SHAPES.get(facing);
 		return (state.getValue(HEIGHT) == 1 ? POST_WITH_BOARD : POST).get(facing);
+	}
+
+	@Override
+	protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+											  Player player, InteractionHand hand, BlockHitResult hit) {
+		return dye(level, pos, player, stack);
+	}
+
+	/**
+	 * A dye on a lit sign colours its light dots, and is used up (not in creative). @return whether that happened;
+	 * anything else goes on as without the item
+	 */
+	static ItemInteractionResult dye(Level level, BlockPos signPos, Player player, ItemStack stack) {
+		if (!(stack.getItem() instanceof DyeItem dye) || !(level.getBlockEntity(signPos) instanceof SpeedSignBlockEntity sign)
+			|| !sign.isLit())
+			return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+		if (sign.getColor() == dye.getDyeColor())
+			return ItemInteractionResult.CONSUME;
+		if (!level.isClientSide) {
+			if (player instanceof ServerPlayer serverPlayer && !SpeakerPermissions.canEdit(serverPlayer)) {
+				player.displayClientMessage(Component.translatable("railways_unlimited.speed_sign.no_permission")
+					.withStyle(ChatFormatting.RED), true);
+				return ItemInteractionResult.CONSUME;
+			}
+			sign.setColor(dye.getDyeColor());
+			level.playSound(null, signPos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1, 1);
+			stack.consume(1, player);
+		}
+		return ItemInteractionResult.sidedSuccess(level.isClientSide);
 	}
 
 	@Override

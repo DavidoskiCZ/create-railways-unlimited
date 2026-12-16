@@ -22,6 +22,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +37,16 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	private float yaw = Float.NaN;
 	/** Another sign shares the spot on the track for the other way: the track shows a two-way mark. */
 	private boolean shared;
+	/** Lit: a box of light dots showing what the sign says to the train coming, instead of boards. */
+	private boolean lit;
+	/** The colour of the light dots. */
+	private DyeColor color = DEFAULT_COLOR;
+	/** What a lit sign shows now, from the server. */
+	private LitSpeedSigns.Shown shown = LitSpeedSigns.Shown.OFF;
+
+	public static final DyeColor DEFAULT_COLOR = DyeColor.YELLOW;
+	/** How often a lit sign looks for trains, in ticks. */
+	private static final int LIT_UPDATE = 5;
 
 	public SpeedSignBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 		super(type, pos, state);
@@ -72,6 +83,31 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			Create.RAILWAYS.markTracksDirty();
 		}
 		notifyUpdate();
+	}
+
+	public boolean isLit() {
+		return lit;
+	}
+
+	public void setLit(boolean lit) {
+		if (this.lit == lit)
+			return;
+		this.lit = lit;
+		shown = LitSpeedSigns.Shown.OFF;
+		notifyUpdate();
+	}
+
+	public DyeColor getColor() {
+		return color;
+	}
+
+	public void setColor(DyeColor color) {
+		this.color = color;
+		notifyUpdate();
+	}
+
+	public LitSpeedSigns.Shown getShown() {
+		return shown;
 	}
 
 	/** The yaw the boards face: across the track towards the trains it is for, or by the block's facing. */
@@ -146,6 +182,14 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			point.setRules(front(), rules);
 			Create.RAILWAYS.markTracksDirty();
 		}
+		if (lit && level.getServer() != null && level.getGameTime() % LIT_UPDATE == 0) {
+			LitSpeedSigns.Shown now = point == null ? LitSpeedSigns.Shown.OFF
+				: LitSpeedSigns.shown(level.getServer().getTickCount(), point.getId(), front());
+			if (!now.equals(shown)) {
+				shown = now;
+				sendData();
+			}
+		}
 	}
 
 	@Override
@@ -154,8 +198,15 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		tag.put("SignRules", rules.write());
 		if (!Float.isNaN(yaw))
 			tag.putFloat("Yaw", yaw);
-		if (clientPacket)
+		if (lit)
+			tag.putBoolean("Lit", true);
+		if (color != DEFAULT_COLOR)
+			tag.putString("Color", color.getSerializedName());
+		if (clientPacket) {
 			tag.putBoolean("Shared", shared);
+			tag.putInt("Shown", shown.value());
+			tag.putBoolean("Blinking", shown.blinking());
+		}
 	}
 
 	@Override
@@ -164,8 +215,12 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		rules = tag.contains("SignRules", Tag.TAG_COMPOUND) ? SignRules.read(tag.getCompound("SignRules"))
 			: SignRules.DEFAULT;
 		yaw = tag.contains("Yaw", Tag.TAG_FLOAT) ? Mth.wrapDegrees(tag.getFloat("Yaw")) : Float.NaN;
-		if (clientPacket)
+		lit = tag.getBoolean("Lit");
+		color = DyeColor.byName(tag.getString("Color"), DEFAULT_COLOR);
+		if (clientPacket) {
 			shared = tag.getBoolean("Shared");
+			shown = new LitSpeedSigns.Shown(tag.getInt("Shown"), tag.getBoolean("Blinking"));
+		}
 	}
 
 	@Override

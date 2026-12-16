@@ -8,6 +8,7 @@ import java.util.Map;
 import org.joml.Matrix4f;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.sign.LitSpeedSigns;
 import com.davzelenec.railwaysunlimited.sign.SignRules;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
@@ -21,6 +22,7 @@ import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRende
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -50,6 +52,24 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 
 	/** Sizes in pixels (sixteenths of a block). */
 	private static final float BOARD_W = 12, BOARD_H = 10, PLATE_W = 12, PLATE_H = 7, GAP = 1, DEPTH = 1, ROD_W = 2;
+
+	/** The lit box and its light dots, in pixels. */
+	private static final float LIT_W = 13, LIT_H = 7, PITCH = 0.7f, DOT = 0.55f;
+	/** Half a blink, in ticks. */
+	private static final int BLINK = 8;
+	/** Digits and the dash in 5x7 dots. */
+	private static final Map<Character, String[]> GLYPHS = Map.ofEntries(
+		Map.entry('0', new String[] {".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."}),
+		Map.entry('1', new String[] {"..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###."}),
+		Map.entry('2', new String[] {".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"}),
+		Map.entry('3', new String[] {"#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###."}),
+		Map.entry('4', new String[] {"...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."}),
+		Map.entry('5', new String[] {"#####", "#....", "####.", "....#", "....#", "#...#", ".###."}),
+		Map.entry('6', new String[] {"..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###."}),
+		Map.entry('7', new String[] {"#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."}),
+		Map.entry('8', new String[] {".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."}),
+		Map.entry('9', new String[] {".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."}),
+		Map.entry('-', new String[] {".....", ".....", ".....", "#####", ".....", ".....", "....."}));
 
 	private final Font font;
 
@@ -105,6 +125,14 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		ms.mulPose(Axis.YP.rotationDegrees(180));
 		ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
 
+		if (be.isLit()) {
+			litBox(be, level, ms, buffer, light);
+			if (wall)
+				rod(ms, buffer, light, LIT_H);
+			ms.popPose();
+			return;
+		}
+
 		List<SignRules.Rule> rules = be.getRules().rules();
 		if (rules.isEmpty())
 			board(ms, buffer, light, 0);
@@ -128,6 +156,59 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		if (wall)
 			rod(ms, buffer, light, Math.max(BOARD_H, y - GAP));
 		ms.popPose();
+	}
+
+	/**
+	 * A lit sign: a black box with three digits of 5x7 light dots, showing what the sign says to the train coming
+	 * ("---" for no limit), blinking while the train is too fast, dark without a train.
+	 */
+	private static void litBox(SpeedSignBlockEntity be, Level level, PoseStack ms, MultiBufferSource buffer,
+							   int light) {
+		box(ms, buffer, light, METAL, -LIT_W / 2, 0, LIT_W / 2, LIT_H);
+		Matrix4f pose = ms.last().pose();
+		VertexConsumer consumer = buffer.getBuffer(RenderType.textBackground());
+		rect(pose, consumer, light, 0xFF0C0C0C, -LIT_W / 2 + 0.5f, 0.5f, LIT_W / 2 - 0.5f, LIT_H - 0.5f, 0.02f);
+
+		LitSpeedSigns.Shown shown = be.getShown();
+		String text = shown.value() == LitSpeedSigns.DARK ? ""
+			: shown.value() == LitSpeedSigns.DASHES ? "---" : String.valueOf(Math.min(999, shown.value()));
+		boolean on = !text.isEmpty() && !(shown.blinking() && level.getGameTime() / BLINK % 2 == 1);
+		int color = 0xFF000000 | be.getColor().getTextureDiffuseColor();
+
+		// 3 digits of 5 columns with a column between them, centred in the box; shorter numbers in the middle
+		float gridW = (3 * 6 - 2) * PITCH + DOT;
+		float gridH = 6 * PITCH + DOT;
+		float left = -gridW / 2;
+		float top = (LIT_H - gridH) / 2;
+		int offset = (3 - text.length()) * 3;
+		boolean[][] dots = new boolean[7][17];
+		for (int i = 0; i < text.length() && on; i++) {
+			String[] glyph = GLYPHS.get(text.charAt(i));
+			if (glyph == null)
+				continue;
+			for (int row = 0; row < 7; row++)
+				for (int col = 0; col < 5; col++)
+					if (glyph[row].charAt(col) == '#')
+						dots[row][offset + i * 6 + col] = true;
+		}
+		for (int row = 0; row < 7; row++)
+			for (int col = 0; col < 17; col++) {
+				float x = left + col * PITCH, y = top + row * PITCH;
+				if (dots[row][col])
+					rect(pose, consumer, LightTexture.FULL_BRIGHT, color, x, y, x + DOT, y + DOT, 0.05f);
+				else
+					rect(pose, consumer, light, 0xFF242424, x, y, x + DOT, y + DOT, 0.04f);
+			}
+	}
+
+	/** A flat rectangle in one colour, drawn both ways round so it shows whichever way it is culled. */
+	private static void rect(Matrix4f pose, VertexConsumer consumer, int light, int color, float x1, float y1,
+							 float x2, float y2, float z) {
+		float[][] corners = {{x1, y1}, {x2, y1}, {x2, y2}, {x1, y2}};
+		for (int i = 0; i < 4; i++)
+			consumer.addVertex(pose, corners[i][0], corners[i][1], z).setColor(color).setLight(light);
+		for (int i = 3; i >= 0; i--)
+			consumer.addVertex(pose, corners[i][0], corners[i][1], z).setColor(color).setLight(light);
 	}
 
 	/**

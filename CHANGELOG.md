@@ -24,6 +24,12 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   partway along angled track. A blue line shows it while the key is held. A speed sign is then put up like its
   neighbour (same distance and side from the track, the same post height picked in advance, you confirm it); a
   signal block is placed anywhere as usual.
+- Lit speed signs: in a speed sign's rules, "Look: Lit" turns it into a black box with three digits of light dots,
+  for tunnels and metros. It lights up only for the nearest train coming towards it within 64 blocks along the
+  track (a server option), also one standing in a station before it, and shows the limit for that train (by its
+  kind, the weather, the time and its way at the switch), "---" for no limit. It blinks while the train is faster
+  than the limit and is dark without a train. Yellow at first; right-click it with any dye to change the colour
+  (uses up the dye). Works on a post and hanging from a block; trains keep to it as to any sign.
 
 ### Fixed
 - Marks of signals and speed signs on curved track are drawn exactly where trains take them; Create draws them

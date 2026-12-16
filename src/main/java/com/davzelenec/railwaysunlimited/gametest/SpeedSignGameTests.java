@@ -4,7 +4,9 @@ import java.util.List;
 import java.util.UUID;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.sign.LitSpeedSigns;
 import com.davzelenec.railwaysunlimited.sign.SignRules;
+import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 import com.davzelenec.railwaysunlimited.sign.TrainSpeedLimits;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
@@ -12,6 +14,16 @@ import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -225,6 +237,57 @@ public final class SpeedSignGameTests {
 		check(helper, SignRules.read(bad).rules().size() == 1, "unknown conditions are left out");
 		check(helper, SignRules.read(new CompoundTag()).equals(SignRules.DEFAULT), "no data: cancel all limits");
 		check(helper, SignRules.read(new SignRules(List.of()).write()).rules().isEmpty(), "no rules stay none");
+		helper.succeed();
+	}
+
+	/** A lit sign shows the limit for the train, dashes for no limit, and blinks while the train is too fast. */
+	@GameTest(template = TEMPLATE)
+	public static void litSignShowsTheLimitForTheTrain(GameTestHelper helper) {
+		double slow = SignRules.blocksPerTick(39), fast = SignRules.blocksPerTick(50);
+		LitSpeedSigns.Shown shown = LitSpeedSigns.shown(SignRules.Action.limit(40), slow);
+		check(helper, shown.value() == 40 && !shown.blinking(), "40 for a train slow enough: " + shown);
+		shown = LitSpeedSigns.shown(SignRules.Action.limit(40), -fast);
+		check(helper, shown.value() == 40 && shown.blinking(), "blinks for a train too fast, also backwards: " + shown);
+		check(helper, !LitSpeedSigns.shown(SignRules.Action.limit(40), SignRules.blocksPerTick(40)).blinking(),
+			"no blinking right at the limit");
+		check(helper, LitSpeedSigns.shown(SignRules.Action.CANCEL, fast).equals(
+			new LitSpeedSigns.Shown(LitSpeedSigns.DASHES, false)), "dashes for cancel");
+		check(helper, LitSpeedSigns.shown(null, fast).value() == LitSpeedSigns.DASHES, "dashes when nothing applies");
+		helper.succeed();
+	}
+
+	/** A dye colours a lit sign's light dots and is used up; a sign with boards leaves the dye alone. Both are saved. */
+	@GameTest(template = TEMPLATE)
+	public static void litSignIsDyedAndSaved(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(new BlockPos(4, 1, 4));
+		level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+		level.setBlock(pos, RUBlocks.SPEED_SIGN.get().defaultBlockState(), 3);
+		if (!(level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign)) {
+			helper.fail("no sign");
+			return;
+		}
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LIME_DYE, 3));
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+		BlockState state = level.getBlockState(pos);
+
+		state.useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
+		check(helper, player.getMainHandItem().getCount() == 3, "boards are not dyed");
+		check(helper, sign.getColor() == SpeedSignBlockEntity.DEFAULT_COLOR, "still yellow");
+
+		sign.setLit(true);
+		state.useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
+		check(helper, sign.getColor() == DyeColor.LIME, "dyed lime");
+		check(helper, player.getMainHandItem().getCount() == 2, "one dye used up");
+		state.useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND, hit);
+		check(helper, player.getMainHandItem().getCount() == 2, "no dye used for the colour it already has");
+
+		CompoundTag saved = sign.saveWithoutMetadata(level.registryAccess());
+		SpeedSignBlockEntity loaded = new SpeedSignBlockEntity(pos, state);
+		loaded.loadWithComponents(saved, level.registryAccess());
+		check(helper, loaded.isLit() && loaded.getColor() == DyeColor.LIME, "lit and lime after loading");
+		check(helper, loaded.getShown().equals(LitSpeedSigns.Shown.OFF), "dark until a train comes");
 		helper.succeed();
 	}
 

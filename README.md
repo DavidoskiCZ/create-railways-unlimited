@@ -47,6 +47,10 @@ aiming at track with track in hand, so other mods can use the key elsewhere.
    signs.
 3. **On the sign:** a yellow board with the speed for each rule (a black stripe for "cancel"), and a plate with the
    condition under conditional ones.
+4. **Lit look** (in the rules, "Look: Lit"): a black box with three digits of light dots instead of the boards. It
+   lights up for the nearest train coming towards it within 64 blocks along the track (a server option), also one
+   standing in a station before it, and shows the limit for that train ("---" for none); it blinks while the
+   train is too fast and is dark without a train. Right-click it with a dye to change the colour (yellow at first).
 
 - **Trains driven by a schedule** brake before a lower limit so they pass the sign at it. What a sign said as the
   train's front passed holds until its rear passes the next sign; stopping at a station ends all limits. Signs work

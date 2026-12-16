@@ -740,5 +740,12 @@
   "railways_unlimited.align.none": "Na sousední koleji není rychlostník ani návěstidlo, ke kterému zarovnat",
   "railways_unlimited.align.set": "Zarovnáno s %s na sousední koleji",
   "railways_unlimited.align.sign": "rychlostníkem",
-  "railways_unlimited.align.signal": "návěstidlem"
+  "railways_unlimited.align.signal": "návěstidlem",
+  "railways_unlimited.speed_sign.look": "Vzhled: %s",
+  "railways_unlimited.speed_sign.look.boards": "Tabule",
+  "railways_unlimited.speed_sign.look.lit": "Svítící",
+  "railways_unlimited.speed_sign.look.tooltip": "Tabule: ukazuje všechna svá pravidla.\nSvítící: skříňka se svítícími body, která se rozsvítí pro nejbližší vlak jedoucí ke značce a ukáže rychlost platnou pro ten vlak (--- bez omezení). Bliká, když jede vlak moc rychle, a bez vlaku je tmavá. Pravým kliknutím barvivem změníš barvu.",
+  "railways_unlimited.configuration.speedSign": "Rychlostníky",
+  "railways_unlimited.configuration.litSignRange": "Dosah svítícího rychlostníku",
+  "railways_unlimited.configuration.litSignRange.tooltip": "Svítící rychlostník se rozsvítí pro nejbližší vlak, který k němu jede, do této vzdálenosti po koleji, v blocích; i pro vlak stojící ve stanici před ním."
 }

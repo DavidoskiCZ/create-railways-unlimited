@@ -19,6 +19,7 @@ public final class RUServerConfig {
 	public static final ModConfigSpec.BooleanValue TRACK_MAP_SIGNS;
 	public static final ModConfigSpec.IntValue TRACK_MAP_LATE_SECONDS;
 	public static final ModConfigSpec.IntValue TRACK_MAP_VERY_LATE_SECONDS;
+	public static final ModConfigSpec.IntValue LIT_SIGN_RANGE;
 
 	/** Who may change speakers. */
 	public enum Editing { ANYONE, ADMINS }
@@ -56,6 +57,13 @@ public final class RUServerConfig {
 			.comment("Length of the \"long\" pause between recordings, in milliseconds.")
 			.translation("railways_unlimited.configuration.pauseLongMs")
 			.defineInRange("pauseLongMs", 1000, 0, 10000);
+		builder.pop();
+		builder.push("speedSign");
+		LIT_SIGN_RANGE = builder
+			.comment("A lit speed sign lights up for the nearest train coming towards it within this distance along the",
+				"track, in blocks; also for a train standing in a station before it.")
+			.translation("railways_unlimited.configuration.litSignRange")
+			.defineInRange("litRange", 64, 8, 256);
 		builder.pop();
 		builder.push("sounds");
 		SOUND_MAX_FILE_KB = builder
@@ -130,6 +138,10 @@ public final class RUServerConfig {
 			? new com.davzelenec.railwaysunlimited.speaker.rules.Announcer.PausePresets(PAUSE_SHORT_MS.get(),
 				PAUSE_MEDIUM_MS.get(), PAUSE_LONG_MS.get())
 			: new com.davzelenec.railwaysunlimited.speaker.rules.Announcer.PausePresets(150, 400, 1000);
+	}
+
+	public static int litSignRange() {
+		return SPEC.isLoaded() ? LIT_SIGN_RANGE.get() : 64;
 	}
 
 	public static boolean keepDelays() {

@@ -33,7 +33,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** How speed signs act on trains: passing them, and braking before them. */
 public final class SpeedSigns {
 	/** How far past a sign its switch is looked for, in blocks. */
-	private static final double SWITCH_LOOKAHEAD = 64;
+	static final double SWITCH_LOOKAHEAD = 64;
 
 	/**
 	 * What each sign ahead says to a train, found by looking along its route each tick: the front passing the sign
@@ -218,6 +218,16 @@ public final class SpeedSigns {
 							   Map.Entry<TrackNode, TrackEdge> chosen) {
 		if (from == null || options.size() < 2)
 			return false;
+		Map.Entry<TrackNode, TrackEdge> straightest = straightest(from, forward, options);
+		return straightest != null && chosen.getValue() != straightest.getValue();
+	}
+
+	/** The way at a switch that turns the least, or null when the way in is not known. */
+	@Nullable
+	static Map.Entry<TrackNode, TrackEdge> straightest(@Nullable TrackEdge from, boolean forward,
+													   List<Map.Entry<TrackNode, TrackEdge>> options) {
+		if (from == null || options.isEmpty())
+			return null;
 		Vec3 heading = forward ? from.getDirection(false) : from.getDirection(true).reverse();
 		Map.Entry<TrackNode, TrackEdge> straightest = null;
 		double best = -2;
@@ -229,7 +239,7 @@ public final class SpeedSigns {
 				straightest = option;
 			}
 		}
-		return straightest != null && chosen.getValue() != straightest.getValue();
+		return straightest;
 	}
 
 	/** A train with a seat in any carriage. */
@@ -289,5 +299,6 @@ public final class SpeedSigns {
 		PASSENGER.clear();
 		TOLD.clear();
 		RouteSimulation.clear();
+		LitSpeedSigns.clear();
 	}
 }

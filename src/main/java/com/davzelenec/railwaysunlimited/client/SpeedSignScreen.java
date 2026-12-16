@@ -37,6 +37,8 @@ public class SpeedSignScreen extends Screen {
 
 	private final BlockPos pos;
 	private final boolean editable;
+	/** Lit (a box of light dots) or boards. */
+	private boolean lit;
 	private final List<Row> rows = new ArrayList<>();
 	/** Rules copied with the Copy button, until the game is closed. */
 	@Nullable
@@ -83,7 +85,7 @@ public class SpeedSignScreen extends Screen {
 	public static void open(BlockPos pos) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level != null && mc.level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign)
-			mc.setScreen(new SpeedSignScreen(pos, sign.getRules(), ClientSpeakers.canEdit()));
+			mc.setScreen(new SpeedSignScreen(pos, sign.getRules(), sign.isLit(), ClientSpeakers.canEdit()));
 	}
 
 	/** Right after a sign is put on a post: the player picks how tall it is by looking. */
@@ -91,9 +93,10 @@ public class SpeedSignScreen extends Screen {
 		SignHeightPicker.start(pos);
 	}
 
-	private SpeedSignScreen(BlockPos pos, SignRules rules, boolean editable) {
+	private SpeedSignScreen(BlockPos pos, SignRules rules, boolean lit, boolean editable) {
 		super(Component.translatable("block.railways_unlimited.speed_sign"));
 		this.pos = pos;
+		this.lit = lit;
 		this.editable = editable;
 		for (SignRules.Rule rule : rules.rules())
 			rows.add(new Row(rule.condition(), rule.action()));
@@ -102,7 +105,7 @@ public class SpeedSignScreen extends Screen {
 	@Override
 	protected void init() {
 		left = width / 2 - W / 2;
-		top = Math.max(8, height / 2 - (rows.size() * ROW + FIRST_ROW + 100) / 2);
+		top = Math.max(8, height / 2 - (rows.size() * ROW + FIRST_ROW + 124) / 2);
 		int y = top + FIRST_ROW;
 		for (int i = 0; i < rows.size(); i++) {
 			addRow(rows.get(i), i, y);
@@ -130,6 +133,17 @@ public class SpeedSignScreen extends Screen {
 				})
 				.bounds(left + W - 150, y, 150, 20)
 				.build());
+
+		y += ROW;
+		Button look = Button.builder(lookText(), b -> {
+				lit = !lit;
+				b.setMessage(lookText());
+			})
+			.bounds(left, y, 150, 20)
+			.tooltip(Tooltip.create(Component.translatable("railways_unlimited.speed_sign.look.tooltip")))
+			.build();
+		look.active = editable;
+		addRenderableWidget(look);
 
 		y += ROW + 28;
 		addRenderableWidget(Button.builder(Component.translatable("railways_unlimited.speed_sign.copy"), b -> {
@@ -239,6 +253,12 @@ public class SpeedSignScreen extends Screen {
 				.withStyle(ChatFormatting.GRAY)));
 	}
 
+	private Component lookText() {
+		return Component.translatable("railways_unlimited.speed_sign.look",
+			Component.translatable(lit ? "railways_unlimited.speed_sign.look.lit"
+				: "railways_unlimited.speed_sign.look.boards"));
+	}
+
 	private static Component actionText(boolean limit) {
 		return Component.translatable(limit ? "railways_unlimited.speed_sign.limit"
 			: "railways_unlimited.speed_sign.cancel");
@@ -263,7 +283,7 @@ public class SpeedSignScreen extends Screen {
 	}
 
 	private void save() {
-		PacketDistributor.sendToServer(new SpeedSignRulesPayload(pos, rules()));
+		PacketDistributor.sendToServer(new SpeedSignRulesPayload(pos, rules(), lit));
 		onClose();
 	}
 
@@ -286,10 +306,10 @@ public class SpeedSignScreen extends Screen {
 			y += ROW;
 		}
 		if (pasted)
-			drawWrapped(graphics, Component.translatable("railways_unlimited.speed_sign.pasted"), y + ROW + 4,
+			drawWrapped(graphics, Component.translatable("railways_unlimited.speed_sign.pasted"), y + 2 * ROW + 4,
 				0x95CD41);
 		else if (!rows.isEmpty())
-			drawWrapped(graphics, Component.translatable("railways_unlimited.speed_sign.none_applies"), y + ROW + 4,
+			drawWrapped(graphics, Component.translatable("railways_unlimited.speed_sign.none_applies"), y + 2 * ROW + 4,
 				0x888888);
 	}
 
