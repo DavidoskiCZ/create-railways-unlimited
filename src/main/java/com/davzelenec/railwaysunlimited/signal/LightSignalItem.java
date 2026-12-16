@@ -112,9 +112,13 @@ public class LightSignalItem extends BlockItem {
 			return InteractionResult.FAIL;
 		}
 		level.playSound(null, sign.getBlockPos(), SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
+		// together they are for the same point: the sign moves to the signal's
+		boolean moved = SharedTrackPoint.linkSign(sign, linked);
 		if (player != null)
 			player.displayClientMessage(Component.translatable(above ? "railways_unlimited.light_signal.mounted_above"
-				: "railways_unlimited.light_signal.mounted_below").withStyle(ChatFormatting.GREEN), true);
+				: "railways_unlimited.light_signal.mounted_below").withStyle(ChatFormatting.GREEN)
+				.append(moved ? Component.translatable("railways_unlimited.light_signal.sign_moved")
+					.withStyle(ChatFormatting.GOLD) : Component.empty()), true);
 		context.getItemInHand().consume(1, player);
 		return InteractionResult.CONSUME;
 	}

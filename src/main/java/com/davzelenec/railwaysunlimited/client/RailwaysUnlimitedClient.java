@@ -144,6 +144,7 @@ public class RailwaysUnlimitedClient {
 		JointDebugView.tick();
 		SignHeightPicker.tick();
 		AlignClient.tick();
+		SignalLinkOutlines.tick();
 		SpeakerOutlines.tick();
 		SpeakerRanges.tick();
 		SpeakerSequencer.tick();

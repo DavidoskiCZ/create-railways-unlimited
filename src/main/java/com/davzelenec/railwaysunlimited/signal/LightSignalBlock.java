@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.client.SpeedSignScreen;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
+import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.content.trains.signal.SignalBlockEntity;
@@ -18,8 +19,10 @@ import com.simibubi.create.content.trains.track.ITrackBlock;
 import com.simibubi.create.content.trains.track.TrackBlockEntity;
 import com.simibubi.create.content.trains.track.TrackTargetingBehaviour;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -52,8 +55,8 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 
 	static {
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
-			POST_WITH_HEAD.put(facing, Shapes.or(box(facing, 7, 0, 7, 9, 16, 9), box(facing, 5, 1, 5, 11, 16, 7)));
-			WALL_SHAPES.put(facing, Shapes.or(box(facing, 5, 1, 13, 11, 16, 15), box(facing, 7, 6, 15, 9, 10, 16)));
+			POST_WITH_HEAD.put(facing, Shapes.or(box(facing, 7, 0, 7, 9, 16, 9), box(facing, 1.5, 1, 6.5, 14.5, 16, 9.5)));
+			WALL_SHAPES.put(facing, Shapes.or(box(facing, 5, 1, 11, 11, 16, 16)));
 		}
 	}
 
@@ -108,6 +111,13 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 				if (placer instanceof Player player)
 					player.displayClientMessage(LightSignalItem.tooFar(), true);
 			}
+			// hanging under a speed sign: the sign is for the same point as the signal
+			if (state.getValue(SpeedSignBlock.WALL) && head.getSignal() != null
+				&& level.getBlockEntity(pos.above()) instanceof SpeedSignBlockEntity sign
+				&& sign.getBlockState().getValue(SpeedSignBlock.WALL) && SharedTrackPoint.linkSign(sign, signal)
+				&& placer instanceof Player player)
+				player.displayClientMessage(Component.translatable("railways_unlimited.light_signal.sign_moved")
+					.withStyle(ChatFormatting.GOLD), true);
 			Float yaw = signal == null ? null : trackYaw(level, signal);
 			if (yaw != null && !state.getValue(SpeedSignBlock.WALL)) {
 				head.setYaw(yaw);
@@ -169,10 +179,10 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 		return (state.getValue(SpeedSignBlock.HEIGHT) == 1 ? POST_WITH_HEAD : SpeedSignBlock.POST).get(facing);
 	}
 
-	/** Its post goes with it. */
+	/** Its post goes with it (not when a speed sign takes its place on it). */
 	@Override
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if (!state.is(newState.getBlock()))
+		if (!state.is(newState.getBlock()) && !SpeedSignBlock.isMast(newState))
 			SpeedSignBlock.removePost(level, pos, state.getValue(SpeedSignBlock.HEIGHT));
 		super.onRemove(state, level, pos, newState, isMoving);
 	}

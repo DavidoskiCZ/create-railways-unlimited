@@ -38,6 +38,19 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   below, and under a sign hanging on a block. A speed sign or light signal placed under one hanging on a block
   hangs under it. Sneak + right-click the sign with an empty hand takes mounted light signals off. Recipe: an iron
   sheet and a nixie tube.
+- A speed sign and a light signal together are for the same point on the track: click a light signal's post with a
+  speed sign to put the sign on it (above the head on its upper half, else below), or click a light signal hanging on
+  a block to hang the sign under it; the sign takes the point of the light signal's train signal, no track click
+  needed. Mounting a light signal on a speed sign moves the sign to its signal's point. A speed sign can also take
+  a train signal's point by clicking the train signal instead of the track.
+- With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
+  the track; looking at a speed sign outlines its point on the track.
+
+### Changed
+
+- Light signals look like Czech ones: a narrow black head with a rounded top and a hood over each lamp; on its own
+  post the head is beside the mast, held by brackets under a bent arm. Speed sign numbers are bolder, and the lit
+  sign has a bezel and a visor.
 
 ### Fixed
 - Marks of signals and speed signs on curved track are drawn exactly where trains take them; Create draws them

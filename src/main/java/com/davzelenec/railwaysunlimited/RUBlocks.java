@@ -5,9 +5,9 @@ import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
 import com.davzelenec.railwaysunlimited.signal.LightSignalItem;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
+import com.davzelenec.railwaysunlimited.sign.SpeedSignItem;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPoint;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
-import com.simibubi.create.content.trains.track.TrackTargetingBlockItem;
 import com.davzelenec.railwaysunlimited.block.AngledTrackBlock;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerBlock;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerBlockEntity;
@@ -87,8 +87,8 @@ public final class RUBlocks {
 			.pushReaction(PushReaction.BLOCK)));
 
 	/** Picks a point on the track like Create's signals, then places the sign. */
-	public static final DeferredItem<TrackTargetingBlockItem> SPEED_SIGN_ITEM = ITEMS.register("speed_sign",
-		() -> new TrackTargetingBlockItem(SPEED_SIGN.get(), new Item.Properties(), SpeedSignPoint.TYPE));
+	public static final DeferredItem<SpeedSignItem> SPEED_SIGN_ITEM = ITEMS.register("speed_sign",
+		() -> new SpeedSignItem(SPEED_SIGN.get(), new Item.Properties()));
 
 	@SuppressWarnings("DataFlowIssue")
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SpeedSignBlockEntity>>

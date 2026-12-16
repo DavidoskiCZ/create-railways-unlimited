@@ -77,29 +77,48 @@ public interface AlignedTarget {
 		Vec3 aligned = ((AlignedTarget) target).railwaysUnlimited$aligned();
 		if (aligned == null && target.getTargetBezier() == null)
 			return Vec3.ZERO;
+		Vec3[] points = markerAndPoint(level, target);
+		if (points == null)
+			return Vec3.ZERO;
+		Vec3 shift = points[1].subtract(points[0]);
+		return shift.lengthSqr() > 16 * 16 ? Vec3.ZERO : shift;
+	}
+
+	/** The exact point of a track link in the world (on the track, also on curves), or null without the track. */
+	@Nullable
+	static Vec3 point(Level level, TrackTargetingBehaviour<?> target) {
+		Vec3[] points = markerAndPoint(level, target);
+		if (points == null)
+			return null;
+		return points[1].distanceToSqr(points[0]) > 16 * 16 ? points[0] : points[1];
+	}
+
+	/** Where Create draws the marker of a track link, and its exact point; or null. */
+	@Nullable
+	private static Vec3[] markerAndPoint(Level level, TrackTargetingBehaviour<?> target) {
+		Vec3 aligned = ((AlignedTarget) target).railwaysUnlimited$aligned();
 		BlockPos pos = target.getGlobalPosition();
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof ITrackBlock track))
-			return Vec3.ZERO;
+			return null;
 		Vec3 marker;
 		BezierTrackPointLocation bezier = target.getTargetBezier();
 		if (bezier != null) {
 			if (!(level.getBlockEntity(pos) instanceof TrackBlockEntity tbe))
-				return Vec3.ZERO;
+				return null;
 			BezierConnection curve = tbe.getConnections().get(bezier.curveTarget());
 			if (curve == null)
-				return Vec3.ZERO;
+				return null;
 			double length = Mth.floor(curve.getLength() * 2);
 			marker = curve.getPosition((bezier.segment() + 1) / length);
 			if (aligned == null) {
 				if (curve.getLength() <= 0)
-					return Vec3.ZERO;
+					return null;
 				aligned = curve.getPosition(Mth.clamp((bezier.segment() + 1) / 2.0 / curve.getLength(), 0, 1));
 			}
 		} else {
 			marker = Vec3.atBottomCenterOf(pos).add(0, track.getElevationAtCenter(level, pos, state), 0);
 		}
-		Vec3 shift = aligned.subtract(marker);
-		return shift.lengthSqr() > 16 * 16 ? Vec3.ZERO : shift;
+		return new Vec3[] {marker, aligned == null ? marker : aligned};
 	}
 }

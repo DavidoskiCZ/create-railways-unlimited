@@ -11,6 +11,7 @@
     "CurvedTrackSelectionAlignMixin",
     "CurvedTrackSelectionPacketRangeMixin",
     "NavigationSpeedSignMixin",
+    "SignalBoundaryShareMixin",
     "TrackBlockItemMixin",
     "TrackPlacementMixin",
     "TrackBlockEntityMixin",

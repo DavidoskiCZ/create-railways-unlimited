@@ -7,8 +7,13 @@ import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
+import com.davzelenec.railwaysunlimited.signal.SharedTrackPoint;
 import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.trains.signal.SignalBlockEntity;
+import com.simibubi.create.content.trains.track.TrackBlock;
+import com.simibubi.create.content.trains.track.TrackShape;
 import com.simibubi.create.content.trains.signal.SignalBlockEntity.SignalState;
 
 import net.minecraft.core.BlockPos;
@@ -181,6 +186,109 @@ public final class LightSignalGameTests {
 		check(helper, below.getBlock() instanceof LightSignalBlock && below.getValue(SpeedSignBlock.WALL)
 			&& below.getValue(SpeedSignBlock.FACING) == Direction.NORTH, "hangs under the other one: " + below);
 		helper.succeed();
+	}
+
+	/**
+	 * A speed sign clicked on a light signal's post takes its place there (the post stays), with the light signal
+	 * as a head above its boards, for the point of the light signal's Create signal; a speed sign item clicked on a
+	 * Create signal picks that signal's point.
+	 */
+	@GameTest(template = TEMPLATE, timeoutTicks = 100)
+	public static void signOnLightSignalSharesItsPoint(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		trackAndSignal(helper);
+		BlockPos signal = helper.absolutePos(new BlockPos(12, 1, 8));
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		helper.runAfterDelay(3, () -> {
+			ItemStack item = new ItemStack(RUBlocks.SPEED_SIGN_ITEM.get());
+			player.setItemInHand(InteractionHand.MAIN_HAND, item);
+			use(player, signal, Direction.NORTH);
+			check(helper, helper.absolutePos(new BlockPos(12, 1, 10))
+				.equals(player.getMainHandItem().get(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS)),
+				"clicking the Create signal picks its track");
+
+			BlockPos head = helper.absolutePos(new BlockPos(16, 1, 8));
+			level.setBlock(head, RUBlocks.LIGHT_SIGNAL.get().defaultBlockState(), 3);
+			check(helper, SpeedSignBlock.setHeight(level, head, 3), "3 tall");
+			if (level.getBlockEntity(head) instanceof LightSignalBlockEntity be)
+				be.setSignal(signal);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RUBlocks.SPEED_SIGN_ITEM.get()));
+			use(player, head.above(), Direction.NORTH);
+			check(helper, level.getBlockState(head).getBlock() instanceof SpeedSignBlock
+				&& level.getBlockState(head).getValue(SpeedSignBlock.HEIGHT) == 3, "a sign 3 tall in its place");
+			check(helper, level.getBlockState(head.above(2)).getBlock() instanceof SpeedSignPostBlock,
+				"the post stays");
+			if (!(level.getBlockEntity(head) instanceof SpeedSignBlockEntity sign)) {
+				helper.fail("no sign");
+				return;
+			}
+			check(helper, sign.getHeads().size() == 1 && sign.getHeads().getFirst().above()
+				&& signal.equals(sign.getHeads().getFirst().signal()), "the head above the boards: " + sign.getHeads());
+			check(helper, samePoint(level, sign, signal), "the sign is for the signal's point");
+			helper.runAfterDelay(3, () -> {
+				check(helper, sign.edgePoint.getEdgePoint() != null, "the sign's point is on the track graph");
+				check(helper, level.getBlockEntity(signal) instanceof SignalBlockEntity be
+					&& be.edgePoint.getEdgePoint() != null, "and the signal's too");
+				helper.succeed();
+			});
+		});
+	}
+
+	/** A light signal mounted on a speed sign moves the sign to its Create signal's point. */
+	@GameTest(template = TEMPLATE, timeoutTicks = 100)
+	public static void mountingMovesTheSignToTheSignal(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		trackAndSignal(helper);
+		BlockPos signal = helper.absolutePos(new BlockPos(12, 1, 8));
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		BlockPos signPos = helper.absolutePos(new BlockPos(6, 1, 8));
+		placeOnTrack(player, RUBlocks.SPEED_SIGN_ITEM.get().getDefaultInstance(),
+			helper.absolutePos(new BlockPos(6, 1, 10)), signPos);
+		helper.runAfterDelay(3, () -> {
+			if (!(level.getBlockEntity(signPos) instanceof SpeedSignBlockEntity sign)) {
+				helper.fail("no sign");
+				return;
+			}
+			check(helper, !samePoint(level, sign, signal), "elsewhere at first");
+			ItemStack item = new ItemStack(RUBlocks.LIGHT_SIGNAL_ITEM.get());
+			item.set(RUBlocks.LINKED_SIGNAL.get(), signal);
+			player.setItemInHand(InteractionHand.MAIN_HAND, item);
+			use(player, signPos, Direction.NORTH);
+			check(helper, sign.getHeads().size() == 1, "mounted");
+			check(helper, samePoint(level, sign, signal), "the sign moved to the signal's point");
+			helper.runAfterDelay(3, () -> {
+				check(helper, sign.edgePoint.getEdgePoint() != null, "its new point is on the track graph");
+				helper.succeed();
+			});
+		});
+	}
+
+	/** Straight track along x at z 10 on stone, and a Create signal at (12, 1, 8) for it. */
+	private static void trackAndSignal(GameTestHelper helper) {
+		for (int x = 0; x < 32; x++)
+			for (int z = 0; z < 32; z++)
+				helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE.defaultBlockState());
+		for (int x = 2; x <= 24; x++)
+			helper.setBlock(new BlockPos(x, 1, 10), AllBlocks.TRACK.getDefaultState()
+				.setValue(TrackBlock.SHAPE, TrackShape.XO));
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		helper.runAfterDelay(1, () -> placeOnTrack(player, AllBlocks.TRACK_SIGNAL.asStack(),
+			helper.absolutePos(new BlockPos(12, 1, 10)), helper.absolutePos(new BlockPos(12, 1, 8))));
+	}
+
+	/** Puts a track-linked block at {@code at} (on the ground), linked to {@code track} for the +x way. */
+	private static void placeOnTrack(Player player, ItemStack stack, BlockPos track, BlockPos at) {
+		stack.set(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS, track);
+		stack.set(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_DIRECTION, true);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		BlockPos ground = at.below();
+		stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+			new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false)));
+	}
+
+	private static boolean samePoint(ServerLevel level, SpeedSignBlockEntity sign, BlockPos signal) {
+		return level.getBlockEntity(signal) instanceof SignalBlockEntity be
+			&& SharedTrackPoint.samePoint(sign.edgePoint, be.edgePoint);
 	}
 
 	private static void use(Player player, BlockPos pos, Direction face) {

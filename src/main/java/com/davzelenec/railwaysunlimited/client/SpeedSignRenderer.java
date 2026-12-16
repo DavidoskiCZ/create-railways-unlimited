@@ -21,6 +21,7 @@ import com.simibubi.create.content.trains.track.TrackTargetingBehaviour;
 import com.simibubi.create.content.trains.track.TrackTargetingBehaviour.RenderedTrackOverlayType;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -29,7 +30,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
@@ -194,7 +197,10 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		box(ms, buffer, light, METAL, -LIT_W / 2, 0, LIT_W / 2, LIT_H);
 		Matrix4f pose = ms.last().pose();
 		VertexConsumer consumer = buffer.getBuffer(RenderType.textBackground());
-		rect(pose, consumer, light, 0xFF0C0C0C, -LIT_W / 2 + 0.5f, 0.5f, LIT_W / 2 - 0.5f, LIT_H - 0.5f, 0.02f);
+		// a dark grey bezel round the black face, and a visor above against the sun
+		rect(pose, consumer, light, 0xFF3A3D40, -LIT_W / 2 + 0.2f, 0.2f, LIT_W / 2 - 0.2f, LIT_H - 0.2f, 0.01f);
+		rect(pose, consumer, light, 0xFF0C0C0C, -LIT_W / 2 + 0.6f, 0.6f, LIT_W / 2 - 0.6f, LIT_H - 0.6f, 0.02f);
+		SignalHeadRenderer.cuboid(pose, consumer, light, 0xFF2E3033, -LIT_W / 2, -0.4f, 0, LIT_W / 2, 0, 1.6f);
 
 		LitSpeedSigns.Shown shown = be.getShown();
 		String text = shown.value() == LitSpeedSigns.DARK ? ""
@@ -244,12 +250,14 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 
 	/** The speed in black, as large as fits the board. */
 	private void number(PoseStack ms, MultiBufferSource buffer, int light, float y, String text) {
-		int width = font.width(text);
-		float scale = Math.min(0.9f, (BOARD_W - 3) / width);
+		// bold, like the heavy digits of real signs
+		FormattedCharSequence bold = Component.literal(text).withStyle(ChatFormatting.BOLD).getVisualOrderText();
+		int width = font.width(bold);
+		float scale = Math.min(0.95f, (BOARD_W - 2.5f) / width);
 		ms.pushPose();
 		ms.translate(0, y + BOARD_H / 2, 0.05f);
-		ms.scale(scale, scale, scale);
-		font.drawInBatch(text, -width / 2f + 0.5f, -3.5f, 0xFF111111, false, ms.last().pose(), buffer,
+		ms.scale(scale, scale * 1.15f, scale);
+		font.drawInBatch(bold, -width / 2f + 0.5f, -3.5f, 0xFF111111, false, ms.last().pose(), buffer,
 			Font.DisplayMode.POLYGON_OFFSET, 0, light);
 		ms.popPose();
 	}

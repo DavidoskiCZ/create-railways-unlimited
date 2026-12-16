@@ -78,6 +78,13 @@ while the signal is invalid; an unlinked head is dark).
    above the boards, the post or the lower half below them; on a sign hanging on a block it hangs under the
    boards. Put the sign up first. A speed sign (or another light signal) placed under a light signal hanging on a
    block hangs under it. Sneak + right-click the sign with an empty hand takes mounted light signals off.
+4. **Same point on the track:** a speed sign and a light signal together are always for the same point. Click a light
+   signal's post with a speed sign to put the sign on it (the upper half of the head puts the sign above it, else
+   below), or click a light signal hanging on a block to hang the sign under it; no track click needed. Mounting a
+   light signal on a speed sign moves the sign to the signal's point. A speed sign alone can take a train signal's
+   point too: click the train signal instead of the track.
+5. **Engineer's Goggles:** looking at a light signal outlines its train signal and that signal's point on the track;
+   looking at a speed sign outlines its point on the track.
 
 Recipe: an iron sheet and a nixie tube.
 
