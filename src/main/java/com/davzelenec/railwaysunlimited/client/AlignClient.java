@@ -40,7 +40,9 @@ public final class AlignClient {
 
 		@Override
 		public boolean conflicts(IKeyConflictContext other) {
-			return other == this;
+			// also with IN_GAME: a context that does not conflict with it is switched off by NeoForge while any
+			// modifier key (Alt, Shift, Control) is held, so a binding on Left Alt itself would never count
+			return other == this || other == KeyConflictContext.IN_GAME;
 		}
 	};
 

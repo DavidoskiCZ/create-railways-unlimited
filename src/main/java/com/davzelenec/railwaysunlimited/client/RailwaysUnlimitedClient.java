@@ -54,7 +54,9 @@ public class RailwaysUnlimitedClient {
 
 			@Override
 			public boolean conflicts(net.neoforged.neoforge.client.settings.IKeyConflictContext other) {
-				return other == this;
+				// also with IN_GAME: a context that does not conflict with it is switched off by NeoForge while any
+				// modifier key (Alt, Shift, Control) is held, so a binding on Left Alt itself would never count
+				return other == this || other == net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME;
 			}
 		};
 
