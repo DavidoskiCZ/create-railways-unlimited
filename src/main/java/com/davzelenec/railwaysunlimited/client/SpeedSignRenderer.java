@@ -130,14 +130,74 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		ms.mulPose(Axis.YP.rotationDegrees(180));
 		ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
 
-		float bottom;
+		if (wall) {
+			float bottom = drawBoards(be, level, ms, buffer, light);
+			heads(be, level, ms, buffer, light, true, bottom);
+		} else
+			onPost(be, level, ms, buffer, light);
+		ms.popPose();
+	}
+
+	private float drawBoards(SpeedSignBlockEntity be, Level level, PoseStack ms, MultiBufferSource buffer,
+							 int light) {
 		if (be.isLit()) {
 			litBox(be, level, ms, buffer, light);
-			bottom = LIT_H;
-		} else
-			bottom = boards(be, ms, buffer, light);
-		heads(be, level, ms, buffer, light, wall, bottom);
+			return LIT_H;
+		}
+		return boards(be, ms, buffer, light);
+	}
+
+	/** How tall the boards (or the lit box) are, in pixels. */
+	private static float boardsHeight(SpeedSignBlockEntity be) {
+		if (be.isLit())
+			return LIT_H;
+		float y = 0;
+		for (SignRules.Rule rule : be.getRules().rules()) {
+			y += BOARD_H;
+			if (PLATES.get(rule.condition()) != null)
+				y += 0.5f + PLATE_H;
+			y += GAP;
+		}
+		return Math.max(BOARD_H, y - GAP);
+	}
+
+	/** From the front of the post's middle (the boards' plane) back to the middle of the post, in pixels. */
+	private static final float TO_POST = 2;
+
+	/**
+	 * On a post, from the top of the post: a light signal head mounted above the boards is in the top block, where it
+	 * is on a post of its own, and the boards come under it; else the boards are at the top (a tall stack reaching up
+	 * past it, not down) and a head below them is in the block under them.
+	 */
+	private void onPost(SpeedSignBlockEntity be, Level level, PoseStack ms, MultiBufferSource buffer, int light) {
+		boolean upper = false, lower = false;
+		for (SignalHeads.Mounted head : be.getHeads()) {
+			upper |= head.above();
+			lower |= !head.above();
+		}
+		long time = level.getGameTime();
+		float height = boardsHeight(be);
+		float boardsTop = upper ? 16 : lower ? Math.min(0, 15 - height) : 0;
+		if (upper) {
+			ms.pushPose();
+			ms.translate(0, 0, -TO_POST);
+			LightSignalRenderer.onPost(ms, buffer, light, be.headAspect(true), time, true);
+			ms.popPose();
+		}
+		ms.pushPose();
+		ms.translate(0, boardsTop, 0);
+		drawBoards(be, level, ms, buffer, light);
 		ms.popPose();
+		if (lower) {
+			// a block under the boards' block (lower still under a tall stack below a head)
+			float top = boardsTop + 16 * Math.max(1, (float) Math.ceil((height + 1) / 16));
+			if (!upper)
+				top = 16;
+			ms.pushPose();
+			ms.translate(0, top, -TO_POST);
+			LightSignalRenderer.onPost(ms, buffer, light, be.headAspect(false), time, false);
+			ms.popPose();
+		}
 	}
 
 	/** The boards and plates for the rules. @return where the last one ends (pixels down) */

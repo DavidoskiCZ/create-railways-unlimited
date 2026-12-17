@@ -108,7 +108,7 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 		data.put("SignalHeads", heads);
 
 		BlockState sign = RUBlocks.SPEED_SIGN.get().defaultBlockState()
-			.setValue(SpeedSignBlock.FACING, headState.getValue(SpeedSignBlock.FACING))
+			.setValue(SpeedSignBlock.FACING, yaw != null ? Direction.fromYRot(yaw) : headState.getValue(SpeedSignBlock.FACING))
 			.setValue(SpeedSignBlock.WALL, false).setValue(SpeedSignBlock.HEIGHT, height);
 		// the post stays: the sign takes it over
 		level.setBlock(base, sign, Block.UPDATE_ALL);
@@ -117,6 +117,10 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 		placed.loadWithComponents(data, level.registryAccess());
 		placed.setChanged();
 		placed.notifyUpdate();
+		// the head stays where it was: a sign above it makes the post a block taller (at most as tall as can be,
+		// then the head goes a block down), one below it goes under it
+		if (signAbove && SpeedSignBlock.canBeTall(level, base, height + 1))
+			SpeedSignBlock.setHeight(level, base, height + 1);
 
 		level.playSound(null, base, SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
 		if (player != null)

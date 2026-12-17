@@ -130,6 +130,10 @@ public class LightSignalItem extends BlockItem {
 					: "railways_unlimited.light_signal.taken_below").withStyle(ChatFormatting.RED), true);
 			return InteractionResult.FAIL;
 		}
+		// a head above the boards takes the top block: the post grows a block, so the boards stay
+		int height = state.getValue(SpeedSignBlock.HEIGHT);
+		if (above && SpeedSignBlock.canBeTall(level, sign.getBlockPos(), height + 1))
+			SpeedSignBlock.setHeight(level, sign.getBlockPos(), height + 1);
 		level.playSound(null, sign.getBlockPos(), SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
 		// together they are for the same point: the sign moves to the signal's
 		boolean moved = SharedTrackPoint.linkSign(sign, linked);

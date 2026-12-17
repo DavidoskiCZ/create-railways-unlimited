@@ -2,6 +2,7 @@ package com.davzelenec.railwaysunlimited.client;
 
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+import com.davzelenec.railwaysunlimited.signal.SignalAspect;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
 import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 
@@ -48,15 +49,29 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 			ms.translate(0.5, height - 1 + 15.5 / 16d, 0.5);
 			ms.mulPose(Axis.YP.rotationDegrees(180));
 			ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
-			arm(ms, buffer, light);
-			ms.translate(0, 0, HEAD_Z + SignalHeadRenderer.DEPTH);
-			SignalHeadRenderer.render(ms, buffer, light, be.getAspect(), level.getGameTime());
+			onPost(ms, buffer, light, be.getAspect(), level.getGameTime(), true);
 		}
 		ms.popPose();
 	}
 
 	/** Where the back of the head on a post is, in front of the post (pixels from the post's middle). */
 	private static final float HEAD_Z = 1.6f;
+
+	/**
+	 * A head on a post, from the middle of the post at the head's top (pixels: y down, z to the front), held by
+	 * brackets, and with {@code top} the post bending over to it from above (not under something on the post).
+	 */
+	static void onPost(PoseStack ms, MultiBufferSource buffer, int light, SignalAspect aspect, long time,
+					   boolean top) {
+		if (top)
+			arm(ms, buffer, light);
+		else
+			brackets(ms, buffer, light);
+		ms.pushPose();
+		ms.translate(0, 0, HEAD_Z + SignalHeadRenderer.DEPTH);
+		SignalHeadRenderer.render(ms, buffer, light, aspect, time);
+		ms.popPose();
+	}
 
 	/**
 	 * Like the Czech masts: the post goes on up past the head and bends over forward to it, and two brackets hold
@@ -69,7 +84,11 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 		SignalHeadRenderer.metalBox(ms, buffer, light, -1, -3, -1, 1, -0.5f, 1);
 		SignalHeadRenderer.metalBox(ms, buffer, light, -0.6f, -2.9f, 0.8f, 0.6f, -1.7f, middle + 0.6f);
 		SignalHeadRenderer.metalBox(ms, buffer, light, -0.6f, -1.8f, middle - 0.6f, 0.6f, 0.3f, middle + 0.6f);
-		// brackets from inside the post to inside the back of the head
+		brackets(ms, buffer, light);
+	}
+
+	/** Brackets from inside the post to inside the back of the head. */
+	private static void brackets(PoseStack ms, MultiBufferSource buffer, int light) {
 		for (float y : new float[] {2, 12.5f})
 			SignalHeadRenderer.metalBox(ms, buffer, light, -0.5f, y, 0.8f, 0.5f, y + 1, HEAD_Z + 0.2f);
 	}

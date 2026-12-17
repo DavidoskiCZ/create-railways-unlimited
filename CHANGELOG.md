@@ -56,6 +56,10 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   two-way one of two signals on one block), not both over each other.
 - Light signals, speed signs and Steam 'n' Rails' semaphore arms are drawn as far as the render distance, not
   only within a few chunks.
+- A light signal keeps its height when a speed sign is added to it: a sign below the head goes under it, one above
+  makes the post a block taller (on a post at the 10-block limit the head goes a block down). A head mounted above
+  a speed sign likewise makes the post a block taller, so the boards stay, and taking it off makes it shorter
+  again. Mounted heads keep their hitbox, as on a post of their own.
 - With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
   the track; looking at a speed sign outlines its point on the track.
 

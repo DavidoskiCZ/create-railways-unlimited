@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.client.SpeedSignScreen;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.davzelenec.railwaysunlimited.signal.LightSignalItem;
 import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
@@ -141,7 +142,27 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 		Direction facing = state.getValue(FACING);
 		if (state.getValue(WALL))
 			return WALL_SHAPES.get(facing);
-		return (state.getValue(HEIGHT) == 1 ? POST_WITH_BOARD : POST).get(facing);
+		return partShape(level, pos, state, 0);
+	}
+
+	/**
+	 * The block {@code index} above a sign on a post (0: the sign's own block): a mounted light signal head above
+	 * the boards is in the top block (as on its own post) and the boards in the one under it; else the boards are in
+	 * the top block and a head below them in the one under it.
+	 */
+	public static VoxelShape partShape(BlockGetter level, BlockPos base, BlockState sign, int index) {
+		Direction facing = sign.getValue(FACING);
+		int height = sign.getValue(HEIGHT);
+		boolean upper = false, lower = false;
+		if (level.getBlockEntity(base) instanceof SpeedSignBlockEntity be)
+			for (SignalHeads.Mounted head : be.getHeads()) {
+				upper |= head.above();
+				lower |= !head.above();
+			}
+		int boards = upper ? height - 2 : height - 1;
+		if (upper && index == height - 1 || lower && index == boards - 1)
+			return LightSignalBlock.POST_WITH_HEAD.get(facing);
+		return (index == boards ? POST_WITH_BOARD : POST).get(facing);
 	}
 
 	@Override
@@ -190,8 +211,13 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 		// sneaking: takes the mounted light signals off
 		if (player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign
 			&& !sign.getHeads().isEmpty()) {
-			if (!level.isClientSide)
+			if (!level.isClientSide) {
+				boolean upper = !state.getValue(WALL) && sign.getHeads().stream().anyMatch(SignalHeads.Mounted::above);
 				dropHeads(level, pos, sign.unmountAll(), player);
+				// the head above was in the top block: the boards stay where they are
+				if (upper && state.getValue(HEIGHT) > 1)
+					setHeight(level, pos, state.getValue(HEIGHT) - 1);
+			}
 			return InteractionResult.sidedSuccess(level.isClientSide);
 		}
 		if (level.isClientSide)

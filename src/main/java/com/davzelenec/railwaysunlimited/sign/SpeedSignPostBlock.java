@@ -45,11 +45,15 @@ public class SpeedSignPostBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		BlockPos base = signBelow(level, pos);
+		BlockState sign = base == null ? null : level.getBlockState(base);
+		// a speed sign's boards and the light signal heads mounted on it, each in its block
+		if (sign != null && sign.getBlock() instanceof SpeedSignBlock && !sign.getValue(SpeedSignBlock.WALL))
+			return SpeedSignBlock.partShape(level, base, sign, pos.getY() - base.getY());
 		if (!state.getValue(TOP))
 			return SpeedSignBlock.POST.get(state.getValue(FACING));
 		// the top of a light signal's post carries its head, in front of the post
-		BlockPos base = signBelow(level, pos);
-		boolean head = base != null && level.getBlockState(base).getBlock() instanceof LightSignalBlock;
+		boolean head = sign != null && sign.getBlock() instanceof LightSignalBlock;
 		return (head ? LightSignalBlock.POST_WITH_HEAD : SpeedSignBlock.POST_WITH_BOARD).get(state.getValue(FACING));
 	}
 
