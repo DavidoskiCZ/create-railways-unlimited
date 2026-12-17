@@ -765,5 +765,22 @@
   "railways_unlimited.speed_sign.below_signal": "Speed sign below the light signal, at its point",
   "railways_unlimited.light_signal.sign_moved": " (sign moved to its point)",
   "railways_unlimited.light_signal.link_cleared": "The light signal forgot its signal",
-  "railways_unlimited.light_signal.no_permission": "You may not link light signals here"
+  "railways_unlimited.light_signal.no_permission": "You may not link light signals here",
+  "item.railways_unlimited.signal_gantry": "Signal Gantry",
+  "railways_unlimited.signal_gantry.tooltip.1": "Click the two outer tracks, side by side.",
+  "railways_unlimited.signal_gantry.tooltip.2": "Ctrl + wheel: height, Shift + wheel: column distance.",
+  "railways_unlimited.signal_gantry.tooltip.3": "Click again to build it, sneak-click to forget it.",
+  "railways_unlimited.signal_gantry.pick_first": "Click the first outer track",
+  "railways_unlimited.signal_gantry.pick_second": "Click the second outer track",
+  "railways_unlimited.signal_gantry.first_picked": "Picked, now click the other outer track",
+  "railways_unlimited.signal_gantry.cleared": "Gantry forgotten",
+  "railways_unlimited.signal_gantry.not_track": "That is no track",
+  "railways_unlimited.signal_gantry.same_track": "Pick another track, not the same",
+  "railways_unlimited.signal_gantry.not_parallel": "The tracks are not parallel",
+  "railways_unlimited.signal_gantry.too_wide": "The gantry would be too long",
+  "railways_unlimited.configuration.gantryHeight": "New signal gantry height",
+  "railways_unlimited.configuration.gantryHeight.tooltip": "How many blocks the deck is above the tracks before you change it with Ctrl + wheel.",
+  "railways_unlimited.configuration.gantryDistance": "New signal gantry column distance",
+  "railways_unlimited.configuration.gantryDistance.tooltip": "How far beyond the middle of the outer tracks the columns stand before you change it with Shift + wheel.",
+  "railways_unlimited.signal_gantry.size": "Width %s, height %s"
 }

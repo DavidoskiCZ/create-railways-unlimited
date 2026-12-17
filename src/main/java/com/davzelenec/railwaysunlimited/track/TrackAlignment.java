@@ -108,6 +108,55 @@ public final class TrackAlignment {
 		return base(level, best, bestT, point, look, reference);
 	}
 
+	/** A point on a track and the way the track runs there (level, unit length). */
+	public record OnTrack(Vec3 at, Vec3 way) {}
+
+	/** The point of the track clicked at {@code pos} (a block, or a curve with {@code curveKey}) nearest to {@code aim}. */
+	@Nullable
+	public static OnTrack pointOn(Level level, BlockPos pos, @Nullable BlockPos curveKey, Vec3 aim) {
+		Edge clicked = clickedEdge(level, pos, curveKey);
+		if (clicked == null || clicked.edge.getLength() <= 0)
+			return null;
+		double t = projectT(clicked, aim);
+		return new OnTrack(position(clicked, t), horizontal(clicked.edge.getDirectionAt(clicked.edge.getLength() * t)));
+	}
+
+	/**
+	 * Where the plane through {@code at} across {@code way} meets the track clicked at {@code pos} or the edges next to
+	 * it, nearest to {@code aim}; null when it does not.
+	 */
+	@Nullable
+	public static OnTrack crossing(Level level, BlockPos pos, @Nullable BlockPos curveKey, Vec3 aim, Vec3 at, Vec3 way) {
+		Edge clicked = clickedEdge(level, pos, curveKey);
+		if (clicked == null)
+			return null;
+		List<Edge> track = new ArrayList<>();
+		track.add(clicked);
+		for (TrackNode node : new TrackNode[] { clicked.first, clicked.second })
+			clicked.graph.getConnectionsFrom(node).forEach((other, edge) -> {
+				if (!sameEdge(edge, clicked.edge) && track.stream().noneMatch(e -> sameEdge(e.edge, edge)))
+					track.add(new Edge(clicked.graph, node, other, edge));
+			});
+		Edge best = null;
+		double bestT = 0, bestDistance = Double.MAX_VALUE;
+		for (Edge edge : track) {
+			if (edge.edge.getLength() <= 0 || edge.edge.isInterDimensional())
+				continue;
+			for (double t : crossings(edge, at, horizontal(way))) {
+				double distance = position(edge, t).distanceToSqr(aim);
+				if (distance < bestDistance) {
+					bestDistance = distance;
+					best = edge;
+					bestT = t;
+				}
+			}
+		}
+		if (best == null)
+			return null;
+		return new OnTrack(position(best, bestT),
+			horizontal(best.edge.getDirectionAt(best.edge.getLength() * bestT)));
+	}
+
 	/** The edge of the graph the clicked track (block or curve) is on. */
 	@Nullable
 	private static Edge clickedEdge(Level level, BlockPos pos, @Nullable BlockPos curveKey) {

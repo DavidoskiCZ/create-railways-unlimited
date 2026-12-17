@@ -108,6 +108,8 @@ public class RailwaysUnlimitedClient {
 		modBus.addListener(RegisterGuiLayersEvent.class, event -> {
 			event.registerAbove(VanillaGuiLayers.HOTBAR, RailwaysUnlimited.asResource("placement_angle"),
 				AngleOverlay.LAYER);
+			event.registerAbove(VanillaGuiLayers.HOTBAR, RailwaysUnlimited.asResource("signal_gantry"),
+				GantryHud.LAYER);
 			event.registerAbove(VanillaGuiLayers.HOTBAR, RailwaysUnlimited.asResource("turn_hint"),
 				TurnHintOverlay.LAYER);
 			// over Create's train speed gauge
@@ -118,6 +120,10 @@ public class RailwaysUnlimitedClient {
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, SignHeightPicker::click);
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AlignClient::click);
+		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
+			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, GantryClient::click);
+		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
+			net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent.class, GantryClient::scroll);
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AnchorClicks::syncLook);
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> onClientTick());
@@ -146,6 +152,7 @@ public class RailwaysUnlimitedClient {
 		JointDebugView.tick();
 		SignHeightPicker.tick();
 		AlignClient.tick();
+		GantryClient.tick();
 		SignalLinkOutlines.tick();
 		SpeakerOutlines.tick();
 		SpeakerRanges.tick();

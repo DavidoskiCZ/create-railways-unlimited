@@ -1,5 +1,7 @@
 package com.davzelenec.railwaysunlimited.config;
 
+import com.davzelenec.railwaysunlimited.gantry.GantryLayout;
+
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -15,6 +17,8 @@ public final class RUClientConfig {
 	public static final ModConfigSpec.BooleanValue NAVIGATOR_SECONDS;
 	public static final ModConfigSpec.BooleanValue NAVIGATOR_BOTH_TIMES;
 	public static final ModConfigSpec.IntValue SOUND_CACHE_MB;
+	public static final ModConfigSpec.IntValue GANTRY_HEIGHT;
+	public static final ModConfigSpec.IntValue GANTRY_DISTANCE;
 	/** Below 256 steps NeoForge's config screen shows a slider. */
 	public static final int MAX_SPEAKER_VOLUME = 250;
 
@@ -55,6 +59,16 @@ public final class RUClientConfig {
 				"ones also when the cache grows past this size.")
 			.translation("railways_unlimited.configuration.soundCacheMegabytes")
 			.defineInRange("soundCacheMegabytes", 512, 16, 16384);
+		GANTRY_HEIGHT = builder
+			.comment("A new signal gantry's height to start with: how far its deck is above the tracks, in blocks",
+				"(changed with Ctrl + mouse wheel while placing it).")
+			.translation("railways_unlimited.configuration.gantryHeight")
+			.defineInRange("gantryHeight", 7, GantryLayout.MIN_HEIGHT, GantryLayout.MAX_HEIGHT);
+		GANTRY_DISTANCE = builder
+			.comment("A new signal gantry's column distance to start with: how far its columns stand beyond the",
+				"middle of the outer tracks, in blocks (changed with Shift + mouse wheel while placing it).")
+			.translation("railways_unlimited.configuration.gantryDistance")
+			.defineInRange("gantryDistance", 3, GantryLayout.MIN_DISTANCE, GantryLayout.MAX_DISTANCE);
 		SPEC = builder.build();
 	}
 

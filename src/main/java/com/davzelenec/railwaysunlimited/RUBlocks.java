@@ -112,6 +112,10 @@ public final class RUBlocks {
 		LIGHT_SIGNAL_BLOCK_ENTITY = BLOCK_ENTITIES.register("light_signal",
 			() -> BlockEntityType.Builder.of(LightSignalBlockEntity::new, LIGHT_SIGNAL.get()).build(null));
 
+	public static final DeferredItem<com.davzelenec.railwaysunlimited.gantry.GantryItem> SIGNAL_GANTRY_ITEM =
+		ITEMS.register("signal_gantry",
+			() -> new com.davzelenec.railwaysunlimited.gantry.GantryItem(new Item.Properties().stacksTo(1)));
+
 	/** The Create signal a light signal item is linked to, applied when it is placed. */
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<BlockPos>> LINKED_SIGNAL =
 		COMPONENTS.registerComponentType("linked_signal", builder -> builder
@@ -142,6 +146,7 @@ public final class RUBlocks {
 			event.accept(SPEAKER_ITEM.get());
 			event.accept(SPEED_SIGN_ITEM.get());
 			event.accept(LIGHT_SIGNAL_ITEM.get());
+			event.accept(SIGNAL_GANTRY_ITEM.get());
 		}
 	}
 

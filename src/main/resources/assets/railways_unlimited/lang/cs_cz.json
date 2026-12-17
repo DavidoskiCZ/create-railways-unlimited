@@ -765,5 +765,22 @@
   "railways_unlimited.speed_sign.below_signal": "Rychlostník pod návěstidlem, na bodu signálu",
   "railways_unlimited.light_signal.sign_moved": " (rychlostník přepojen)",
   "railways_unlimited.light_signal.link_cleared": "Návěstidlo zapomnělo vybraný signál",
-  "railways_unlimited.light_signal.no_permission": "Tady nemůžeš propojovat návěstidla"
+  "railways_unlimited.light_signal.no_permission": "Tady nemůžeš propojovat návěstidla",
+  "item.railways_unlimited.signal_gantry": "Návěstní lávka",
+  "railways_unlimited.signal_gantry.tooltip.1": "Klikni na dvě krajní rovnoběžné koleje.",
+  "railways_unlimited.signal_gantry.tooltip.2": "Ctrl + kolečko: výška, Shift + kolečko: odstup sloupů.",
+  "railways_unlimited.signal_gantry.tooltip.3": "Další klik lávku postaví, klik se Shiftem výběr zruší.",
+  "railways_unlimited.signal_gantry.pick_first": "Klikni na první krajní kolej",
+  "railways_unlimited.signal_gantry.pick_second": "Klikni na druhou krajní kolej",
+  "railways_unlimited.signal_gantry.first_picked": "Vybráno, teď klikni na druhou krajní kolej",
+  "railways_unlimited.signal_gantry.cleared": "Výběr lávky zrušen",
+  "railways_unlimited.signal_gantry.not_track": "Tohle není kolej",
+  "railways_unlimited.signal_gantry.same_track": "Vyber jinou kolej, ne tutéž",
+  "railways_unlimited.signal_gantry.not_parallel": "Koleje nejsou rovnoběžné",
+  "railways_unlimited.signal_gantry.too_wide": "Lávka by byla moc dlouhá",
+  "railways_unlimited.configuration.gantryHeight": "Výška nové návěstní lávky",
+  "railways_unlimited.configuration.gantryHeight.tooltip": "O kolik bloků je mostovka nad kolejemi, než ji změníš Ctrl + kolečkem.",
+  "railways_unlimited.configuration.gantryDistance": "Odstup sloupů nové návěstní lávky",
+  "railways_unlimited.configuration.gantryDistance.tooltip": "Jak daleko za středem krajních kolejí stojí sloupy, než ho změníš Shift + kolečkem.",
+  "railways_unlimited.signal_gantry.size": "Šířka %s, výška %s"
 }
