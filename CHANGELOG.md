@@ -60,6 +60,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   makes the post a block taller (on a post at the 10-block limit the head goes a block down). A head mounted above
   a speed sign likewise makes the post a block taller, so the boards stay, and taking it off makes it shorter
   again. Mounted heads keep their hitbox, as on a post of their own.
+- New item icons for the speed sign (a "40" board with shading) and the light signal (a head with hoods and a lit
+  green lamp on a post bending over to it).
 - With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
   the track; looking at a speed sign outlines its point on the track.
 
