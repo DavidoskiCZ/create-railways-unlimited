@@ -25,6 +25,9 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
 		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.client.")
 			|| mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.navigator."))
 			return LoadingModList.get().getModFileById("createrailwaysnavigator") != null;
+		// into Steam 'n' Rails (client)
+		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.snr."))
+			return LoadingModList.get().getModFileById("railways") != null;
 		// into Create Track Map's web server
 		if (mixinClassName.startsWith("com.davzelenec.railwaysunlimited.compat.mixin.trackmap."))
 			return LoadingModList.get().getModFileById("createtrackmap") != null;

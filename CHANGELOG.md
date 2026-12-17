@@ -54,6 +54,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   permissions.
 - A speed sign at the point of a train signal draws no arrow in the track: the signal's arrow is there (also the
   two-way one of two signals on one block), not both over each other.
+- Light signals, speed signs and Steam 'n' Rails' semaphore arms are drawn as far as the render distance, not
+  only within a few chunks.
 - With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
   the track; looking at a speed sign outlines its point on the track.
 

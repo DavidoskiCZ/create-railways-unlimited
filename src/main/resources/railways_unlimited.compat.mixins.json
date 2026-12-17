@@ -23,6 +23,7 @@
     "trackmap.TrackMapScriptMixin"
   ],
   "client": [
+    "snr.SemaphoreRenderDistanceMixin",
     "client.PassengerInfoDayMixin",
     "client.RouteOverviewSecondsMixin",
     "client.RoutePartTimesMixin",

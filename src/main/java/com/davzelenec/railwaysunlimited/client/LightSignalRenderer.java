@@ -87,6 +87,6 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 
 	@Override
 	public int getViewDistance() {
-		return 128;
+		return RenderDistance.blocks();
 	}
 }

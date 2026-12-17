@@ -321,4 +321,9 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 	public boolean shouldRenderOffScreen(SpeedSignBlockEntity be) {
 		return true;
 	}
+
+	@Override
+	public int getViewDistance() {
+		return RenderDistance.blocks();
+	}
 }
