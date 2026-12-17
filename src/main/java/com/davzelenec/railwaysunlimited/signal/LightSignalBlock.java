@@ -34,6 +34,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -97,6 +99,17 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new LightSignalBlockEntity(pos, state);
+	}
+
+	/** The server works out what the head shows. */
+	@Nullable
+	@Override
+	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
+		BlockEntityType<T> type) {
+		return level.isClientSide ? null : (l, p, s, be) -> {
+			if (be instanceof LightSignalBlockEntity head)
+				head.serverTick();
+		};
 	}
 
 	/** On a post: faces its signal's trains at the exact angle of the track, and the player picks how tall it is. */

@@ -8,6 +8,8 @@ import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
 import com.davzelenec.railwaysunlimited.signal.SharedTrackPoint;
+import com.davzelenec.railwaysunlimited.signal.SignalAspect;
+import com.davzelenec.railwaysunlimited.signal.SignalAspects;
 import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllDataComponents;
@@ -43,25 +45,67 @@ public final class LightSignalGameTests {
 
 	private LightSignalGameTests() {}
 
-	/** The lamp for each state of the signal: an invalid one blinks red, none is dark. */
+	/** The lamp for each aspect: the blinking ones are lit and dark by turns, none is dark. */
 	@GameTest(template = TEMPLATE)
-	public static void lampForEachState(GameTestHelper helper) {
-		check(helper, SignalHeads.litLamp(SignalState.RED, 0) == SignalHeads.RED, "red");
-		check(helper, SignalHeads.litLamp(SignalState.YELLOW, 0) == SignalHeads.YELLOW, "yellow");
-		check(helper, SignalHeads.litLamp(SignalState.GREEN, 0) == SignalHeads.GREEN, "green");
-		check(helper, SignalHeads.litLamp(null, 0) == SignalHeads.NONE, "dark without a signal");
-		boolean red = false, dark = false;
-		for (long time = 0; time < 40; time++) {
-			int lamp = SignalHeads.litLamp(SignalState.INVALID, time);
-			red |= lamp == SignalHeads.RED;
-			dark |= lamp == SignalHeads.NONE;
-			check(helper, lamp == SignalHeads.RED || lamp == SignalHeads.NONE, "invalid is red or dark");
+	public static void lampForEachAspect(GameTestHelper helper) {
+		check(helper, SignalHeads.litLamp(SignalAspect.RED, 0) == SignalHeads.RED, "red");
+		check(helper, SignalHeads.litLamp(SignalAspect.YELLOW, 0) == SignalHeads.YELLOW, "yellow");
+		check(helper, SignalHeads.litLamp(SignalAspect.GREEN, 0) == SignalHeads.GREEN, "green");
+		check(helper, SignalHeads.litLamp(SignalAspect.DARK, 0) == SignalHeads.NONE, "dark without a signal");
+		for (SignalAspect blinking : new SignalAspect[] { SignalAspect.RED_BLINK, SignalAspect.YELLOW_BLINK }) {
+			int lamp = blinking == SignalAspect.RED_BLINK ? SignalHeads.RED : SignalHeads.YELLOW;
+			boolean lit = false, dark = false;
+			for (long time = 0; time < 40; time++) {
+				int now = SignalHeads.litLamp(blinking, time);
+				lit |= now == lamp;
+				dark |= now == SignalHeads.NONE;
+				check(helper, now == lamp || now == SignalHeads.NONE, blinking + " is lit or dark");
+			}
+			check(helper, lit && dark, blinking + " blinks");
 		}
-		check(helper, red && dark, "invalid blinks red");
 		helper.succeed();
 	}
 
-	/** Right-click a signal to link, click its top again to put the head on it, linked; too far stays dark. */
+	/** Without a known way: all exits free green, some stopped blinking yellow, all stopped yellow (red: chain). */
+	@GameTest(template = TEMPLATE)
+	public static void aspectByAllExits(GameTestHelper helper) {
+		check(helper, SignalAspects.byExits(false, 0, 2) == SignalAspect.GREEN, "all free: green");
+		check(helper, SignalAspects.byExits(false, 1, 2) == SignalAspect.YELLOW_BLINK, "some: blinking yellow");
+		check(helper, SignalAspects.byExits(false, 1, 1) == SignalAspect.YELLOW, "the only one: yellow");
+		check(helper, SignalAspects.byExits(true, 1, 2) == SignalAspect.YELLOW_BLINK, "chain, some: blinking");
+		check(helper, SignalAspects.byExits(true, 2, 2) == SignalAspect.RED, "chain, all: red");
+		check(helper, SignalAspects.byExits(true, 0, 0) == SignalAspect.GREEN, "no exits: green");
+		helper.succeed();
+	}
+
+	/** A signal whose next signal shows stop shows yellow on its heads, while Create still lets trains in. */
+	@GameTest(template = TEMPLATE, timeoutTicks = 200)
+	public static void yellowBeforeASignalShowingStop(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		trackAndSignal(helper);
+		BlockPos signal = helper.absolutePos(new BlockPos(12, 1, 8));
+		// trains the signal faces go towards -x
+		BlockPos next = helper.absolutePos(new BlockPos(5, 1, 8));
+		Player player = helper.makeMockPlayer(GameType.CREATIVE);
+		helper.runAfterDelay(2, () -> placeOnTrack(player, AllBlocks.TRACK_SIGNAL.asStack(),
+			helper.absolutePos(new BlockPos(5, 1, 10)), next));
+		helper.runAfterDelay(5, () -> level.setBlock(next.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3));
+		helper.runAfterDelay(40, () -> {
+			check(helper, level.getBlockEntity(next) instanceof SignalBlockEntity be && be.getState() == SignalState.RED,
+				"the powered next signal shows stop");
+			check(helper, level.getBlockEntity(signal) instanceof SignalBlockEntity be
+				&& be.getState() == SignalState.GREEN, "Create still shows green");
+			check(helper, SignalAspects.of(level, signal) == SignalAspect.YELLOW,
+				"the head shows yellow: " + SignalAspects.of(level, signal));
+			level.removeBlock(next.above(), false);
+		});
+		helper.runAfterDelay(80, () -> {
+			check(helper, SignalAspects.of(level, signal) == SignalAspect.GREEN,
+				"green again: " + SignalAspects.of(level, signal));
+			helper.succeed();
+		});
+	}
+
 	@GameTest(template = TEMPLATE)
 	public static void linkAndPlaceOnTheSignal(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();

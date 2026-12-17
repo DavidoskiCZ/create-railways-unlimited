@@ -11,6 +11,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -27,6 +28,8 @@ public class LightSignalBlockEntity extends BlockEntity {
 	private BlockPos signal;
 	/** Which way the head on a post faces (degrees, like an entity's yaw); NaN: by its facing. */
 	private float yaw = Float.NaN;
+	/** What the head shows, worked out on the server and sent to the players. */
+	private SignalAspect aspect = SignalAspect.DARK;
 
 	public LightSignalBlockEntity(BlockPos pos, BlockState state) {
 		super(RUBlocks.LIGHT_SIGNAL_BLOCK_ENTITY.get(), pos, state);
@@ -48,6 +51,21 @@ public class LightSignalBlockEntity extends BlockEntity {
 		if (!Float.isNaN(yaw) && state.getBlock() instanceof LightSignalBlock && !state.getValue(SpeedSignBlock.WALL))
 			return yaw;
 		return state.hasProperty(SpeedSignBlock.FACING) ? state.getValue(SpeedSignBlock.FACING).toYRot() : 0;
+	}
+
+	public SignalAspect getAspect() {
+		return aspect;
+	}
+
+	/** On the server: works out what the head shows now, and sends it when it changed. */
+	public void serverTick() {
+		if (level == null || (level.getGameTime() + worldPosition.hashCode()) % SignalHeads.UPDATE != 0)
+			return;
+		SignalAspect now = SignalAspects.of(level, signal);
+		if (now != aspect) {
+			aspect = now;
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
 	}
 
 	public void setYaw(float yaw) {
@@ -95,7 +113,22 @@ public class LightSignalBlockEntity extends BlockEntity {
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return saveWithoutMetadata(registries);
+		CompoundTag tag = saveWithoutMetadata(registries);
+		tag.putInt("Aspect", aspect.ordinal());
+		return tag;
+	}
+
+	@Override
+	public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+		super.handleUpdateTag(tag, registries);
+		aspect = SignalAspect.byId(tag.getInt("Aspect"));
+	}
+
+	@Override
+	public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet,
+		HolderLookup.Provider registries) {
+		super.onDataPacket(connection, packet, registries);
+		aspect = SignalAspect.byId(packet.getTag().getInt("Aspect"));
 	}
 
 	@Override

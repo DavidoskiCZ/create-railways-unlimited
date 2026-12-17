@@ -3,7 +3,6 @@ package com.davzelenec.railwaysunlimited.signal;
 import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.content.trains.signal.SignalBlockEntity;
-import com.simibubi.create.content.trains.signal.SignalBlockEntity.SignalState;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,8 +10,8 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.BlockGetter;
 
 /**
- * Light signal heads: three lamps (yellow, green, red from the top) showing the state of the Create signal they
- * are linked to. A head is a block of its own ({@link LightSignalBlock}) or mounted on a speed sign.
+ * Light signal heads: three lamps (yellow, green, red from the top) showing the Create signal they are linked to,
+ * by {@link SignalAspects}. A head is a block of its own ({@link LightSignalBlock}) or mounted on a speed sign.
  */
 public final class SignalHeads {
 	/** How far a head may be from its signal, in blocks. */
@@ -42,30 +41,26 @@ public final class SignalHeads {
 		return head.distSqr(signal) <= (double) LINK_RANGE * LINK_RANGE;
 	}
 
-	/** Half a blink of an invalid signal, in ticks. */
+	/** Half a blink, in ticks. */
 	private static final int BLINK = 10;
 	public static final int YELLOW = 0, GREEN = 1, RED = 2, NONE = -1;
 
 	/**
-	 * Which lamp is lit for the signal's state ({@link #YELLOW} at the top, {@link #GREEN}, {@link #RED}), or
-	 * {@link #NONE}: an invalid signal blinks red, none is dark.
+	 * Which lamp is lit for the aspect ({@link #YELLOW} at the top, {@link #GREEN}, {@link #RED}), or {@link #NONE}:
+	 * the blinking ones are dark every other half blink.
 	 */
-	public static int litLamp(@Nullable SignalState state, long gameTime) {
-		if (state == null)
-			return NONE;
-		return switch (state) {
-			case YELLOW -> YELLOW;
-			case GREEN -> GREEN;
+	public static int litLamp(SignalAspect aspect, long gameTime) {
+		boolean on = gameTime / BLINK % 2 == 0;
+		return switch (aspect) {
+			case DARK -> NONE;
 			case RED -> RED;
-			case INVALID -> gameTime / BLINK % 2 == 0 ? RED : NONE;
+			case RED_BLINK -> on ? RED : NONE;
+			case YELLOW -> YELLOW;
+			case YELLOW_BLINK -> on ? YELLOW : NONE;
+			case GREEN -> GREEN;
 		};
 	}
 
-	/** What the signal at {@code pos} shows now, or null when there is none (dark). */
-	@Nullable
-	public static SignalState state(@Nullable BlockGetter level, @Nullable BlockPos pos) {
-		if (level == null || pos == null || !(level.getBlockEntity(pos) instanceof SignalBlockEntity signal))
-			return null;
-		return signal.getState();
-	}
+	/** How often a head works out its aspect again, in ticks. */
+	public static final int UPDATE = 5;
 }

@@ -4,10 +4,10 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import com.davzelenec.railwaysunlimited.RailwaysUnlimited;
+import com.davzelenec.railwaysunlimited.signal.SignalAspect;
 import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.simibubi.create.content.trains.signal.SignalBlockEntity.SignalState;
 
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,7 +36,7 @@ public final class SignalHeadRenderer {
 
 	private SignalHeadRenderer() {}
 
-	public static void render(PoseStack ms, MultiBufferSource buffer, int light, @Nullable SignalState state,
+	public static void render(PoseStack ms, MultiBufferSource buffer, int light, SignalAspect state,
 							  long gameTime) {
 		Matrix4f pose = ms.last().pose();
 		VertexConsumer flat = buffer.getBuffer(RenderType.textBackground());

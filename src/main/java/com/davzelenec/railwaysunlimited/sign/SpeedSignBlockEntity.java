@@ -7,6 +7,10 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+import com.davzelenec.railwaysunlimited.signal.SignalAspect;
+import com.davzelenec.railwaysunlimited.signal.SignalAspects;
+import com.davzelenec.railwaysunlimited.signal.SignalAspect;
+import com.davzelenec.railwaysunlimited.signal.SignalAspects;
 import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.simibubi.create.Create;
 import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
@@ -47,6 +51,8 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	private DyeColor color = DEFAULT_COLOR;
 	/** Light signal heads mounted on the sign: at most one above its boards and one below. */
 	private final List<SignalHeads.Mounted> heads = new ArrayList<>();
+	/** What the heads above and below show, worked out on the server and sent to the players. */
+	private SignalAspect aspectAbove = SignalAspect.DARK, aspectBelow = SignalAspect.DARK;
 	/** What a lit sign shows now, from the server. */
 	private LitSpeedSigns.Shown shown = LitSpeedSigns.Shown.OFF;
 
@@ -110,6 +116,11 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	public void setColor(DyeColor color) {
 		this.color = color;
 		notifyUpdate();
+	}
+
+	/** What the mounted head above (or below) the boards shows. */
+	public SignalAspect headAspect(boolean above) {
+		return above ? aspectAbove : aspectBelow;
 	}
 
 	public List<SignalHeads.Mounted> getHeads() {
@@ -181,6 +192,19 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			point.setRules(front(), rules);
 			Create.RAILWAYS.markTracksDirty();
 		}
+		if (!heads.isEmpty() && (level.getGameTime() + worldPosition.hashCode()) % SignalHeads.UPDATE == 0) {
+			SignalAspect above = SignalAspect.DARK, below = SignalAspect.DARK;
+			for (SignalHeads.Mounted head : heads)
+				if (head.above())
+					above = SignalAspects.of(level, head.signal());
+				else
+					below = SignalAspects.of(level, head.signal());
+			if (above != aspectAbove || below != aspectBelow) {
+				aspectAbove = above;
+				aspectBelow = below;
+				sendData();
+			}
+		}
 		if (lit && level.getServer() != null && level.getGameTime() % LIT_UPDATE == 0) {
 			LitSpeedSigns.Shown now = point == null ? LitSpeedSigns.Shown.OFF
 				: LitSpeedSigns.shown(level.getServer().getTickCount(), point.getId(), front());
@@ -211,6 +235,8 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			tag.putBoolean("Shared", shared);
 			tag.putInt("Shown", shown.value());
 			tag.putBoolean("Blinking", shown.blinking());
+			tag.putInt("AspectAbove", aspectAbove.ordinal());
+			tag.putInt("AspectBelow", aspectBelow.ordinal());
 		}
 	}
 
@@ -232,6 +258,8 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		if (clientPacket) {
 			shared = tag.getBoolean("Shared");
 			shown = new LitSpeedSigns.Shown(tag.getInt("Shown"), tag.getBoolean("Blinking"));
+			aspectAbove = SignalAspect.byId(tag.getInt("AspectAbove"));
+			aspectBelow = SignalAspect.byId(tag.getInt("AspectBelow"));
 		}
 	}
 

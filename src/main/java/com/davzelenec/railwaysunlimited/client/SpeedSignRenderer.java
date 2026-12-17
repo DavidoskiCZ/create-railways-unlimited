@@ -180,7 +180,7 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 			// out in front, so the head's housing stops at the post (or the wall) behind the boards
 			ms.pushPose();
 			ms.translate(0, top, HEAD_FORWARD);
-			SignalHeadRenderer.render(ms, buffer, light, SignalHeads.state(level, head.signal()), level.getGameTime());
+			SignalHeadRenderer.render(ms, buffer, light, be.headAspect(head.above()), level.getGameTime());
 			ms.popPose();
 			if (head.above()) {
 				// the post goes on up behind it

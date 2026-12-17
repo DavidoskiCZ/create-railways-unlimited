@@ -40,7 +40,7 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 			ms.translate(0.5, 15 / 16d, 13 / 16d);
 			ms.mulPose(Axis.YP.rotationDegrees(180));
 			ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
-			SignalHeadRenderer.render(ms, buffer, light, SignalHeads.state(level, be.getSignal()), level.getGameTime());
+			SignalHeadRenderer.render(ms, buffer, light, be.getAspect(), level.getGameTime());
 			SignalHeadRenderer.rod(ms, buffer, light, hangsUnderAnother(level, be) ? -2 : 0, SignalHeadRenderer.HEIGHT,
 				-SignalHeadRenderer.DEPTH);
 		} else {
@@ -50,7 +50,7 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 			ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
 			arm(ms, buffer, light);
 			ms.translate(0, 0, HEAD_Z + SignalHeadRenderer.DEPTH);
-			SignalHeadRenderer.render(ms, buffer, light, SignalHeads.state(level, be.getSignal()), level.getGameTime());
+			SignalHeadRenderer.render(ms, buffer, light, be.getAspect(), level.getGameTime());
 		}
 		ms.popPose();
 	}

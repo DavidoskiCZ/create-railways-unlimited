@@ -67,8 +67,16 @@ Hold **W** over the sign for a Ponder scene.
 
 ## Light signals
 
-A head of three lamps, yellow, green and red from the top, showing what a Create train signal shows (red blinks
-while the signal is invalid; an unlinked head is dark).
+A head of three lamps, yellow, green and red from the top, showing a Create train signal with the Czech meaning of
+yellow (red blinks while the signal is invalid; an unlinked head is dark). Only the look changes: trains still obey
+Create's own signal, so a yellow head is still a green signal for them.
+
+- **Red:** the train signal shows stop.
+- **A train with a schedule coming:** by its way. The next signal on it shows stop: yellow (behind a chain signal:
+  red, the train waits there). Else green.
+- **A manual train or none** (the way is not known): over all the ways on to the next signals, like Create's chain
+  signal. All free: green; only some showing stop: blinking yellow; all showing stop: yellow (red for a chain signal).
+- Turning off into a branch has no aspect of its own: speed signs tell the speed for it.
 
 1. **Link:** right-click a train signal with the light signal, like a speaker picks stations: the picked signal is
    outlined while you hold it, and sneak-clicking elsewhere forgets it.
