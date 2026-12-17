@@ -4,15 +4,12 @@ import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
 import com.davzelenec.railwaysunlimited.signal.SignalHeads;
-import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.Level;
@@ -66,17 +63,15 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 	 * the head in front of the post.
 	 */
 	private static void arm(PoseStack ms, MultiBufferSource buffer, int light) {
-		Matrix4f pose = ms.last().pose();
-		VertexConsumer flat = buffer.getBuffer(RenderType.textBackground());
-		int metal = SignalHeadRenderer.MAST;
 		float middle = HEAD_Z + SignalHeadRenderer.DEPTH / 2;
-		// the post goes on up, bends over forward to above the head and down to it
-		SignalHeadRenderer.cuboid(pose, flat, light, metal, -1, -3, -1, 1, 0.5f, 1);
-		SignalHeadRenderer.cuboid(pose, flat, light, metal, -0.6f, -3, 1, 0.6f, -1.8f, middle + 0.6f);
-		SignalHeadRenderer.cuboid(pose, flat, light, metal, -0.6f, -1.8f, middle - 0.6f, 0.6f, 0, middle + 0.6f);
-		// brackets from the post to the back of the head
+		// the post goes on up from its top (half a pixel above the head's), bends over forward to above the head and
+		// down into it; the parts go a little into each other, so no faces lie in one plane
+		SignalHeadRenderer.metalBox(ms, buffer, light, -1, -3, -1, 1, -0.5f, 1);
+		SignalHeadRenderer.metalBox(ms, buffer, light, -0.6f, -2.9f, 0.8f, 0.6f, -1.7f, middle + 0.6f);
+		SignalHeadRenderer.metalBox(ms, buffer, light, -0.6f, -1.8f, middle - 0.6f, 0.6f, 0.3f, middle + 0.6f);
+		// brackets from inside the post to inside the back of the head
 		for (float y : new float[] {2, 12.5f})
-			SignalHeadRenderer.cuboid(pose, flat, light, metal, -0.5f, y, 1, 0.5f, y + 1, HEAD_Z);
+			SignalHeadRenderer.metalBox(ms, buffer, light, -0.5f, y, 0.8f, 0.5f, y + 1, HEAD_Z + 0.2f);
 	}
 
 	/** Hanging under another speed sign or light signal, its bar goes up to it. */

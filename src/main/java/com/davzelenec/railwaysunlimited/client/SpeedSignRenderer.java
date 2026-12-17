@@ -184,8 +184,8 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 			ms.popPose();
 			if (head.above()) {
 				// the post goes on up behind it
-				SignalHeadRenderer.rod(ms, buffer, light, top, 0, -1);
-				SignalHeadRenderer.rod(ms, buffer, light, top, 0, -2);
+				// from the top of the post block on up, so no faces lie in the post's
+				SignalHeadRenderer.metalBox(ms, buffer, light, -1, top, -3, 1, -0.5f, -1);
 			} else
 				rodBottom = top + SignalHeadRenderer.HEIGHT;
 		}

@@ -102,15 +102,28 @@ public final class SignalHeadRenderer {
 			consumer.addVertex(pose, corners[i][0], corners[i][1], corners[i][2]).setColor(color).setLight(light);
 	}
 
-	/** A metal bar behind the head (or anything hanging), from {@code top} to {@code bottom}, two pixels wide. */
+	/**
+	 * A metal bar behind the head (or anything hanging), from {@code top} to {@code bottom}, two pixels wide and one
+	 * deep, ending at {@code back}; closed at both ends.
+	 */
 	public static void rod(PoseStack ms, MultiBufferSource buffer, int light, float top, float bottom, float back) {
+		metalBox(ms, buffer, light, -1, top, back - 1, 1, bottom, back);
+	}
+
+	/** A box of the metal of posts, closed on all sides (pixels; y down). */
+	public static void metalBox(PoseStack ms, MultiBufferSource buffer, int light, float x1, float y1, float z1,
+								float x2, float y2, float z2) {
 		PoseStack.Pose pose = ms.last();
 		VertexConsumer metal = buffer.getBuffer(RenderType.entityCutoutNoCull(METAL));
-		float x1 = -1, x2 = 1, z1 = back - 1, z2 = back;
-		quad(pose, metal, light, x1, top, z2, x2, top, z2, x2, bottom, z2, x1, bottom, z2, 0, 0, 1 / 8f, 1, 0, 0, 1);
-		quad(pose, metal, light, x2, top, z1, x1, top, z1, x1, bottom, z1, x2, bottom, z1, 0, 0, 1 / 8f, 1, 0, 0, -1);
-		quad(pose, metal, light, x1, top, z1, x1, top, z2, x1, bottom, z2, x1, bottom, z1, 0, 0, 1 / 16f, 1, -1, 0, 0);
-		quad(pose, metal, light, x2, top, z2, x2, top, z1, x2, bottom, z1, x2, bottom, z2, 0, 0, 1 / 16f, 1, 1, 0, 0);
+		// the post's strip of the texture, as long as the box (a block at most)
+		float u1 = 7 / 16f, w = Math.min(1 - u1, (x2 - x1) / 16), d = Math.min(1 - u1, (z2 - z1) / 16);
+		float h = Math.min(1, (y2 - y1) / 16);
+		quad(pose, metal, light, x1, y1, z2, x2, y1, z2, x2, y2, z2, x1, y2, z2, u1, 0, u1 + w, h, 0, 0, 1);
+		quad(pose, metal, light, x2, y1, z1, x1, y1, z1, x1, y2, z1, x2, y2, z1, u1, 0, u1 + w, h, 0, 0, -1);
+		quad(pose, metal, light, x1, y1, z1, x1, y1, z2, x1, y2, z2, x1, y2, z1, u1, 0, u1 + d, h, -1, 0, 0);
+		quad(pose, metal, light, x2, y1, z2, x2, y1, z1, x2, y2, z1, x2, y2, z2, u1, 0, u1 + d, h, 1, 0, 0);
+		quad(pose, metal, light, x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2, u1, 0, u1 + w, d, 0, 1, 0);
+		quad(pose, metal, light, x1, y2, z2, x2, y2, z2, x2, y2, z1, x1, y2, z1, u1, 0, u1 + w, d, 0, -1, 0);
 	}
 
 	private static void rect(Matrix4f pose, VertexConsumer consumer, int light, int color, float x1, float y1,
