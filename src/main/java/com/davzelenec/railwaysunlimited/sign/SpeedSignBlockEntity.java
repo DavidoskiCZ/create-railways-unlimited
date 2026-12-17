@@ -7,6 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+import com.davzelenec.railwaysunlimited.signal.SharedTrackPoint;
 import com.davzelenec.railwaysunlimited.signal.SignalAspect;
 import com.davzelenec.railwaysunlimited.signal.SignalAspects;
 import com.davzelenec.railwaysunlimited.signal.SignalAspect;
@@ -45,6 +46,8 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	private float yaw = Float.NaN;
 	/** Another sign shares the spot on the track for the other way: the track shows a two-way mark. */
 	private boolean shared;
+	/** A Create signal is at the same point: it draws the arrow in the track (one or both ways), not the sign. */
+	private boolean atSignal;
 	/** Lit: a box of light dots showing what the sign says to the train coming, instead of boards. */
 	private boolean lit;
 	/** The colour of the light dots. */
@@ -76,6 +79,10 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	/** The side of its spot on the track this sign is: the way its track link points. */
 	private boolean front() {
 		return edgePoint.getTargetDirection() == Direction.AxisDirection.POSITIVE;
+	}
+
+	public boolean isAtSignal() {
+		return atSignal;
 	}
 
 	public boolean isShared() {
@@ -183,6 +190,13 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			shared = nowShared;
 			notifyUpdate();
 		}
+		if (level.getGameTime() % 20 == worldPosition.hashCode() % 20) {
+			boolean nowAtSignal = point != null && SharedTrackPoint.signalAt(point);
+			if (nowAtSignal != atSignal) {
+				atSignal = nowAtSignal;
+				notifyUpdate();
+			}
+		}
 		// a spot saved before signs could share it does not know this sign yet
 		if (point != null && !point.holds(worldPosition, front())) {
 			point.blockEntityAdded(this, front());
@@ -233,6 +247,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			tag.putString("Color", color.getSerializedName());
 		if (clientPacket) {
 			tag.putBoolean("Shared", shared);
+			tag.putBoolean("AtSignal", atSignal);
 			tag.putInt("Shown", shown.value());
 			tag.putBoolean("Blinking", shown.blinking());
 			tag.putInt("AspectAbove", aspectAbove.ordinal());
@@ -257,6 +272,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		color = DyeColor.byName(tag.getString("Color"), DEFAULT_COLOR);
 		if (clientPacket) {
 			shared = tag.getBoolean("Shared");
+			atSignal = tag.getBoolean("AtSignal");
 			shown = new LitSpeedSigns.Shown(tag.getInt("Shown"), tag.getBoolean("Blinking"));
 			aspectAbove = SignalAspect.byId(tag.getInt("AspectAbove"));
 			aspectBelow = SignalAspect.byId(tag.getInt("AspectBelow"));

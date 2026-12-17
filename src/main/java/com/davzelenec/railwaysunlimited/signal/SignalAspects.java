@@ -12,9 +12,9 @@ import com.davzelenec.railwaysunlimited.mixin.NavigationAccessor;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.trains.entity.Train;
 import com.simibubi.create.content.trains.graph.EdgePointType;
+import com.simibubi.create.content.trains.graph.TrackEdge;
 import com.simibubi.create.content.trains.graph.TrackGraph;
 import com.simibubi.create.content.trains.graph.TrackNode;
-import com.simibubi.create.content.trains.graph.TrackNodeLocation;
 import com.simibubi.create.content.trains.signal.SignalBlock.SignalType;
 import com.simibubi.create.content.trains.signal.SignalBlockEntity;
 import com.simibubi.create.content.trains.signal.SignalBlockEntity.SignalState;
@@ -83,7 +83,7 @@ public final class SignalAspects {
 
 		boolean chain = boundary.types.get(side) == SignalType.CROSS_SIGNAL;
 		List<Exit> exits = exits(graph, boundary, side);
-		Exit taken = exitOfComingTrain(boundary, side, exits);
+		Exit taken = exitOfComingTrain(graph, boundary, side);
 		if (taken != null)
 			return !taken.stop() ? SignalAspect.GREEN : chain ? SignalAspect.RED : SignalAspect.YELLOW;
 		return byAllExits(chain, exits);
@@ -120,12 +120,11 @@ public final class SignalAspects {
 
 	/**
 	 * The exit a train with a schedule, in the section in front of the signal, is going to take, or null: no such
-	 * train, or its way does not lead through an exit.
+	 * train, or its way past the signal is not known. From the moment it enters that section no other train can get
+	 * between it and the signal.
 	 */
 	@Nullable
-	private static Exit exitOfComingTrain(SignalBoundary boundary, boolean side, List<Exit> exits) {
-		if (exits.isEmpty())
-			return null;
+	private static Exit exitOfComingTrain(TrackGraph graph, SignalBoundary boundary, boolean side) {
 		UUID before = boundary.groups.get(!side);
 		SignalEdgeGroup group = before == null ? null : Create.RAILWAYS.signalEdgeGroups.get(before);
 		if (group == null)
@@ -133,21 +132,73 @@ public final class SignalAspects {
 		for (Train train : group.trains) {
 			if (train.navigation == null || train.navigation.destination == null || train.manualTick)
 				continue;
-			List<Couple<TrackNode>> path = ((NavigationAccessor) train.navigation).railwaysUnlimited$currentPath();
-			for (Couple<TrackNode> edge : path) {
-				if (edge == null || edge.getFirst() == null || edge.getSecond() == null)
+			Exit exit = exitOnWay(graph, boundary, side,
+				((NavigationAccessor) train.navigation).railwaysUnlimited$currentPath());
+			if (exit != null)
+				return exit;
+		}
+		return null;
+	}
+
+	/** How far past the signal its exit is looked for, in track edges. */
+	private static final int MAX_EDGES = 256;
+
+	/**
+	 * Follows the track from the signal the way its trains go to the next signal boundary, at each switch the way
+	 * the train's path goes (its path holds only the choices at switches), as Create walks a signal's section.
+	 * Null when a switch is not on the path, or no boundary is reached.
+	 */
+	@Nullable
+	private static Exit exitOnWay(TrackGraph graph, SignalBoundary boundary, boolean side,
+		List<Couple<TrackNode>> path) {
+		if (boundary.edgeLocation == null)
+			return null;
+		TrackNode from = graph.locateNode(boundary.edgeLocation.get(side));
+		TrackNode to = graph.locateNode(boundary.edgeLocation.get(!side));
+		if (from == null || to == null)
+			return null;
+		TrackEdge edge = graph.getConnectionsFrom(from).get(to);
+		if (edge == null)
+			return null;
+		SignalBoundary same = edge.getEdgeData().next(EdgePointType.SIGNAL, boundary.getLocationOn(edge));
+		if (same != null)
+			return exit(same, !same.isPrimary(from));
+		for (int i = 0; i < MAX_EDGES; i++) {
+			TrackNode previous = from;
+			from = to;
+			TrackEdge inEdge = edge;
+			List<Map.Entry<TrackNode, TrackEdge>> options = new ArrayList<>();
+			for (Map.Entry<TrackNode, TrackEdge> entry : graph.getConnectionsFrom(from).entrySet())
+				if (entry.getKey() != previous && inEdge.canTravelTo(entry.getValue()))
+					options.add(entry);
+			Map.Entry<TrackNode, TrackEdge> chosen = options.size() == 1 ? options.getFirst() : null;
+			for (int k = 0; chosen == null && k < options.size(); k++)
+				for (Couple<TrackNode> step : path)
+					if (step != null && step.getFirst() != null && step.getSecond() != null
+						&& graph.getConnection(step) == options.get(k).getValue()) {
+						chosen = options.get(k);
+						break;
+					}
+			if (chosen == null)
+				return null;
+			to = chosen.getKey();
+			edge = chosen.getValue();
+			TrackEdge opposite = graph.getConnectionsFrom(to).get(from);
+			for (TrackEdge onEdge : new TrackEdge[] { edge, opposite }) {
+				if (onEdge == null || !onEdge.getEdgeData().hasSignalBoundaries())
 					continue;
-				for (Exit exit : exits)
-					if (onEdge(exit.signal(), edge.getFirst().getLocation(), edge.getSecond().getLocation()))
-						return exit;
+				SignalBoundary next = onEdge.getEdgeData().next(EdgePointType.SIGNAL, 0);
+				if (next != null)
+					return exit(next, !next.isPrimary(from));
 			}
 		}
 		return null;
 	}
 
-	private static boolean onEdge(SignalBoundary signal, TrackNodeLocation a, TrackNodeLocation b) {
-		Couple<TrackNodeLocation> at = signal.edgeLocation;
-		return at.getFirst().equals(a) && at.getSecond().equals(b) || at.getFirst().equals(b) && at.getSecond().equals(a);
+	/** The boundary as an exit: stop when a signal facing this way there shows it. */
+	private static Exit exit(SignalBoundary signal, boolean side) {
+		return new Exit(signal, !signal.blockEntities.get(side).isEmpty()
+			&& signal.cachedStates.get(side) == SignalState.RED);
 	}
 
 	@Nullable

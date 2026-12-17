@@ -18,7 +18,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   first two boards like in the world ("+N" for more rules), a small square when zoomed out. Hovering one tells
   what it says now to passenger and freight trains, straight on and into a branch (by the weather and time of
   day), and lists all its rules, in Czech or English by the browser. It has its own layer to switch it off, and a
-  server option ("Track Map: speed signs", on by default). The map fetches the signs again only when they change.
+  server option ("Track Map: speed signs", on by default). Signs come with the map's signals and show up or go away
+  as fast; one at a signal's point is drawn under the signal's icon. Every board is drawn full size.
 - Lining up speed signs and train signals with the track alongside: hold Left Alt (rebindable) with a speed sign
   or a signal and click a track, and the spot goes level with the nearest sign or signal on a parallel track, also
   partway along angled track. A blue line shows it while the key is held. A speed sign is then put up like its
@@ -45,11 +46,14 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   a train signal's point by clicking the train signal instead of the track.
 - Light signals show yellow the Czech way, only as a look (for Create's trains it stays green): yellow when the
   next signal on the coming train's way shows stop, red behind a chain signal whose exit on its way is taken.
-  Without a known way (a manual train or none), all the ways on count: blinking yellow when only some of them end
+  A train with a schedule is read as soon as it enters the section before the signal (no other train can get
+  between them then), its way followed through every switch to the next signal. Without a known way (a manual train or none), all the ways on count: blinking yellow when only some of them end
   at a signal showing stop.
 - Light signals link like speakers to stations: the train signal picked with a light signal in hand is outlined,
   sneak-clicking elsewhere forgets it, a picked signal that was broken is forgotten, and linking follows the speaker
   permissions.
+- A speed sign at the point of a train signal draws no arrow in the track: the signal's arrow is there (also the
+  two-way one of two signals on one block), not both over each other.
 - With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
   the track; looking at a speed sign outlines its point on the track.
 

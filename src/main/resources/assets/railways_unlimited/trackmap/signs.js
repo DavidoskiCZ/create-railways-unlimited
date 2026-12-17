@@ -25,7 +25,7 @@ const ruText = (key, ...args) => {
 
 // sizes in pixels of the drawn sign: a board for each of its first rules, a plate under one with a condition, and
 // beside the last board drawn "+N" for the rules left out (they are in the hover text)
-const BOARD_W = 14, BOARD_H = 10, PLATE_H = 7, GAP = 1, MAX_H = 30, MAX_BOARDS = 2, MORE_W = 12
+const BOARD_W = 14, BOARD_H = 10, PLATE_H = 7, GAP = 1, MAX_BOARDS = 2, MORE_W = 12
 // zoom from which the whole sign is drawn (the map's zoom 0 is a pixel a block, each more doubles it); below a
 // small square, smaller still further out
 const FULL_ZOOM = 2, SQUARE_ZOOM = 1
@@ -131,7 +131,7 @@ const ruTooltip = (sign) => {
   )
 }
 
-// the sign as it stands in the world (its first MAX_BOARDS rules), at most MAX_H high
+// the sign as it stands in the world (its first MAX_BOARDS rules)
 const ruSignSvg = (sign) => {
   const parts = []
   let y = 0
@@ -166,9 +166,9 @@ const ruSignSvg = (sign) => {
     y += GAP
   })
   const height = y - GAP
-  const scale = Math.min(1, MAX_H / height)
+  // never shrunk: every board as big as a lone one's (at most MAX_BOARDS of them)
   const width = BOARD_W + (more > 0 ? MORE_W : 0)
-  const w = width * scale, h = height * scale
+  const w = width, h = height
   return {
     html: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"` +
       ` viewBox="0 0 ${width} ${height}">${parts.join("")}</svg>`,

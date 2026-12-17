@@ -11,10 +11,17 @@ import com.davzelenec.railwaysunlimited.sign.SpeedSignPoint;
 import com.davzelenec.railwaysunlimited.track.AlignedTarget;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.Create;
+import com.simibubi.create.content.trains.graph.EdgePointType;
+import com.simibubi.create.content.trains.graph.TrackEdge;
+import com.simibubi.create.content.trains.graph.TrackGraph;
+import com.simibubi.create.content.trains.graph.TrackNode;
 import com.simibubi.create.content.trains.signal.SignalBlockEntity;
+import com.simibubi.create.content.trains.signal.SignalBoundary;
+import com.simibubi.create.content.trains.signal.TrackEdgePoint;
 import com.simibubi.create.content.trains.track.BezierTrackPointLocation;
 import com.simibubi.create.content.trains.track.TrackTargetingBehaviour;
 
+import net.createmod.catnip.data.Couple;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.nbt.CompoundTag;
@@ -69,6 +76,31 @@ public final class SharedTrackPoint {
 	}
 
 	/** Whether two track links are for the same point, the same way. */
+	/** Whether a Create signal is at the very point of the track where {@code point} is (either way). */
+	public static boolean signalAt(TrackEdgePoint point) {
+		if (point.edgeLocation == null)
+			return false;
+		for (TrackGraph graph : Create.RAILWAYS.trackNetworks.values()) {
+			if (graph.getPoint(point.getType(), point.getId()) != point)
+				continue;
+			TrackNode first = graph.locateNode(point.edgeLocation.getFirst());
+			TrackNode second = graph.locateNode(point.edgeLocation.getSecond());
+			TrackEdge edge = first == null || second == null ? null : graph.getConnection(Couple.create(first, second));
+			if (edge == null)
+				return false;
+			double at = point.getLocationOn(edge);
+			for (SignalBoundary signal : graph.getPoints(EdgePointType.SIGNAL)) {
+				if (signal.edgeLocation == null || !(signal.edgeLocation.equals(point.edgeLocation)
+					|| signal.edgeLocation.equals(point.edgeLocation.swap())))
+					continue;
+				if (Math.abs(signal.getLocationOn(edge) - at) < 1 / 64d)
+					return true;
+			}
+			return false;
+		}
+		return false;
+	}
+
 	public static boolean samePoint(TrackTargetingBehaviour<?> a, TrackTargetingBehaviour<?> b) {
 		return a.getGlobalPosition().equals(b.getGlobalPosition()) && a.getTargetDirection() == b.getTargetDirection()
 			&& Objects.equals(a.getTargetBezier(), b.getTargetBezier())

@@ -93,7 +93,8 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 
 		TrackTargetingBehaviour<?> target = be.edgePoint;
 		BlockPos targetPosition = target.getGlobalPosition();
-		if (!(level.getBlockState(targetPosition).getBlock() instanceof ITrackBlock))
+		// at a signal's point the signal's arrow is drawn there (also the two-way one): not the sign's over it
+		if (be.isAtSignal() || !(level.getBlockState(targetPosition).getBlock() instanceof ITrackBlock))
 			return;
 		ms.pushPose();
 		// lined up with the track alongside: at its exact point
