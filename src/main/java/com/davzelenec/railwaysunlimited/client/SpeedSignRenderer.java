@@ -164,6 +164,9 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		return Math.max(BOARD_H, y - GAP);
 	}
 
+	/** How far a mounted head's front is in front of the boards' front (pixels). */
+	private static final float HEAD_FORWARD = SignalHeadRenderer.DEPTH - DEPTH;
+
 	/**
 	 * Light signal heads mounted on the sign: one above the boards (the post goes on up behind it) and one below
 	 * them; and for a sign hanging on a block the bar behind, down to the last thing hanging, up to what it hangs
@@ -174,13 +177,16 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		float rodBottom = bottom;
 		for (SignalHeads.Mounted head : be.getHeads()) {
 			float top = head.above() ? -1 - SignalHeadRenderer.HEIGHT : bottom + 1;
+			// out in front, so the head's housing stops at the post (or the wall) behind the boards
 			ms.pushPose();
-			ms.translate(0, top, 0);
+			ms.translate(0, top, HEAD_FORWARD);
 			SignalHeadRenderer.render(ms, buffer, light, SignalHeads.state(level, head.signal()), level.getGameTime());
 			ms.popPose();
-			if (head.above())
-				SignalHeadRenderer.rod(ms, buffer, light, top, 0, -SignalHeadRenderer.DEPTH);
-			else
+			if (head.above()) {
+				// the post goes on up behind it
+				SignalHeadRenderer.rod(ms, buffer, light, top, 0, -1);
+				SignalHeadRenderer.rod(ms, buffer, light, top, 0, -2);
+			} else
 				rodBottom = top + SignalHeadRenderer.HEIGHT;
 		}
 		if (wall)

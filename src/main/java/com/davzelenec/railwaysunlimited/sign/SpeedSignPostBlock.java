@@ -2,6 +2,8 @@ package com.davzelenec.railwaysunlimited.sign;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
 
+import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -43,7 +45,12 @@ public class SpeedSignPostBlock extends Block {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return (state.getValue(TOP) ? SpeedSignBlock.POST_WITH_BOARD : SpeedSignBlock.POST).get(state.getValue(FACING));
+		if (!state.getValue(TOP))
+			return SpeedSignBlock.POST.get(state.getValue(FACING));
+		// the top of a light signal's post carries its head, in front of the post
+		BlockPos base = signBelow(level, pos);
+		boolean head = base != null && level.getBlockState(base).getBlock() instanceof LightSignalBlock;
+		return (head ? LightSignalBlock.POST_WITH_HEAD : SpeedSignBlock.POST_WITH_BOARD).get(state.getValue(FACING));
 	}
 
 	/** The sign this post part belongs to, or null. */

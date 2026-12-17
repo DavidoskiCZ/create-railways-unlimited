@@ -50,12 +50,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * blocks above are {@link SpeedSignPostBlock}s) or hanging on the side of a block.
  */
 public class LightSignalBlock extends Block implements EntityBlock, IWrenchable {
-	private static final Map<Direction, VoxelShape> POST_WITH_HEAD = new EnumMap<>(Direction.class);
+	public static final Map<Direction, VoxelShape> POST_WITH_HEAD = new EnumMap<>(Direction.class);
 	private static final Map<Direction, VoxelShape> WALL_SHAPES = new EnumMap<>(Direction.class);
 
 	static {
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
-			POST_WITH_HEAD.put(facing, Shapes.or(box(facing, 7, 0, 7, 9, 16, 9), box(facing, 1.5, 1, 6.5, 14.5, 16, 9.5)));
+			POST_WITH_HEAD.put(facing, Shapes.or(box(facing, 7, 0, 7, 9, 16, 9), box(facing, 5, 1, 2.4, 11, 16, 7)));
 			WALL_SHAPES.put(facing, Shapes.or(box(facing, 5, 1, 11, 11, 16, 16)));
 		}
 	}
