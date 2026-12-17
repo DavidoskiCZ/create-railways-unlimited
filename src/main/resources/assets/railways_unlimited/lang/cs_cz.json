@@ -758,10 +758,12 @@
   "railways_unlimited.light_signal.mounted_above": "Světelné návěstidlo připevněno nad rychlostník (sundáš ho kliknutím pravým s prázdnou rukou se Shiftem)",
   "railways_unlimited.light_signal.mounted_below": "Světelné návěstidlo připevněno pod rychlostník (sundáš ho kliknutím pravým s prázdnou rukou se Shiftem)",
   "railways_unlimited.light_signal.tooltip.unlinked": "Klikni pravým na vlakové návěstidlo a propojí se",
-  "railways_unlimited.light_signal.tooltip.linked": "Propojeno s návěstidlem na %s %s %s",
+  "railways_unlimited.light_signal.tooltip.linked": "Propojeno s návěstidlem na %s %s %s (Shift+klik jinam ho zapomene)",
   "railways_unlimited.speed_sign.signal_point": "Rychlostník bude na stejném bodu trati jako tento signál",
   "railways_unlimited.speed_sign.signal_unlinked": "Toto světelné návěstidlo není propojené se signálem",
   "railways_unlimited.speed_sign.above_signal": "Rychlostník umístěn nad návěstidlo, na bod trati jeho signálu",
   "railways_unlimited.speed_sign.below_signal": "Rychlostník umístěn pod návěstidlo, na bod trati jeho signálu",
-  "railways_unlimited.light_signal.sign_moved": " (rychlostník přepojen na bod trati signálu)"
+  "railways_unlimited.light_signal.sign_moved": " (rychlostník přepojen na bod trati signálu)",
+  "railways_unlimited.light_signal.link_cleared": "Návěstidlo zapomnělo vybraný signál",
+  "railways_unlimited.light_signal.no_permission": "Tady nemůžeš propojovat návěstidla"
 }

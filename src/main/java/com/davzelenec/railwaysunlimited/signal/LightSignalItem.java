@@ -6,15 +6,18 @@ import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
+import com.davzelenec.railwaysunlimited.speaker.SpeakerPermissions;
 import com.simibubi.create.content.trains.signal.SignalBlockEntity;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -26,8 +29,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A light signal: right-click a Create signal to link it, then place it within {@link SignalHeads#LINK_RANGE}
- * blocks (on top of that signal with a second click there), or click a speed sign to mount it on it.
+ * A light signal: right-click a Create signal to link it (sneak-click elsewhere to forget it; the link stays on the
+ * stack for the next light signals), then place it within {@link SignalHeads#LINK_RANGE} blocks (on top of that
+ * signal with a second click there), or click a speed sign to mount it on it. Like a speaker and its stations.
  */
 public class LightSignalItem extends BlockItem {
 	public LightSignalItem(Block block, Item.Properties properties) {
@@ -52,12 +56,27 @@ public class LightSignalItem extends BlockItem {
 			if (pos.equals(linked) && context.getClickedFace() == Direction.UP)
 				return super.useOn(context);
 			if (!level.isClientSide) {
+				if (player instanceof ServerPlayer serverPlayer && !SpeakerPermissions.canEdit(serverPlayer)) {
+					player.displayClientMessage(Component.translatable("railways_unlimited.light_signal.no_permission")
+						.withStyle(ChatFormatting.RED), true);
+					return InteractionResult.SUCCESS;
+				}
 				stack.set(RUBlocks.LINKED_SIGNAL.get(), pos.immutable());
 				if (player != null)
 					player.displayClientMessage(Component.translatable("railways_unlimited.light_signal.linked",
 						SignalHeads.LINK_RANGE).withStyle(ChatFormatting.GREEN), true);
 			}
 			return InteractionResult.sidedSuccess(level.isClientSide);
+		}
+
+		// sneak-clicking elsewhere forgets the signal, like a speaker forgets its stations
+		if (player != null && player.isShiftKeyDown() && linked != null) {
+			if (!level.isClientSide) {
+				stack.remove(RUBlocks.LINKED_SIGNAL.get());
+				player.displayClientMessage(Component.translatable("railways_unlimited.light_signal.link_cleared")
+					.withStyle(ChatFormatting.GOLD), true);
+			}
+			return InteractionResult.SUCCESS;
 		}
 
 		BlockState state = level.getBlockState(pos);
@@ -121,6 +140,16 @@ public class LightSignalItem extends BlockItem {
 					.withStyle(ChatFormatting.GOLD) : Component.empty()), true);
 		context.getItemInHand().consume(1, player);
 		return InteractionResult.CONSUME;
+	}
+
+	/** Forgets a linked signal that was broken meanwhile (only where the world is loaded). */
+	@Override
+	public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+		if (level.isClientSide || level.getGameTime() % 20 != slot % 20)
+			return;
+		BlockPos linked = stack.get(RUBlocks.LINKED_SIGNAL.get());
+		if (linked != null && level.isLoaded(linked) && !(level.getBlockEntity(linked) instanceof SignalBlockEntity))
+			stack.remove(RUBlocks.LINKED_SIGNAL.get());
 	}
 
 	@Override

@@ -70,7 +70,8 @@ Hold **W** over the sign for a Ponder scene.
 A head of three lamps, yellow, green and red from the top, showing what a Create train signal shows (red blinks
 while the signal is invalid; an unlinked head is dark).
 
-1. **Link:** right-click a train signal with the light signal.
+1. **Link:** right-click a train signal with the light signal, like a speaker picks stations: the picked signal is
+   outlined while you hold it, and sneak-clicking elsewhere forgets it.
 2. **Place** within 32 blocks of it: on top of a block it stands on a post 1–10 blocks tall like a speed sign and
    faces the signal's trains at the exact angle of the track; against the side of a block it hangs from it; click
    the top of the linked signal again to put it right on the signal. Many heads can show one signal.

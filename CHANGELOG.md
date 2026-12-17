@@ -43,6 +43,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   a block to hang the sign under it; the sign takes the point of the light signal's train signal, no track click
   needed. Mounting a light signal on a speed sign moves the sign to its signal's point. A speed sign can also take
   a train signal's point by clicking the train signal instead of the track.
+- Light signals link like speakers to stations: the train signal picked with a light signal in hand is outlined,
+  sneak-clicking elsewhere forgets it, a picked signal that was broken is forgotten, and linking follows the speaker
+  permissions.
 - With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
   the track; looking at a speed sign outlines its point on the track.
 

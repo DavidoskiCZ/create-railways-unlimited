@@ -81,6 +81,11 @@ public final class LightSignalGameTests {
 		check(helper, level.getBlockState(head).getValue(SpeedSignBlock.HEIGHT) == 1
 			&& !level.getBlockState(head).getValue(SpeedSignBlock.WALL), "on a post 1 block tall");
 
+		player.setShiftKeyDown(true);
+		use(player, signal.offset(2, -1, 0), Direction.UP);
+		player.setShiftKeyDown(false);
+		check(helper, !player.getMainHandItem().has(RUBlocks.LINKED_SIGNAL.get()), "sneak-clicking elsewhere forgets it");
+
 		check(helper, SignalHeads.inRange(signal, signal.offset(20, 0, 20)), "20 + 20 blocks away is within 32");
 		check(helper, !SignalHeads.inRange(signal, signal.offset(30, 0, 20)), "30 + 20 blocks away is too far");
 		helper.succeed();

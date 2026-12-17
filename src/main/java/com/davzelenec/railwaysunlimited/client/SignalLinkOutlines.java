@@ -5,10 +5,12 @@ import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
+import com.davzelenec.railwaysunlimited.signal.LightSignalItem;
 import com.davzelenec.railwaysunlimited.signal.SharedTrackPoint;
 import com.davzelenec.railwaysunlimited.signal.SignalHeads;
 import com.davzelenec.railwaysunlimited.track.AlignedTarget;
@@ -19,6 +21,7 @@ import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -26,21 +29,33 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * With Engineer's Goggles on, looking at a light signal shows the Create signal it shows (and that signal's point on
+ * The signal picked with a light signal in hand is outlined, like the stations picked with a speaker. With
+ * Engineer's Goggles on, looking at a light signal shows the Create signal it shows (and that signal's point on
  * the track), and looking at a speed sign shows its point on the track and the signals of its mounted heads.
  */
 public final class SignalLinkOutlines {
 	private static final String KEY = "railways_unlimited_signal_link";
 	private static final int SIGNAL_COLOR = 0x6FE06F;
 	private static final int POINT_COLOR = 0xFFD24A;
+	/** As the stations picked with a speaker. */
+	private static final int PICKED_COLOR = 0x68C586;
 
 	private SignalLinkOutlines() {}
 
 	public static void tick() {
 		Minecraft mc = Minecraft.getInstance();
 		ClientLevel level = mc.level;
-		if (level == null || mc.player == null || !GogglesItem.isWearingGoggles(mc.player)
-			|| !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK)
+		if (level == null || mc.player == null)
+			return;
+		// the signal picked with the light signal in hand, like the stations picked with a speaker
+		ItemStack held = mc.player.getMainHandItem();
+		BlockPos picked = held.getItem() instanceof LightSignalItem ? held.get(RUBlocks.LINKED_SIGNAL.get()) : null;
+		if (picked != null)
+			Outliner.getInstance().showAABB(KEY + "_picked", new AABB(picked)).colored(PICKED_COLOR)
+				.lineWidth(1 / 16f);
+
+		if (!GogglesItem.isWearingGoggles(mc.player) || !(mc.hitResult instanceof BlockHitResult hit)
+			|| hit.getType() != HitResult.Type.BLOCK)
 			return;
 		BlockPos pos = hit.getBlockPos();
 		BlockState state = level.getBlockState(pos);
