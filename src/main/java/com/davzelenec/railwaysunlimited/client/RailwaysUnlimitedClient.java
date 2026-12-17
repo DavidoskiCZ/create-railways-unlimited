@@ -96,7 +96,10 @@ public class RailwaysUnlimitedClient {
 			event -> event.registerBlockEntityRenderer(com.davzelenec.railwaysunlimited.RUBlocks.SPEED_SIGN_BLOCK_ENTITY.get(),
 				SpeedSignRenderer::new));
 		modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class,
-			event -> event.registerBlockEntityRenderer(RUBlocks.LIGHT_SIGNAL_BLOCK_ENTITY.get(), LightSignalRenderer::new));
+			event -> {
+				event.registerBlockEntityRenderer(RUBlocks.LIGHT_SIGNAL_BLOCK_ENTITY.get(), LightSignalRenderer::new);
+				event.registerBlockEntityRenderer(RUBlocks.SIGNAL_GANTRY_BLOCK_ENTITY.get(), GantryRenderer::new);
+			});
 		modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
 			event.register(SNAP_MENU);
 			event.register(STRAIGHT_TRACK);

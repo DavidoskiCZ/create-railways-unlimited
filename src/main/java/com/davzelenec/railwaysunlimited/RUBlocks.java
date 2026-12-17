@@ -112,6 +112,22 @@ public final class RUBlocks {
 		LIGHT_SIGNAL_BLOCK_ENTITY = BLOCK_ENTITIES.register("light_signal",
 			() -> BlockEntityType.Builder.of(LightSignalBlockEntity::new, LIGHT_SIGNAL.get()).build(null));
 
+	public static final DeferredBlock<com.davzelenec.railwaysunlimited.gantry.GantryBlock> SIGNAL_GANTRY =
+		BLOCKS.register("signal_gantry", () -> new com.davzelenec.railwaysunlimited.gantry.GantryBlock(
+			BlockBehaviour.Properties.of()
+				.mapColor(MapColor.METAL)
+				.strength(3f, 6f)
+				.sound(SoundType.NETHERITE_BLOCK)
+				.noOcclusion()
+				.noLootTable()
+				.dynamicShape()
+				.pushReaction(PushReaction.BLOCK)));
+
+	public static final java.util.function.Supplier<BlockEntityType<com.davzelenec.railwaysunlimited.gantry.GantryBlockEntity>>
+		SIGNAL_GANTRY_BLOCK_ENTITY = BLOCK_ENTITIES.register("signal_gantry",
+			() -> BlockEntityType.Builder.of(com.davzelenec.railwaysunlimited.gantry.GantryBlockEntity::new,
+				SIGNAL_GANTRY.get()).build(null));
+
 	public static final DeferredItem<com.davzelenec.railwaysunlimited.gantry.GantryItem> SIGNAL_GANTRY_ITEM =
 		ITEMS.register("signal_gantry",
 			() -> new com.davzelenec.railwaysunlimited.gantry.GantryItem(new Item.Properties().stacksTo(1)));

@@ -275,6 +275,15 @@ public final class TestBridge {
             case "state" -> log(state(mc));
             case "blocks" -> blocks(mc, a);
             case "entities" -> entities(mc, a);
+            case "shape" -> {
+                BlockPos pos = new BlockPos(Integer.parseInt(a[0]), Integer.parseInt(a[1]), Integer.parseInt(a[2]));
+                var client = mc.level.getBlockState(pos).getCollisionShape(mc.level, pos);
+                var server = mc.getSingleplayerServer() == null ? null
+                    : mc.getSingleplayerServer().getLevel(mc.level.dimension()).getBlockState(pos)
+                        .getCollisionShape(mc.getSingleplayerServer().getLevel(mc.level.dimension()), pos);
+                log("shape client " + (client.isEmpty() ? "empty" : client.bounds()) + " server "
+                    + (server == null || server.isEmpty() ? "empty" : server.bounds()));
+            }
             default -> log("ERROR unknown command " + op);
         }
     }

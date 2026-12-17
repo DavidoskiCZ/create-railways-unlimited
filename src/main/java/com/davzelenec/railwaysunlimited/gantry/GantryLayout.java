@@ -104,11 +104,7 @@ public record GantryLayout(Vec3 first, Vec3 second, Vec3 across, Vec3 way, int h
 
 	/** What it costs: metal girders for the deck and both columns, iron sheets for the walkway. */
 	public Cost cost(Level level) {
-		double deck = deckY();
-		int columns = (int) Math.ceil(deck - groundBelow(level, columnA())) + (int) Math.ceil(deck - groundBelow(level,
-			columnB()));
-		int length = (int) Math.ceil(span());
-		return new Cost(length + Math.max(0, columns), length);
+		return GantryShape.of(level, this).cost();
 	}
 
 	public record Cost(int girders, int sheets) {}

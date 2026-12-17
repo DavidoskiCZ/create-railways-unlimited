@@ -178,6 +178,9 @@ public class RailwaysUnlimited {
 			.playToClient(com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload.TYPE,
 				com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload.STREAM_CODEC,
 				com.davzelenec.railwaysunlimited.network.SpeedLimitHudPayload::handleOnClient)
+			.playToServer(com.davzelenec.railwaysunlimited.network.GantryBuildPayload.TYPE,
+				com.davzelenec.railwaysunlimited.network.GantryBuildPayload.STREAM_CODEC,
+				com.davzelenec.railwaysunlimited.network.GantryBuildPayload::handle)
 			.playToServer(SpeakerSettingsPayload.TYPE, SpeakerSettingsPayload.STREAM_CODEC,
 				SpeakerSettingsPayload::handle)
 			.playToClient(SoundIndexPayload.TYPE, SoundIndexPayload.STREAM_CODEC, SoundIndexPayload::handleOnClient)

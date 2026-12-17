@@ -129,7 +129,26 @@ public final class GantryClient {
 
 	/** Builds the gantry shown. */
 	private static void confirm(LocalPlayer player, GantryLayout layout) {
-		tell(player, Component.literal("Building gantries comes next").withStyle(ChatFormatting.GOLD));
+		if (com.davzelenec.railwaysunlimited.gantry.GantryBuilder.groundTooHigh(
+			com.davzelenec.railwaysunlimited.gantry.GantryShape.of(player.level(), layout))) {
+			tell(player, Component.translatable("railways_unlimited.signal_gantry.ground_high")
+				.withStyle(ChatFormatting.RED));
+			return;
+		}
+		if (!player.isCreative()) {
+			GantryLayout.Cost cost = layout.cost(player.level());
+			var inventory = player.getInventory();
+			if (inventory.countItem(com.simibubi.create.AllBlocks.METAL_GIRDER.get().asItem()) < cost.girders()
+				|| inventory.countItem(com.simibubi.create.AllItems.IRON_SHEET.get()) < cost.sheets()) {
+				tell(player, Component.translatable("railways_unlimited.signal_gantry.missing")
+					.withStyle(ChatFormatting.RED));
+				return;
+			}
+		}
+		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+			new com.davzelenec.railwaysunlimited.network.GantryBuildPayload(first, second, height, distance));
+		player.swing(InteractionHand.MAIN_HAND);
+		forget();
 	}
 
 	/** Ctrl or Shift + mouse wheel while both tracks are picked: height or column distance. */
@@ -174,7 +193,9 @@ public final class GantryClient {
 				marker(to.aim(), BAD, "second");
 			return;
 		}
-		draw(mc, layout, second != null ? COLOR : 0xA0D8FF);
+		boolean tooHigh = com.davzelenec.railwaysunlimited.gantry.GantryBuilder.groundTooHigh(
+			com.davzelenec.railwaysunlimited.gantry.GantryShape.of(mc.level, layout));
+		draw(mc, layout, tooHigh ? BAD : second != null ? COLOR : 0xA0D8FF);
 		if (shownCost == null || mc.level.getGameTime() % 5 == 0 || !layout.equals(costFor)) {
 			shownCost = layout.cost(mc.level);
 			costFor = layout;

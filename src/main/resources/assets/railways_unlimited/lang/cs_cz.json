@@ -782,5 +782,10 @@
   "railways_unlimited.configuration.gantryHeight.tooltip": "O kolik bloků je mostovka nad kolejemi, než ji změníš Ctrl + kolečkem.",
   "railways_unlimited.configuration.gantryDistance": "Odstup sloupů nové návěstní lávky",
   "railways_unlimited.configuration.gantryDistance.tooltip": "Jak daleko za středem krajních kolejí stojí sloupy, než ho změníš Shift + kolečkem.",
-  "railways_unlimited.signal_gantry.size": "Šířka %s, výška %s"
+  "railways_unlimited.signal_gantry.size": "Šířka %s, výška %s",
+  "block.railways_unlimited.signal_gantry": "Návěstní lávka",
+  "railways_unlimited.signal_gantry.blocked": "Lávce něco stojí v cestě",
+  "railways_unlimited.signal_gantry.missing": "Chybí nosníky nebo železné pláty",
+  "railways_unlimited.signal_gantry.ground_high": "Terén u sloupu je moc vysoko",
+  "railways_unlimited.signal_gantry.built": "Lávka postavena"
 }

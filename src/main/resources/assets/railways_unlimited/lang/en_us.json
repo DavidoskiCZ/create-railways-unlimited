@@ -782,5 +782,10 @@
   "railways_unlimited.configuration.gantryHeight.tooltip": "How many blocks the deck is above the tracks before you change it with Ctrl + wheel.",
   "railways_unlimited.configuration.gantryDistance": "New signal gantry column distance",
   "railways_unlimited.configuration.gantryDistance.tooltip": "How far beyond the middle of the outer tracks the columns stand before you change it with Shift + wheel.",
-  "railways_unlimited.signal_gantry.size": "Width %s, height %s"
+  "railways_unlimited.signal_gantry.size": "Width %s, height %s",
+  "block.railways_unlimited.signal_gantry": "Signal Gantry",
+  "railways_unlimited.signal_gantry.blocked": "Something is in the gantry's way",
+  "railways_unlimited.signal_gantry.missing": "Not enough girders or iron sheets",
+  "railways_unlimited.signal_gantry.ground_high": "The ground at a column is too high",
+  "railways_unlimited.signal_gantry.built": "Gantry built"
 }

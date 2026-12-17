@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "railways_unlimited:block/signal_gantry"
+    }
+  }
+}
