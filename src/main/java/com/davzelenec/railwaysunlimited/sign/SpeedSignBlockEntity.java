@@ -190,7 +190,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			shared = nowShared;
 			notifyUpdate();
 		}
-		if (level.getGameTime() % 20 == worldPosition.hashCode() % 20) {
+		if (level.getGameTime() % 20 == Math.floorMod(worldPosition.hashCode(), 20)) {
 			boolean nowAtSignal = point != null && SharedTrackPoint.signalAt(point);
 			if (nowAtSignal != atSignal) {
 				atSignal = nowAtSignal;
