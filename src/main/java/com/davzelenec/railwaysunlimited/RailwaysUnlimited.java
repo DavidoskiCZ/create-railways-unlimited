@@ -128,7 +128,7 @@ public class RailwaysUnlimited {
 			RealClock.tick(event.getServer());
 			if (event.getServer().getTickCount() % 20 == 0)
 				com.davzelenec.railwaysunlimited.compat.TrackMapTrains.tick(event.getServer());
-			if (event.getServer().getTickCount() % 20 == 0)
+			if (event.getServer().getTickCount() % 10 == 0)
 				com.davzelenec.railwaysunlimited.compat.TrackMapSigns.tick(event.getServer());
 			if (event.getServer().overworld().getGameTime() % StationTriggers.INTERVAL == 0)
 				TrainDelays.get(event.getServer()).tick(event.getServer());

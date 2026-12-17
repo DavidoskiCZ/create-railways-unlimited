@@ -40,7 +40,7 @@ import net.neoforged.fml.ModList;
  * works out what the signs say now itself. The signs are fetched again only when they change: a short token tells
  * that, and the weather and time of day ride along with it in the map's train data ({@link #token()}), which the
  * browser also asks for when the map sent none for a while. The signs come with the map's signal data asked for
- * once ({@link #addToSignalData(String)}), not with its stream. Worked out once a second on the server thread.
+ * once ({@link #addToSignalData(String)}), not with its stream. Worked out twice a second on the server thread.
  */
 public final class TrackMapSigns {
 	/** Translations the map's script uses: languages the browser may ask for. */
@@ -56,7 +56,7 @@ public final class TrackMapSigns {
 			&& ModList.get().isLoaded(TrackMapTrains.MOD_ID);
 	}
 
-	/** Once a second on the server thread. */
+	/** Twice a second on the server thread. */
 	public static void tick(MinecraftServer server) {
 		if (!wanted()) {
 			clear();

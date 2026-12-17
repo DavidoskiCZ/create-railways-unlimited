@@ -3,8 +3,9 @@
 //
 // The browser keeps the signs and the weather and time of day of each world, and works out what each sign says now
 // itself. "railwaysUnlimitedSigns" in the map's train messages is "<signs token>|<dim>=<flags>;...": the signs are
-// fetched again (with the map's signal data, api/signals) only when their token changes. When no train message came
-// for 30 s the train data is asked for once to see the token.
+// fetched again (with the map's signal data, api/signals) only when their token changes. The map sends a train
+// message only when the trains change, so while none came for 2 s the train data is asked for to see the token.
+// A sign at the point of a signal is drawn under the signal's icon (the map's own), not over it.
 
 const ruLang = (() => {
   for (const language of navigator.languages || [navigator.language || "en"]) {
@@ -63,6 +64,8 @@ lmgr.setLayerConfig = (cfg) => {
 }
 
 let ruSigns = []
+// the map's signals (where their icons stand), from its signal data and stream
+let ruSignals = []
 let ruSignsToken = null
 let ruWorldText = null
 let ruWorld = {}
@@ -189,6 +192,15 @@ const ruIcon = (sign, zoom) => {
   }
   nx /= length
   nz /= length
+  const under = ruUnderSignal(sign, nx, nz, drawn)
+  if (under) {
+    return L.divIcon({
+      html: drawn.html,
+      className: "ru-sign-icon",
+      iconSize: [drawn.w, drawn.h],
+      iconAnchor: [drawn.w / 2 - under.x, drawn.h / 2 - under.y],
+    })
+  }
   const away = (zoom >= FULL_ZOOM ? 4 : 2) + Math.abs(nx) * drawn.w / 2 + Math.abs(nz) * drawn.h / 2
   return L.divIcon({
     html: drawn.html,
@@ -196,6 +208,30 @@ const ruIcon = (sign, zoom) => {
     iconSize: [drawn.w, drawn.h],
     iconAnchor: [drawn.w / 2 - nx * away, drawn.h / 2 - nz * away],
   })
+}
+
+// the map draws a signal's icon (10 x 16 pixels) standing on the signal's point, rotated by its angle, 4 pixels to
+// the side of it ("signals_on" in its config: right or left): where a sign on that side of the same point goes
+// instead, centred under that icon, or null when no signal icon is there
+const RU_SIGNAL_SIDE = 4, RU_SIGNAL_W = 10, RU_SIGNAL_GAP = 2
+const ruUnderSignal = (sign, nx, nz, drawn) => {
+  const side = typeof leftSide !== "undefined" && leftSide ? -1 : 1
+  for (const sig of ruSignals) {
+    if (sig.dimension !== sign.d || !sig.location) continue
+    if (Math.hypot(sig.location.x - sign.x, sig.location.z - sign.z) > 0.75) continue
+    for (const face of [sig.forward, sig.reverse]) {
+      if (!face) continue
+      const a = (face.angle * Math.PI) / 180
+      // on the screen: "up" of the icon and the side it stands on (x right, y down, as x and z of the world)
+      const ux = Math.sin(a), uy = -Math.cos(a)
+      const sx = side * Math.cos(a), sy = side * Math.sin(a)
+      if (sx * nx + sy * nz < 0.5) continue
+      const across = RU_SIGNAL_SIDE + RU_SIGNAL_W / 2
+      const along = RU_SIGNAL_GAP + (Math.abs(ux) * drawn.w + Math.abs(uy) * drawn.h) / 2
+      return { x: sx * across - ux * along, y: sy * across - uy * along }
+    }
+  }
+  return null
 }
 
 const ruLevel = (zoom) => (zoom >= FULL_ZOOM ? 2 : zoom >= SQUARE_ZOOM ? 1 : 0)
@@ -235,11 +271,20 @@ const ruToken = (text) => {
       .then((data) => {
         if (ruSignsToken !== signsToken || !data.railwaysUnlimitedSigns) return
         ruSigns = data.railwaysUnlimitedSigns
+        if (Array.isArray(data.signals)) ruSignalsSeen(data.signals)
         ruDraw()
       })
       .catch(() => (ruSignsToken = null))
   }
   // a change of weather or time needs nothing drawn anew: what the signs say is worked out on hover
+}
+
+// where the map's signal icons stand: when they move (a signal placed, broken), the signs are drawn again
+let ruSignalsKey = ""
+const ruSignalsSeen = (signals) => {
+  ruSignals = signals
+  ruSignalsKey = signals.map((sig) => [sig.dimension, sig.location && sig.location.x, sig.location && sig.location.z,
+    sig.forward && sig.forward.angle, sig.reverse && sig.reverse.angle].join(",")).join(";")
 }
 
 let ruAsking = false
@@ -250,9 +295,18 @@ setInterval(() => {
       const found = /"railwaysUnlimitedSigns":"([^"]*)"/.exec(e.data)
       if (found) ruToken(found[1])
     })
+    data.signalStatusStream.addEventListener("message", (e) => {
+      try {
+        const signals = JSON.parse(e.data).signals
+        if (!Array.isArray(signals)) return
+        const before = ruSignalsKey
+        ruSignalsSeen(signals)
+        if (ruSignalsKey !== before && ruSigns.length) ruDraw()
+      } catch (err) {}
+    })
     data.railwaysUnlimitedSignsHooked = true
   }
-  if (ruAsking || Date.now() - ruLastSeen < 30000) return
+  if (ruAsking || Date.now() - ruLastSeen < 2000) return
   ruAsking = true
   fetch("api/trains")
     .then((resp) => (resp.ok ? resp.text() : Promise.reject()))
