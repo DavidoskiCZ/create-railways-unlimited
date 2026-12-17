@@ -37,10 +37,10 @@ import net.neoforged.fml.ModList;
  * track, and hovering one tells what it says to each kind of train now and lists its rules.
  * <p>
  * The browser keeps the signs (where they stand, their rules) and the weather and time of day of each world, and
- * works out what the signs say now itself. The signs are fetched again only when they change: a short token tells
- * that, and the weather and time of day ride along with it in the map's train data ({@link #token()}), which the
- * browser also asks for when the map sent none for a while. The signs come with the map's signal data asked for
- * once ({@link #addToSignalData(String)}), not with its stream. Worked out twice a second on the server thread.
+ * works out what the signs say now itself. The signs go with the map's signal data, also in its live stream
+ * ({@link #addToSignalData(String)}): the map streams that only when it changed, and a change of the signs counts as
+ * one ({@link #newSignsToSend()}), so new signs show up at once, the same way as signals. The weather and time of day
+ * ride along in the map's train data ({@link #token()}). Worked out twice a second on the server thread.
  */
 public final class TrackMapSigns {
 	/** Translations the map's script uses: languages the browser may ask for. */
@@ -48,6 +48,8 @@ public final class TrackMapSigns {
 
 	private static volatile String signs;
 	private static volatile String token;
+	/** The signs as last streamed with the map's signal data. */
+	private static volatile String sentSigns;
 
 	private TrackMapSigns() {}
 
@@ -139,6 +141,18 @@ public final class TrackMapSigns {
 
 	private static double round(double value) {
 		return Math.round(value * 100) / 100.0;
+	}
+
+	/**
+	 * Whether the signs changed since the map last streamed its signal data (then it is to stream it again, with
+	 * them). Asked on the map's own thread when it compares the signal data with the last sent.
+	 */
+	public static boolean newSignsToSend() {
+		String now = signs;
+		if (now == null || now.equals(sentSigns))
+			return false;
+		sentSigns = now;
+		return true;
 	}
 
 	public static void clear() {

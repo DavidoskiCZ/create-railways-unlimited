@@ -2,10 +2,11 @@
 // and xz are at hand); RU_LANG (texts by language) and RU_PLATES (condition plates as images) are given.
 //
 // The browser keeps the signs and the weather and time of day of each world, and works out what each sign says now
-// itself. "railwaysUnlimitedSigns" in the map's train messages is "<signs token>|<dim>=<flags>;...": the signs are
-// fetched again (with the map's signal data, api/signals) only when their token changes. The map sends a train
-// message only when the trains change, so while none came for 2 s the train data is asked for to see the token.
-// A sign at the point of a signal is drawn under the signal's icon (the map's own), not over it.
+// itself. The signs come the same way as the map's signals, in its signal stream ("railwaysUnlimitedSigns" in each
+// message, which the server sends also when only the signs changed), and are drawn with them. The weather and time
+// of day come in the map's train messages ("railwaysUnlimitedSigns": "<signs token>|<dim>=<flags>;..."); when none
+// came for 30 s the train data is asked for once. A sign at the point of a signal is drawn under the signal's icon
+// (the map's own), not over it.
 
 const ruLang = (() => {
   for (const language of navigator.languages || [navigator.language || "en"]) {
@@ -66,7 +67,6 @@ lmgr.setLayerConfig = (cfg) => {
 let ruSigns = []
 // the map's signals (where their icons stand), from its signal data and stream
 let ruSignals = []
-let ruSignsToken = null
 let ruWorldText = null
 let ruWorld = {}
 let ruLastSeen = 0
@@ -255,7 +255,7 @@ const ruToken = (text) => {
   ruLastSeen = Date.now()
   const bar = text.indexOf("|")
   if (bar < 0) return
-  const signsToken = text.slice(0, bar), worldText = text.slice(bar + 1)
+  const worldText = text.slice(bar + 1)
   if (worldText !== ruWorldText) {
     ruWorldText = worldText
     ruWorld = {}
@@ -263,18 +263,6 @@ const ruToken = (text) => {
       const at = part.lastIndexOf("=")
       if (at > 0) ruWorld[part.slice(0, at)] = part.slice(at + 1)
     })
-  }
-  if (signsToken !== ruSignsToken) {
-    ruSignsToken = signsToken
-    fetch("api/signals")
-      .then((resp) => resp.json())
-      .then((data) => {
-        if (ruSignsToken !== signsToken || !data.railwaysUnlimitedSigns) return
-        ruSigns = data.railwaysUnlimitedSigns
-        if (Array.isArray(data.signals)) ruSignalsSeen(data.signals)
-        ruDraw()
-      })
-      .catch(() => (ruSignsToken = null))
   }
   // a change of weather or time needs nothing drawn anew: what the signs say is worked out on hover
 }
@@ -287,6 +275,22 @@ const ruSignalsSeen = (signals) => {
     sig.forward && sig.forward.angle, sig.reverse && sig.reverse.angle].join(",")).join(";")
 }
 
+// the map's signal data (a stream message or api/signals): the signs and signals in it, drawn when either moved
+let ruSignsText = null
+const ruSignalData = (data) => {
+  if (!data) return
+  const signsText = Array.isArray(data.railwaysUnlimitedSigns) ? JSON.stringify(data.railwaysUnlimitedSigns) : null
+  const signalsBefore = ruSignalsKey
+  if (Array.isArray(data.signals)) ruSignalsSeen(data.signals)
+  let changed = ruSignalsKey !== signalsBefore
+  if (signsText !== null && signsText !== ruSignsText) {
+    ruSignsText = signsText
+    ruSigns = data.railwaysUnlimitedSigns
+    changed = true
+  }
+  if (changed) ruDraw()
+}
+
 let ruAsking = false
 setInterval(() => {
   const data = window.railwaysUnlimitedData
@@ -297,16 +301,19 @@ setInterval(() => {
     })
     data.signalStatusStream.addEventListener("message", (e) => {
       try {
-        const signals = JSON.parse(e.data).signals
-        if (!Array.isArray(signals)) return
-        const before = ruSignalsKey
-        ruSignalsSeen(signals)
-        if (ruSignalsKey !== before && ruSigns.length) ruDraw()
+        ruSignalData(JSON.parse(e.data))
       } catch (err) {}
     })
     data.railwaysUnlimitedSignsHooked = true
+    // the stream's first message may have come before we listened
+    fetch("api/signals")
+      .then((resp) => resp.json())
+      .then((signalData) => {
+        if (ruSignsText === null) ruSignalData(signalData)
+      })
+      .catch(() => {})
   }
-  if (ruAsking || Date.now() - ruLastSeen < 2000) return
+  if (ruAsking || Date.now() - ruLastSeen < 30000) return
   ruAsking = true
   fetch("api/trains")
     .then((resp) => (resp.ok ? resp.text() : Promise.reject()))

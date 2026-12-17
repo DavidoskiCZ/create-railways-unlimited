@@ -18,6 +18,7 @@
     "navigator.RestoredTimetableMixin",
     "navigator.KeepDelaysMixin",
     "trackmap.TrackMapSignalDataMixin",
+    "trackmap.TrackMapSignalStatusMixin",
     "trackmap.TrackMapTrainDataMixin",
     "trackmap.TrackMapScriptMixin"
   ],
