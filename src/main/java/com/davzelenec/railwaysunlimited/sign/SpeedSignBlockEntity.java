@@ -41,7 +41,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** A speed sign: linked to a point on the track like Create's signals, holding the rules it shows and tells trains. */
-public class SpeedSignBlockEntity extends SmartBlockEntity implements TransformableBlockEntity, GantryMount.Holder {
+public class SpeedSignBlockEntity extends SmartBlockEntity implements TransformableBlockEntity, GantryMount.Holder, StackSize.Holder {
 	public TrackTargetingBehaviour<SpeedSignPoint> edgePoint;
 	private SignRules rules = SignRules.DEFAULT;
 	/** Which way the boards of a sign on a post face (degrees, like an entity's yaw); NaN: by its facing. */
@@ -61,6 +61,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	/** Where it hangs on the side of a signal gantry, or null. */
 	@Nullable
 	private GantryMount gantryMount;
+	private StackSize size = StackSize.NORMAL;
 	/** What a lit sign shows now, from the server. */
 	private LitSpeedSigns.Shown shown = LitSpeedSigns.Shown.OFF;
 
@@ -95,6 +96,17 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	}
 
 	@Nullable
+	@Override
+	public StackSize size() {
+		return size;
+	}
+
+	@Override
+	public void setSize(StackSize size) {
+		this.size = size;
+		notifyUpdate();
+	}
+
 	@Override
 	public GantryMount gantryMount() {
 		return gantryMount;
@@ -286,6 +298,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		super.write(tag, registries, clientPacket);
 		tag.put("SignRules", rules.write());
 		GantryMount.write(tag, gantryMount, worldPosition);
+		StackSize.write(tag, size);
 		if (!Float.isNaN(yaw))
 			tag.putFloat("Yaw", yaw);
 		if (lit)
@@ -316,6 +329,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		yaw = tag.contains("Yaw", Tag.TAG_FLOAT) ? Mth.wrapDegrees(tag.getFloat("Yaw")) : Float.NaN;
 		lit = tag.getBoolean("Lit");
 		gantryMount = GantryMount.load(tag, worldPosition);
+		size = StackSize.read(tag);
 		heads.clear();
 		ListTag list = tag.getList("SignalHeads", Tag.TAG_COMPOUND);
 		for (int i = 0; i < list.size(); i++) {

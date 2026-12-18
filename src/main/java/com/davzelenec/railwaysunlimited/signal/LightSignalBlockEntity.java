@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /** A light signal: which Create signal it shows, and which way its head faces. */
-public class LightSignalBlockEntity extends BlockEntity implements GantryMount.Holder {
+public class LightSignalBlockEntity extends BlockEntity implements GantryMount.Holder, com.davzelenec.railwaysunlimited.sign.StackSize.Holder {
 	/** The Create signal shown, or null: dark. */
 	@Nullable
 	private BlockPos signal;
@@ -95,6 +95,19 @@ public class LightSignalBlockEntity extends BlockEntity implements GantryMount.H
 		}
 	}
 
+	private com.davzelenec.railwaysunlimited.sign.StackSize size = com.davzelenec.railwaysunlimited.sign.StackSize.NORMAL;
+
+	@Override
+	public com.davzelenec.railwaysunlimited.sign.StackSize size() {
+		return size;
+	}
+
+	@Override
+	public void setSize(com.davzelenec.railwaysunlimited.sign.StackSize size) {
+		this.size = size;
+		changed();
+	}
+
 	public void setYaw(float yaw) {
 		this.yaw = Mth.wrapDegrees(yaw);
 		changed();
@@ -114,6 +127,7 @@ public class LightSignalBlockEntity extends BlockEntity implements GantryMount.H
 		if (!Float.isNaN(yaw))
 			tag.putFloat("Yaw", yaw);
 		GantryMount.write(tag, gantryMount, worldPosition);
+		com.davzelenec.railwaysunlimited.sign.StackSize.write(tag, size);
 	}
 
 	@Override
@@ -122,6 +136,7 @@ public class LightSignalBlockEntity extends BlockEntity implements GantryMount.H
 		signal = NbtUtils.readBlockPos(tag, "Offset").map(worldPosition::offset).orElse(null);
 		yaw = tag.contains("Yaw", Tag.TAG_FLOAT) ? Mth.wrapDegrees(tag.getFloat("Yaw")) : Float.NaN;
 		gantryMount = GantryMount.load(tag, worldPosition);
+		size = com.davzelenec.railwaysunlimited.sign.StackSize.read(tag);
 	}
 
 	/** The signal picked with the item comes with it. */

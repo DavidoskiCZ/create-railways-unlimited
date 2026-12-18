@@ -828,5 +828,8 @@
   "railways_unlimited.ponder.signal_gantry.text_7": "Click anywhere on it with a linked light signal: the head hangs on its side over the track of its signal, on the side its trains come from",
   "railways_unlimited.ponder.signal_gantry.text_8": "A speed sign hangs there too, over its own track (with no track picked, over the one nearest the click). On a light it goes above the head when the walkway is clicked, below it when the girder is. Nothing hangs below the girder",
   "railways_unlimited.ponder.signal_gantry.text_9": "A speed sign or light signal standing where a column goes moves onto the gantry over its track",
-  "railways_unlimited.ponder.signal_gantry.text_10": "Breaking any part takes the whole gantry down with all that hangs on it, and drops what it was made of. Sneak-click it with a wrench to get it all back into the inventory"
+  "railways_unlimited.ponder.signal_gantry.text_10": "Breaking any part takes the whole gantry down with all that hangs on it, and drops what it was made of. Sneak-click it with a wrench to get it all back into the inventory",
+  "railways_unlimited.stack_size.small": "Size: small",
+  "railways_unlimited.stack_size.normal": "Size: normal",
+  "railways_unlimited.stack_size.large": "Size: large"
 }

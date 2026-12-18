@@ -205,6 +205,7 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 		heads.add(new SignalHeads.Mounted(signalPos, !signAbove).write(base));
 		data.put("SignalHeads", heads);
 		GantryMount.write(data, mount, base);
+		StackSize.write(data, head.size());
 
 		BlockState sign = RUBlocks.SPEED_SIGN.get().defaultBlockState()
 			.setValue(SpeedSignBlock.FACING, yaw != null ? Direction.fromYRot(yaw) : headState.getValue(SpeedSignBlock.FACING))

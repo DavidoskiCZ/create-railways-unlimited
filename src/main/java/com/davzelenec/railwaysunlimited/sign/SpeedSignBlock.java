@@ -196,8 +196,10 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	 * anything else goes on as without the item
 	 */
 	static ItemInteractionResult dye(Level level, BlockPos signPos, Player player, ItemStack stack) {
-		// a light signal is mounted on the sign by the item
-		if (stack.getItem() instanceof LightSignalItem)
+		// a light signal is mounted on the sign by the item;
+		// so is a light signal by the item, and the wrench picks the size (it does not open the editor)
+		if (stack.getItem() instanceof LightSignalItem
+			|| stack.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem)
 			return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
 		if (!(stack.getItem() instanceof DyeItem dye) || !(level.getBlockEntity(signPos) instanceof SpeedSignBlockEntity sign)
 			|| !sign.isLit())
@@ -326,26 +328,8 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	/** Turned with a wrench: the post parts above turn with it. */
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-		Level level = context.getLevel();
-		BlockPos pos = context.getClickedPos();
-		// hanging on a gantry it faces the way the gantry sets
-		if (com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos) != null)
-			return InteractionResult.PASS;
-		float before = level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign ? sign.boardYaw() : 0;
-		InteractionResult result = IWrenchable.super.onWrenched(state, context);
-		BlockState turned = level.getBlockState(pos);
-		// boards at the track's angle turn by as much as the block did
-		if (!level.isClientSide && turned.getBlock() instanceof SpeedSignBlock
-			&& level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign && !turned.getValue(WALL))
-			sign.setYaw(before + turned.getValue(FACING).toYRot() - state.getValue(FACING).toYRot());
-		if (!level.isClientSide && turned.getBlock() instanceof SpeedSignBlock && !turned.getValue(WALL))
-			for (int i = 1; i < turned.getValue(HEIGHT); i++) {
-				BlockState part = level.getBlockState(pos.above(i));
-				if (part.getBlock() instanceof SpeedSignPostBlock)
-					level.setBlock(pos.above(i), part.setValue(SpeedSignPostBlock.FACING, turned.getValue(FACING)),
-						Block.UPDATE_ALL);
-			}
-		return result;
+		// it always faces the trains on its track: the wrench picks its size instead
+		return StackSize.cycle(context.getLevel(), context.getClickedPos(), context.getPlayer());
 	}
 
 	@Override

@@ -240,25 +240,9 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 	/** Turned with a wrench: the post parts above turn with it, and a head at the track's angle by as much. */
 	@Override
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-		Level level = context.getLevel();
-		BlockPos pos = context.getClickedPos();
-		// hanging on a gantry it faces the way the gantry sets
-		if (com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos) != null)
-			return InteractionResult.PASS;
-		float before = level.getBlockEntity(pos) instanceof LightSignalBlockEntity head ? head.headYaw() : 0;
-		InteractionResult result = IWrenchable.super.onWrenched(state, context);
-		BlockState turned = level.getBlockState(pos);
-		if (level.isClientSide || !(turned.getBlock() instanceof LightSignalBlock) || turned.getValue(SpeedSignBlock.WALL))
-			return result;
-		Direction facing = turned.getValue(SpeedSignBlock.FACING);
-		if (level.getBlockEntity(pos) instanceof LightSignalBlockEntity head)
-			head.setYaw(before + facing.toYRot() - state.getValue(SpeedSignBlock.FACING).toYRot());
-		for (int i = 1; i < turned.getValue(SpeedSignBlock.HEIGHT); i++) {
-			BlockState part = level.getBlockState(pos.above(i));
-			if (part.getBlock() instanceof SpeedSignPostBlock)
-				level.setBlock(pos.above(i), part.setValue(SpeedSignPostBlock.FACING, facing), Block.UPDATE_ALL);
-		}
-		return result;
+		// it always faces the trains on its track: the wrench picks its size instead
+		return com.davzelenec.railwaysunlimited.sign.StackSize.cycle(context.getLevel(), context.getClickedPos(),
+			context.getPlayer());
 	}
 
 	@Override

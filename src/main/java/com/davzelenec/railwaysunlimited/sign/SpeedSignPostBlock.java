@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * The upper part of a tall speed sign's post; {@link #TOP} carries the boards. It belongs to the
  * {@link SpeedSignBlock} below it: breaking it breaks the sign.
  */
-public class SpeedSignPostBlock extends Block {
+public class SpeedSignPostBlock extends Block implements com.simibubi.create.content.equipment.wrench.IWrenchable {
 	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty TOP = BooleanProperty.create("top");
 
@@ -85,6 +85,19 @@ public class SpeedSignPostBlock extends Block {
 			return InteractionResult.PASS;
 		// as if the sign itself was clicked
 		return level.getBlockState(sign).useWithoutItem(level, player, hit.withPosition(sign));
+	}
+
+	/** A wrench on the post sizes the sign it belongs to. */
+	@Override
+	public InteractionResult onWrenched(BlockState state, net.minecraft.world.item.context.UseOnContext context) {
+		return StackSize.cycle(context.getLevel(), signBelow(context.getLevel(), context.getClickedPos()),
+			context.getPlayer());
+	}
+
+	/** Not taken apart on its own: it is part of its sign. */
+	@Override
+	public InteractionResult onSneakWrenched(BlockState state, net.minecraft.world.item.context.UseOnContext context) {
+		return InteractionResult.PASS;
 	}
 
 	/** Breaking the post in creative takes the sign without dropping it. */

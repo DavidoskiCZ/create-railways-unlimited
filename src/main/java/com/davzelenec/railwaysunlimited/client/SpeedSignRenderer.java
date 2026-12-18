@@ -116,6 +116,8 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		com.davzelenec.railwaysunlimited.gantry.GantryMount mount = be.gantryMount();
 		if (mount != null) {
 			LightSignalRenderer.onGantry(ms, be.getBlockPos(), mount);
+			float scale = be.size().scale;
+			ms.scale(scale, scale, scale);
 			onGantry(be, level, ms, buffer, light);
 			ms.popPose();
 			return;
@@ -136,6 +138,8 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		// pixels: x to the right and y down as seen from the front, z towards the viewer
 		ms.mulPose(Axis.YP.rotationDegrees(180));
 		ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
+		// sized from the top of the back, at the wall, or of the middle of the post
+		LightSignalRenderer.scaleAt(ms, be.size().scale, wall ? -DEPTH : -TO_POST);
 
 		if (wall) {
 			float bottom = drawBoards(be, level, ms, buffer, light);
@@ -179,7 +183,7 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		if (upper) {
 			ms.pushPose();
 			ms.translate(0, 0, -TO_POST);
-			LightSignalRenderer.onPost(ms, buffer, light, be.headAspect(true), time, true);
+			LightSignalRenderer.onPost(ms, buffer, light, be.headAspect(true), time, true, be.size().scale);
 			ms.popPose();
 		}
 		ms.pushPose();
@@ -193,7 +197,7 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 				top = 16;
 			ms.pushPose();
 			ms.translate(0, top, -TO_POST);
-			LightSignalRenderer.onPost(ms, buffer, light, be.headAspect(false), time, false);
+			LightSignalRenderer.onPost(ms, buffer, light, be.headAspect(false), time, false, be.size().scale);
 			ms.popPose();
 		}
 	}

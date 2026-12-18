@@ -58,13 +58,14 @@ public record GantryMount(Vec3 at, float yaw, BlockPos controller) {
 
 	/** How tall what hangs there is, in pixels from the bottom of the girder. */
 	public static float stackPixels(BlockEntity be) {
+		float scale = com.davzelenec.railwaysunlimited.sign.StackSize.scale(be);
 		if (be instanceof SpeedSignBlockEntity sign) {
 			float pixels = sign.boardsPixels();
 			for (SignalHeads.Mounted head : sign.getHeads())
 				pixels += HEAD;
-			return pixels;
+			return pixels * scale;
 		}
-		return HEAD_ONLY;
+		return HEAD_ONLY * scale;
 	}
 
 	/** The outline of the stack, around the block at {@code pos} (it may reach out of the block). */
