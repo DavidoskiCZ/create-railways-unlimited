@@ -825,11 +825,13 @@
   "railways_unlimited.ponder.signal_gantry.text_4": "Alt + mouse wheel picks its style. What it costs shows above the hotbar",
   "railways_unlimited.ponder.signal_gantry.text_5": "Click once more to build it. Each column reaches down to its own ground, so it stands on a slope too, and has a ladder to climb up",
   "railways_unlimited.ponder.signal_gantry.text_6": "Styles: steel, dark steel, wood, brass and copper, each made of its own materials",
-  "railways_unlimited.ponder.signal_gantry.text_7": "Click anywhere on it with a linked light signal: the head hangs on its side over the track of its signal, on the side its trains come from",
+  "railways_unlimited.ponder.signal_gantry.text_7": "Click anywhere on it with a linked light signal: the head hangs on its side over the track of its signal, on the side its trains come from. It hangs there large: a wrench click picks another size",
   "railways_unlimited.ponder.signal_gantry.text_8": "A speed sign hangs there too, over its own track (with no track picked, over the one nearest the click). On a light it goes above the head when the walkway is clicked, below it when the girder is. Nothing hangs below the girder",
   "railways_unlimited.ponder.signal_gantry.text_9": "A speed sign or light signal standing where a column goes moves onto the gantry over its track",
   "railways_unlimited.ponder.signal_gantry.text_10": "Breaking any part takes the whole gantry down with all that hangs on it, and drops what it was made of. Sneak-click it with a wrench to get it all back into the inventory",
   "railways_unlimited.stack_size.small": "Size: small",
   "railways_unlimited.stack_size.normal": "Size: normal",
-  "railways_unlimited.stack_size.large": "Size: large"
+  "railways_unlimited.stack_size.large": "Size: large",
+  "railways_unlimited.ponder.light_signal.text_12": "Click it with a wrench to make it larger, again for smaller and once more for the normal size. Hung on a signal gantry it starts large",
+  "railways_unlimited.ponder.speed_sign.text_14": "A wrench click makes a sign larger, again smaller and once more normal, with what is on its post. Hung on a signal gantry it starts large"
 }

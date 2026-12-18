@@ -825,11 +825,13 @@
   "railways_unlimited.ponder.signal_gantry.text_4": "Alt + kolečko myši vybírá styl. Kolik stojí, se ukazuje nad hotbarem",
   "railways_unlimited.ponder.signal_gantry.text_5": "Dalším klikem ji postavíš. Každý sloup sahá až na svou vlastní zem, takže stojí i ve svahu, a má žebřík nahoru",
   "railways_unlimited.ponder.signal_gantry.text_6": "Styly: ocel, tmavá ocel, dřevo, mosaz a měď, každý z vlastních materiálů",
-  "railways_unlimited.ponder.signal_gantry.text_7": "Klikni kamkoli na ni propojeným světelným návěstidlem: hlava se zavěsí na bok lávky nad kolej svého návěstidla, na stranu, odkud jeho vlaky přijíždějí",
+  "railways_unlimited.ponder.signal_gantry.text_7": "Klikni kamkoli na ni propojeným světelným návěstidlem: hlava se zavěsí na bok lávky nad kolej svého návěstidla, na stranu, odkud jeho vlaky přijíždějí. Visí tam velké: klik klíčem vybere jinou velikost",
   "railways_unlimited.ponder.signal_gantry.text_8": "Rychlostník se zavěsí také, nad svou kolej (bez vybrané koleje nad tu nejbližší ke kliknutí). K návěstidlu přijde nad hlavu, když klikneš na lávku, a pod ni, když klikneš na nosník. Pod nosník nic nepřečnívá",
   "railways_unlimited.ponder.signal_gantry.text_9": "Rychlostník nebo světelné návěstidlo, které stojí v cestě sloupu, se přestěhuje na lávku nad svou kolej",
   "railways_unlimited.ponder.signal_gantry.text_10": "Rozbitím kterékoli části spadne celá lávka i se vším, co na ní visí, a vypadne, z čeho byla postavena. Klik se Shiftem klíčem vrátí všechno do inventáře",
   "railways_unlimited.stack_size.small": "Velikost: malá",
   "railways_unlimited.stack_size.normal": "Velikost: základní",
-  "railways_unlimited.stack_size.large": "Velikost: velká"
+  "railways_unlimited.stack_size.large": "Velikost: velká",
+  "railways_unlimited.ponder.light_signal.text_12": "Klik klíčem ho zvětší, další zmenší a další vrátí na základní velikost. Zavěšené na lávce je rovnou velké",
+  "railways_unlimited.ponder.speed_sign.text_14": "Klik klíčem rychlostník zvětší, další zmenší a další vrátí na základní velikost, i s tím, co je na jeho sloupku. Zavěšený na lávce je rovnou velký"
 }

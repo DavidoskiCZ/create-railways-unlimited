@@ -10,8 +10,11 @@ import com.davzelenec.railwaysunlimited.sign.SignRules.Rule;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
+import com.davzelenec.railwaysunlimited.sign.StackSize;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
 import com.davzelenec.railwaysunlimited.signal.SignalAspect;
+
+import com.simibubi.create.AllItems;
 
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -141,6 +144,20 @@ public final class LightSignalScenes {
 			.independent(20)
 			.attachKeyFrame();
 		scene.idle(90);
+
+		// the wrench picks the size
+		scene.overlay().showText(130)
+			.text("Click it with a wrench to make it larger, again for smaller and once more for the normal size. Hung on a signal gantry it starts large")
+			.pointAt(lamps)
+			.placeNearTarget()
+			.attachKeyFrame();
+		for (StackSize size : new StackSize[] { StackSize.LARGE, StackSize.SMALL, StackSize.NORMAL }) {
+			scene.overlay().showControls(lamps.add(0, 1, 0), Pointing.DOWN, 25).rightClick()
+				.withItem(AllItems.WRENCH.asStack());
+			scene.idle(8);
+			scene.world().modifyBlockEntity(post, LightSignalBlockEntity.class, be -> be.setSize(size));
+			scene.idle(35);
+		}
 		scene.markAsFinished();
 	}
 

@@ -156,7 +156,7 @@ public final class GantryScenes {
 		scene.idle(5);
 		scene.overlay().showOutline(PonderPalette.GREEN, "signal", util.select().position(firstSignal), 70);
 		scene.overlay().showText(80)
-			.text("Click anywhere on it with a linked light signal: the head hangs on its side over the track of its signal, on the side its trains come from")
+			.text("Click anywhere on it with a linked light signal: the head hangs on its side over the track of its signal, on the side its trains come from. It hangs there large: a wrench click picks another size")
 			.pointAt(util.vector().of(3.3, 5.0, 2.5))
 			.placeNearTarget()
 			.attachKeyFrame();
