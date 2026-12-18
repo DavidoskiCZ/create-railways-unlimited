@@ -6,6 +6,7 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
+import com.davzelenec.railwaysunlimited.gantry.GantryMount;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlock;
 import com.davzelenec.railwaysunlimited.signal.SharedTrackPoint;
 import com.davzelenec.railwaysunlimited.signal.SignalAspect;
@@ -39,7 +40,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** A speed sign: linked to a point on the track like Create's signals, holding the rules it shows and tells trains. */
-public class SpeedSignBlockEntity extends SmartBlockEntity implements TransformableBlockEntity {
+public class SpeedSignBlockEntity extends SmartBlockEntity implements TransformableBlockEntity, GantryMount.Holder {
 	public TrackTargetingBehaviour<SpeedSignPoint> edgePoint;
 	private SignRules rules = SignRules.DEFAULT;
 	/** Which way the boards of a sign on a post face (degrees, like an entity's yaw); NaN: by its facing. */
@@ -56,6 +57,9 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	private final List<SignalHeads.Mounted> heads = new ArrayList<>();
 	/** What the heads above and below show, worked out on the server and sent to the players. */
 	private SignalAspect aspectAbove = SignalAspect.DARK, aspectBelow = SignalAspect.DARK;
+	/** Where it hangs on the side of a signal gantry, or null. */
+	@Nullable
+	private GantryMount gantryMount;
 	/** What a lit sign shows now, from the server. */
 	private LitSpeedSigns.Shown shown = LitSpeedSigns.Shown.OFF;
 
@@ -87,6 +91,33 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 
 	public boolean isShared() {
 		return shared;
+	}
+
+	@Nullable
+	@Override
+	public GantryMount gantryMount() {
+		return gantryMount;
+	}
+
+	@Override
+	public void setGantryMount(@Nullable GantryMount mount) {
+		gantryMount = mount;
+		setChanged();
+		notifyUpdate();
+	}
+
+	/** How tall the boards (or the lit box) are, in pixels, as they are drawn. */
+	public float boardsPixels() {
+		if (lit)
+			return 7;
+		float y = 0;
+		for (SignRules.Rule rule : rules.rules()) {
+			y += 10;
+			if (rule.condition() != SignRules.Condition.ALWAYS)
+				y += 7.5f;
+			y += 1;
+		}
+		return Math.max(10, y - 1);
 	}
 
 	public SignRules getRules() {
@@ -249,6 +280,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 	protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
 		super.write(tag, registries, clientPacket);
 		tag.put("SignRules", rules.write());
+		GantryMount.write(tag, gantryMount, worldPosition);
 		if (!Float.isNaN(yaw))
 			tag.putFloat("Yaw", yaw);
 		if (lit)
@@ -278,6 +310,7 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			: SignRules.DEFAULT;
 		yaw = tag.contains("Yaw", Tag.TAG_FLOAT) ? Mth.wrapDegrees(tag.getFloat("Yaw")) : Float.NaN;
 		lit = tag.getBoolean("Lit");
+		gantryMount = GantryMount.load(tag, worldPosition);
 		heads.clear();
 		ListTag list = tag.getList("SignalHeads", Tag.TAG_COMPOUND);
 		for (int i = 0; i < list.size(); i++) {

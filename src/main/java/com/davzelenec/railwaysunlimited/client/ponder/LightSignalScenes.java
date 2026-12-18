@@ -222,7 +222,7 @@ public final class LightSignalScenes {
 			.attachKeyFrame();
 		scene.idle(80);
 		scene.overlay().showText(70)
-			.text("On a signal gantry they stand on the walkway over their track, the sign always under the light")
+			.text("On a signal gantry they hang on its side over their track, the sign above or below the light")
 			.independent(20);
 		scene.idle(80);
 		scene.markAsFinished();

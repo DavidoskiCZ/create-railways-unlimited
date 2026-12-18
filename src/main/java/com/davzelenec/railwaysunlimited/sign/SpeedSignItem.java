@@ -1,6 +1,7 @@
 package com.davzelenec.railwaysunlimited.sign;
 
 import com.davzelenec.railwaysunlimited.gantry.GantryBlockEntity;
+import com.davzelenec.railwaysunlimited.gantry.GantryMount;
 import com.davzelenec.railwaysunlimited.gantry.GantryMounts;
 import com.simibubi.create.AllDataComponents;
 import net.minecraft.world.phys.Vec3;
@@ -86,14 +87,28 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 			BlockHitResult bottom = new BlockHitResult(context.getClickLocation(), Direction.DOWN, base, false);
 			return super.useOn(new UseOnContext(level, player, context.getHand(), stack, bottom));
 		}
-		return onPost(context, base, head, headState, signal, false);
+		return onPost(context, base, head, headState, signal, null);
 	}
 
 	/**
-	 * On a signal gantry: the sign stands on its walkway over its track (under a light signal standing there, which
-	 * goes up a block).
+	 * On a signal gantry: the sign hangs on its side over its track, on the side the trains come from (with a light
+	 * signal hanging there: the sign goes on it, above the head when clicked on the walkway, below it when clicked on
+	 * the girder).
 	 */
 	private InteractionResult onGantry(UseOnContext context) {
+		ItemStack stack = context.getItemInHand();
+		boolean picked = stack.has(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS);
+		InteractionResult result = hangOnGantry(context);
+		// a track picked just for this click is not kept when it did not work
+		if (!picked && result == InteractionResult.FAIL) {
+			stack.remove(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS);
+			stack.remove(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_DIRECTION);
+			stack.remove(AllDataComponents.TRACK_TARGETING_ITEM_BEZIER);
+		}
+		return result;
+	}
+
+	private InteractionResult hangOnGantry(UseOnContext context) {
 		Level level = context.getLevel();
 		Player player = context.getPlayer();
 		ItemStack stack = context.getItemInHand();
@@ -118,20 +133,22 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 			}
 		} else
 			crossing = GantryMounts.ofTrackAt(level, gantry.shape(), Vec3.atCenterOf(track));
-		if (crossing == null) {
+		Float yaw = crossing == null ? null : GantryMounts.pickedYaw(level, stack);
+		if (crossing == null || yaw == null) {
 			tell(player, "railways_unlimited.signal_gantry.no_track");
 			return InteractionResult.FAIL;
 		}
-		BlockPos base = GantryMounts.base(gantry.shape(), crossing);
-		// a light signal there: the sign goes under its head, which goes up
-		if (level.getBlockEntity(base) instanceof LightSignalBlockEntity head) {
+		GantryMounts.Spot spot = GantryMounts.spot(gantry.shape(), gantry.getBlockPos(), crossing, yaw);
+		BlockPos base = spot.pos();
+		// a light signal there: the sign goes on it
+		if (level.getBlockEntity(base) instanceof LightSignalBlockEntity head && head.gantryMount() != null) {
 			TrackTargetingBehaviour<?> signal = SharedTrackPoint.ofSignal(level, head.getSignal());
 			if (signal == null) {
 				tell(player, "railways_unlimited.speed_sign.signal_unlinked");
 				return InteractionResult.FAIL;
 			}
-			BlockState headState = level.getBlockState(base);
-			return onPost(context, base, head, headState, signal, true);
+			return onPost(context, base, head, level.getBlockState(base), signal,
+				GantryMounts.clickedHigh(gantry.shape(), context));
 		}
 		if (!GantryMounts.free(level, base)) {
 			tell(player, "railways_unlimited.signal_gantry.taken");
@@ -139,8 +156,11 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 		}
 		GantryMounts.clear(level, base);
 		InteractionResult result = GantryMounts.placeOnWalkway(() -> super.useOn(new UseOnContext(level, player,
-			context.getHand(), stack, GantryMounts.onWalkway(gantry.shape(), base, crossing))));
-		if (level.getBlockState(base).getBlock() instanceof SpeedSignBlock) {
+			context.getHand(), stack, GantryMounts.placingAt(base))));
+		if (level.getBlockEntity(base) instanceof SpeedSignBlockEntity sign) {
+			if (level.getBlockState(base).getValue(SpeedSignBlock.HEIGHT) != 1)
+				SpeedSignBlock.setHeight(level, base, 1);
+			sign.setGantryMount(spot.mount());
 			gantry.mount(base);
 			tell(player, "railways_unlimited.signal_gantry.mounted");
 		} else {
@@ -161,7 +181,8 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 	 * sign, above its boards when the sign goes below it (and the other way round).
 	 */
 	private InteractionResult onPost(UseOnContext context, BlockPos base, LightSignalBlockEntity head,
-									 BlockState headState, TrackTargetingBehaviour<?> signal, boolean onGantry) {
+									 BlockState headState, TrackTargetingBehaviour<?> signal,
+									 @Nullable Boolean gantryAbove) {
 		Level level = context.getLevel();
 		Player player = context.getPlayer();
 		if (level.isClientSide)
@@ -170,17 +191,20 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 			return InteractionResult.FAIL;
 		int height = headState.getValue(SpeedSignBlock.HEIGHT);
 		BlockPos top = base.above(height - 1);
-		// on a gantry the sign always goes under the head: nothing hangs down from its walkway
-		boolean signAbove = !onGantry && context.getClickedPos().equals(top) && (context.getClickedFace() == Direction.UP
-			|| context.getClickLocation().y - top.getY() > UPPER_HALF);
+		GantryMount mount = head.gantryMount();
+		boolean signAbove = gantryAbove != null ? gantryAbove
+			: mount != null ? GantryMounts.clickedUpperHalf(head, context.getClickLocation())
+			: context.getClickedPos().equals(top) && (context.getClickedFace() == Direction.UP
+				|| context.getClickLocation().y - top.getY() > UPPER_HALF);
 		BlockPos signalPos = head.getSignal();
-		Float yaw = LightSignalBlock.trackYaw(level, signal);
+		Float yaw = mount != null ? Float.valueOf(mount.yaw()) : LightSignalBlock.trackYaw(level, signal);
 
 		CompoundTag data = SharedTrackPoint.linkData(signal, base);
 		data.putFloat("Yaw", yaw != null ? yaw : head.headYaw());
 		ListTag heads = new ListTag();
 		heads.add(new SignalHeads.Mounted(signalPos, !signAbove).write(base));
 		data.put("SignalHeads", heads);
+		GantryMount.write(data, mount, base);
 
 		BlockState sign = RUBlocks.SPEED_SIGN.get().defaultBlockState()
 			.setValue(SpeedSignBlock.FACING, yaw != null ? Direction.fromYRot(yaw) : headState.getValue(SpeedSignBlock.FACING))
@@ -194,7 +218,7 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 		placed.notifyUpdate();
 		// the head stays where it was: a sign above it makes the post a block taller (at most as tall as can be,
 		// then the head goes a block down), one below it goes under it
-		if ((signAbove || onGantry) && SpeedSignBlock.canBeTall(level, base, height + 1))
+		if (signAbove && mount == null && SpeedSignBlock.canBeTall(level, base, height + 1))
 			SpeedSignBlock.setHeight(level, base, height + 1);
 
 		level.playSound(null, base, SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);

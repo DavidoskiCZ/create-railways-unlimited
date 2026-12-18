@@ -139,6 +139,10 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		com.davzelenec.railwaysunlimited.gantry.GantryMount mount =
+			com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos);
+		if (mount != null && level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign)
+			return mount.outline(pos, com.davzelenec.railwaysunlimited.gantry.GantryMount.stackPixels(sign));
 		Direction facing = state.getValue(FACING);
 		if (state.getValue(WALL))
 			return WALL_SHAPES.get(facing);
@@ -225,6 +229,16 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 		return InteractionResult.sidedSuccess(level.isClientSide);
 	}
 
+	/** Hanging on a gantry: as solid as the gantry part it took the place of. */
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		com.davzelenec.railwaysunlimited.gantry.GantryMount mount =
+			com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos);
+		if (mount != null)
+			return mount.collision(level, pos);
+		return super.getCollisionShape(state, level, pos, context);
+	}
+
 	/** Broken in creative: its mounted light signals go without dropping. */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
@@ -306,6 +320,9 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
+		// hanging on a gantry it faces the way the gantry sets
+		if (com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos) != null)
+			return InteractionResult.PASS;
 		float before = level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign ? sign.boardYaw() : 0;
 		InteractionResult result = IWrenchable.super.onWrenched(state, context);
 		BlockState turned = level.getBlockState(pos);

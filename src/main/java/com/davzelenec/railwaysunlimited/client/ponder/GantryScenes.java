@@ -11,7 +11,6 @@ import com.davzelenec.railwaysunlimited.sign.SignRules.Condition;
 import com.davzelenec.railwaysunlimited.sign.SignRules.Rule;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
-import com.davzelenec.railwaysunlimited.sign.SpeedSignPostBlock;
 import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
 import com.davzelenec.railwaysunlimited.signal.SignalAspect;
 import com.simibubi.create.AllItems;
@@ -33,6 +32,32 @@ import net.minecraft.world.phys.Vec3;
 public final class GantryScenes {
 	private GantryScenes() {}
 
+	/** How far the view turns to face the side things hang on. */
+	private static final float TURN = 45;
+
+	/** Hanging on the west side: facing west. */
+	private static final float YAW = 90;
+
+	/** Where a stack hangs in the block at {@code pos} on the scene's gantry (as GantryMount saves it). */
+	private static CompoundTag mountTag(BlockPos pos, BlockPos controller) {
+		CompoundTag tag = new CompoundTag();
+		tag.putDouble("X", 0.2875);
+		tag.putDouble("Y", -0.5);
+		tag.putDouble("Z", 0.5);
+		tag.putFloat("Yaw", YAW);
+		tag.put("Controller", NbtUtils.writeBlockPos(controller.subtract(pos)));
+		return tag;
+	}
+
+	/** The gantry knows what hangs on it (and draws their carriers). */
+	private static void mounted(SceneBuilder scene, SceneBuildingUtil util, BlockPos controller, BlockPos... hanging) {
+		long[] offsets = new long[hanging.length];
+		for (int i = 0; i < hanging.length; i++)
+			offsets[i] = hanging[i].subtract(controller).asLong();
+		scene.world().modifyBlockEntityNBT(util.select().position(controller), GantryBlockEntity.class,
+			nbt -> nbt.putLongArray("Mounted", offsets));
+	}
+
 	public static void gantry(SceneBuilder scene, SceneBuildingUtil util) {
 		scene.title("signal_gantry", "Signal Gantries");
 		scene.configureBasePlate(0, 0, 9);
@@ -42,8 +67,9 @@ public final class GantryScenes {
 		BlockPos controller = util.grid().at(4, 1, 0);
 		BlockPos firstSignal = util.grid().at(1, 1, 1);
 		BlockPos secondSignal = util.grid().at(1, 1, 7);
-		BlockPos light = util.grid().at(4, 5, 2);
-		BlockPos over = util.grid().at(4, 5, 6);
+		// on the west side of the gantry (towards the viewer), as GantryMounts.spot puts them
+		BlockPos light = util.grid().at(3, 5, 2);
+		BlockPos over = util.grid().at(3, 5, 6);
 		ItemStack gantryItem = new ItemStack(RUBlocks.SIGNAL_GANTRY_ITEM.get());
 		ItemStack lightItem = new ItemStack(RUBlocks.LIGHT_SIGNAL_ITEM.get());
 		ItemStack signItem = new ItemStack(RUBlocks.SPEED_SIGN_ITEM.get());
@@ -118,17 +144,20 @@ public final class GantryScenes {
 		}
 		scene.idle(20);
 
-		// a light signal on it
+		// a light signal on it; the view turns to face the side it hangs on
+		scene.rotateCameraY(-TURN);
+		scene.idle(20);
 		Vec3 deckOverFirst = util.vector().of(4.5, 5, 2.5);
 		scene.overlay().showControls(deckOverFirst, Pointing.DOWN, 40).rightClick().withItem(lightItem);
 		scene.idle(7);
+		mounted(scene, util, controller, light);
 		scene.world().showSection(util.select().position(light), Direction.DOWN);
 		scene.world().modifyBlockEntity(light, LightSignalBlockEntity.class, be -> be.showAspect(SignalAspect.GREEN));
 		scene.idle(5);
 		scene.overlay().showOutline(PonderPalette.GREEN, "signal", util.select().position(firstSignal), 70);
 		scene.overlay().showText(80)
-			.text("Click anywhere on it with a linked light signal: the head stands on the walkway over the track of its signal")
-			.pointAt(util.vector().of(4.5, 5.6, 2.5))
+			.text("Click anywhere on it with a linked light signal: the head hangs on its side over the track of its signal, on the side its trains come from")
+			.pointAt(util.vector().of(3.3, 5.0, 2.5))
 			.placeNearTarget()
 			.attachKeyFrame();
 		scene.idle(90);
@@ -138,20 +167,23 @@ public final class GantryScenes {
 			.setValue(SpeedSignBlock.FACING, Direction.WEST), false);
 		scene.world().modifyBlockEntityNBT(util.select().position(over), LightSignalBlockEntity.class, nbt -> {
 			nbt.put("Offset", NbtUtils.writeBlockPos(secondSignal.subtract(over)));
-			nbt.putFloat("Yaw", 125);
+			nbt.putFloat("Yaw", YAW);
+			nbt.put("GantryMount", mountTag(over, controller));
 		});
+		mounted(scene, util, controller, light, over);
 		scene.world().modifyBlockEntity(over, LightSignalBlockEntity.class, be -> be.showAspect(SignalAspect.RED));
 		scene.world().showSection(util.select().position(over), Direction.DOWN);
 		scene.idle(20);
-		scene.overlay().showControls(util.vector().of(4.5, 5, 6.5), Pointing.DOWN, 40).rightClick().withItem(signItem);
+		// clicked on the girder: the sign goes under the head
+		scene.overlay().showControls(util.vector().of(3.5, 4.75, 6.5), Pointing.RIGHT, 40).rightClick()
+			.withItem(signItem);
 		scene.idle(10);
 		scene.world().setBlock(over, RUBlocks.SPEED_SIGN.get().defaultBlockState()
-			.setValue(SpeedSignBlock.FACING, Direction.WEST).setValue(SpeedSignBlock.HEIGHT, 2), false);
-		scene.world().setBlock(over.above(), RUBlocks.SPEED_SIGN_POST.get().defaultBlockState()
-			.setValue(SpeedSignPostBlock.FACING, Direction.WEST).setValue(SpeedSignPostBlock.TOP, true), false);
+			.setValue(SpeedSignBlock.FACING, Direction.WEST), false);
 		scene.world().modifyBlockEntityNBT(util.select().position(over), SpeedSignBlockEntity.class, nbt -> {
 			nbt.put("SignRules", new SignRules(List.of(new Rule(Condition.ALWAYS, Action.limit(80)))).write());
-			nbt.putFloat("Yaw", 125);
+			nbt.putFloat("Yaw", YAW);
+			nbt.put("GantryMount", mountTag(over, controller));
 			CompoundTag track = new CompoundTag();
 			track.putInt("X", 0);
 			track.putInt("Y", -4);
@@ -166,11 +198,10 @@ public final class GantryScenes {
 		});
 		scene.world().modifyBlockEntity(over, SpeedSignBlockEntity.class,
 			be -> be.showAspects(SignalAspect.RED, SignalAspect.DARK));
-		scene.world().showSection(util.select().position(over.above()), Direction.DOWN);
 		scene.idle(5);
 		scene.overlay().showText(90)
-			.text("A speed sign stands over its own track (with no track picked, over the one nearest the click). Put under a light it lifts the light up: nothing hangs down")
-			.pointAt(util.vector().of(4.5, 5.6, 6.5))
+			.text("A speed sign hangs there too, over its own track (with no track picked, over the one nearest the click). On a light it goes above the head when the walkway is clicked, below it when the girder is. Nothing hangs below the girder")
+			.pointAt(util.vector().of(3.3, 5.2, 6.5))
 			.placeNearTarget()
 			.attachKeyFrame();
 		scene.idle(100);
@@ -180,11 +211,13 @@ public final class GantryScenes {
 		scene.idle(80);
 
 		// taking it down
+		scene.rotateCameraY(TURN);
+		scene.idle(20);
 		scene.overlay().showControls(util.vector().blockSurface(controller.above(), Direction.WEST), Pointing.LEFT, 50)
 			.rightClick().whileSneaking().withItem(AllItems.WRENCH.asStack());
 		scene.idle(7);
 		scene.overlay().showText(90)
-			.text("Breaking any part takes the whole gantry down with all that stands on it, and drops what it was made of. Sneak-click it with a wrench to get it all back into the inventory")
+			.text("Breaking any part takes the whole gantry down with all that hangs on it, and drops what it was made of. Sneak-click it with a wrench to get it all back into the inventory")
 			.independent(20)
 			.attachKeyFrame();
 		scene.idle(100);

@@ -22,7 +22,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public record GantryShape(double ax, double az, double deckY, double acrossX, double acrossZ, double length,
 						  double groundA, double groundB) {
 	/** The deck plate's thickness, how far the girder under it reaches down, the railing's height. */
-	public static final double PLATE = 3 / 16d, GIRDER = 1.5, RAILING = 1;
+	public static final double PLATE = 3 / 16d, GIRDER = 0.5, RAILING = 1;
 	/** The railing stops players as high as a fence does, so it cannot be jumped onto. */
 	private static final double RAILING_COLLISION = 1.5;
 	public static final double HALF_WIDTH = GantryLayout.DECK_WIDTH / 2, COLUMN = 0.5;
@@ -69,7 +69,8 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 		double l = length, top = deckY, plate = deckY - PLATE;
 		List<Element> list = new ArrayList<>();
 		double inner = HALF_WIDTH, outer = HALF_WIDTH + RAILING_BAND;
-		list.add(new Element(-COLUMN, l + COLUMN, -inner, inner, plate, top, false));
+		// the walkway and the girder under it
+		list.add(new Element(-COLUMN, l + COLUMN, -inner, inner, top - GIRDER, top, false));
 		// the railing, along both edges, just outside the walkway
 		list.add(new Element(-COLUMN, l + COLUMN, inner, outer, top, top + RAILING_COLLISION, false));
 		list.add(new Element(-COLUMN, l + COLUMN, -outer, -inner, top, top + RAILING_COLLISION, false));

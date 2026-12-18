@@ -3,6 +3,7 @@ package com.davzelenec.railwaysunlimited.signal;
 import org.jetbrains.annotations.Nullable;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
+import com.davzelenec.railwaysunlimited.gantry.GantryMount;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlock;
 
 import net.minecraft.core.BlockPos;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 /** A light signal: which Create signal it shows, and which way its head faces. */
-public class LightSignalBlockEntity extends BlockEntity {
+public class LightSignalBlockEntity extends BlockEntity implements GantryMount.Holder {
 	/** The Create signal shown, or null: dark. */
 	@Nullable
 	private BlockPos signal;
@@ -30,9 +31,24 @@ public class LightSignalBlockEntity extends BlockEntity {
 	private float yaw = Float.NaN;
 	/** What the head shows, worked out on the server and sent to the players. */
 	private SignalAspect aspect = SignalAspect.DARK;
+	/** Where it hangs on the side of a signal gantry, or null. */
+	@Nullable
+	private GantryMount gantryMount;
 
 	public LightSignalBlockEntity(BlockPos pos, BlockState state) {
 		super(RUBlocks.LIGHT_SIGNAL_BLOCK_ENTITY.get(), pos, state);
+	}
+
+	@Nullable
+	@Override
+	public GantryMount gantryMount() {
+		return gantryMount;
+	}
+
+	@Override
+	public void setGantryMount(@Nullable GantryMount mount) {
+		gantryMount = mount;
+		changed();
 	}
 
 	@Nullable
@@ -93,6 +109,7 @@ public class LightSignalBlockEntity extends BlockEntity {
 			tag.put("Offset", NbtUtils.writeBlockPos(signal.subtract(worldPosition)));
 		if (!Float.isNaN(yaw))
 			tag.putFloat("Yaw", yaw);
+		GantryMount.write(tag, gantryMount, worldPosition);
 	}
 
 	@Override
@@ -100,6 +117,7 @@ public class LightSignalBlockEntity extends BlockEntity {
 		super.loadAdditional(tag, registries);
 		signal = NbtUtils.readBlockPos(tag, "Offset").map(worldPosition::offset).orElse(null);
 		yaw = tag.contains("Yaw", Tag.TAG_FLOAT) ? Mth.wrapDegrees(tag.getFloat("Yaw")) : Float.NaN;
+		gantryMount = GantryMount.load(tag, worldPosition);
 	}
 
 	/** The signal picked with the item comes with it. */
@@ -145,6 +163,6 @@ public class LightSignalBlockEntity extends BlockEntity {
 
 	/** A head on a tall post stands up to its full height. */
 	public AABB renderBox() {
-		return new AABB(worldPosition).expandTowards(0, SpeedSignBlock.MAX_HEIGHT, 0).inflate(1);
+		return new AABB(worldPosition).expandTowards(0, SpeedSignBlock.MAX_HEIGHT, 0).inflate(2);
 	}
 }

@@ -74,6 +74,7 @@ public final class RUBlocks {
 			.strength(1f)
 			.sound(SoundType.METAL)
 			.noOcclusion()
+			.dynamicShape()
 			.pushReaction(PushReaction.BLOCK)));
 
 	/** The upper part of a tall speed sign's post. */
@@ -102,6 +103,7 @@ public final class RUBlocks {
 			.strength(1f)
 			.sound(SoundType.METAL)
 			.noOcclusion()
+			.dynamicShape()
 			.pushReaction(PushReaction.BLOCK)));
 
 	public static final DeferredItem<LightSignalItem> LIGHT_SIGNAL_ITEM = ITEMS.register("light_signal",

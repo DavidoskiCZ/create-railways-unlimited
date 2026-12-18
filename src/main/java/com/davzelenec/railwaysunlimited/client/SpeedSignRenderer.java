@@ -113,6 +113,13 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 		BlockState state = be.getBlockState();
 		if (!(state.getBlock() instanceof SpeedSignBlock))
 			return;
+		com.davzelenec.railwaysunlimited.gantry.GantryMount mount = be.gantryMount();
+		if (mount != null) {
+			LightSignalRenderer.onGantry(ms, be.getBlockPos(), mount);
+			onGantry(be, level, ms, buffer, light);
+			ms.popPose();
+			return;
+		}
 		boolean wall = state.getValue(SpeedSignBlock.WALL);
 		int height = wall ? 1 : state.getValue(SpeedSignBlock.HEIGHT);
 		if (height > 1)
@@ -149,16 +156,7 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 
 	/** How tall the boards (or the lit box) are, in pixels. */
 	private static float boardsHeight(SpeedSignBlockEntity be) {
-		if (be.isLit())
-			return LIT_H;
-		float y = 0;
-		for (SignRules.Rule rule : be.getRules().rules()) {
-			y += BOARD_H;
-			if (PLATES.get(rule.condition()) != null)
-				y += 0.5f + PLATE_H;
-			y += GAP;
-		}
-		return Math.max(BOARD_H, y - GAP);
+		return be.boardsPixels();
 	}
 
 	/** From the front of the post's middle (the boards' plane) back to the middle of the post, in pixels. */
@@ -198,6 +196,45 @@ public class SpeedSignRenderer extends SmartBlockEntityRenderer<SpeedSignBlockEn
 			LightSignalRenderer.onPost(ms, buffer, light, be.headAspect(false), time, false);
 			ms.popPose();
 		}
+	}
+
+	/**
+	 * Hanging on a gantry, from the bottom middle of the back of the stack (pixels: y down, z to the front): from
+	 * the bottom up a head below the boards, the boards, a head above them; each held to the carrier behind.
+	 */
+	private void onGantry(SpeedSignBlockEntity be, Level level, PoseStack ms, MultiBufferSource buffer, int light) {
+		boolean upper = false, lower = false;
+		for (SignalHeads.Mounted head : be.getHeads()) {
+			upper |= head.above();
+			lower |= !head.above();
+		}
+		long time = level.getGameTime();
+		float head = com.davzelenec.railwaysunlimited.gantry.GantryMount.HEAD;
+		float boards = boardsHeight(be);
+		float boardsBottom = lower ? head : 0;
+		if (lower)
+			gantryHead(ms, buffer, light, be.headAspect(false), time, 0);
+		ms.pushPose();
+		ms.translate(0, -(boardsBottom + boards), 0.5f + DEPTH);
+		drawBoards(be, level, ms, buffer, light);
+		ms.popPose();
+		// held to the carrier at the top and the bottom of the boards
+		for (float y : new float[] { boardsBottom + 1.5f, boardsBottom + boards - 1.5f })
+			SignalHeadRenderer.metalBox(ms, buffer, light, -0.5f, -y - 0.5f, -0.5f, 0.5f, -y + 0.5f, 1);
+		if (upper)
+			gantryHead(ms, buffer, light, be.headAspect(true), time, boardsBottom + boards + 1);
+	}
+
+	/** A head on a gantry's carrier, its bottom {@code bottom} pixels up. */
+	private static void gantryHead(PoseStack ms, MultiBufferSource buffer, int light, com.davzelenec.railwaysunlimited.signal.SignalAspect aspect, long time,
+								   float bottom) {
+		float top = bottom + com.davzelenec.railwaysunlimited.gantry.GantryMount.HEAD_ONLY;
+		SignalHeadRenderer.metalBox(ms, buffer, light, -0.5f, -top + 2.5f, -0.5f, 0.5f, -top + 3.5f, 1);
+		SignalHeadRenderer.metalBox(ms, buffer, light, -0.5f, -bottom - 3.5f, -0.5f, 0.5f, -bottom - 2.5f, 1);
+		ms.pushPose();
+		ms.translate(0, -top, 0.5f + SignalHeadRenderer.DEPTH);
+		SignalHeadRenderer.render(ms, buffer, light, aspect, time);
+		ms.popPose();
 	}
 
 	/** The boards and plates for the rules. @return where the last one ends (pixels down) */

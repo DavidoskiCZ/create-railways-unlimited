@@ -129,6 +129,8 @@ public class LightSignalItem extends BlockItem {
 		boolean above = false;
 		if (forceAbove != null)
 			above = forceAbove;
+		else if (sign.gantryMount() != null)
+			above = GantryMounts.clickedUpperHalf(sign, context.getClickLocation());
 		else if (!state.getValue(SpeedSignBlock.WALL)) {
 			// the top of the post carries the boards: their upper half (or the top) means above them
 			BlockPos top = sign.getBlockPos().above(state.getValue(SpeedSignBlock.HEIGHT) - 1);
@@ -143,7 +145,7 @@ public class LightSignalItem extends BlockItem {
 		}
 		// a head above the boards takes the top block: the post grows a block, so the boards stay
 		int height = state.getValue(SpeedSignBlock.HEIGHT);
-		if (above && SpeedSignBlock.canBeTall(level, sign.getBlockPos(), height + 1))
+		if (above && sign.gantryMount() == null && SpeedSignBlock.canBeTall(level, sign.getBlockPos(), height + 1))
 			SpeedSignBlock.setHeight(level, sign.getBlockPos(), height + 1);
 		level.playSound(null, sign.getBlockPos(), SoundEvents.METAL_PLACE, SoundSource.BLOCKS, 1, 1);
 		// together they are for the same point: the sign moves to the signal's
@@ -158,8 +160,8 @@ public class LightSignalItem extends BlockItem {
 	}
 
 	/**
-	 * On a signal gantry: the head stands on its walkway over the track of its signal (above a speed sign standing
-	 * there).
+	 * On a signal gantry: the head hangs on its side over the track of its signal, on the side the trains come from
+	 * (with a speed sign hanging there: on it, above or below its boards by where it was clicked).
 	 */
 	private InteractionResult onGantry(UseOnContext context, @Nullable BlockPos linked) {
 		Level level = context.getLevel();
@@ -179,27 +181,30 @@ public class LightSignalItem extends BlockItem {
 			return InteractionResult.FAIL;
 		GantryMounts.Crossing crossing = GantryMounts.ofTrackAt(level, gantry.shape(),
 			Vec3.atCenterOf(signal.getGlobalPosition()));
-		if (crossing == null) {
+		Float yaw = LightSignalBlock.trackYaw(level, signal);
+		if (crossing == null || yaw == null) {
 			tell(player, "railways_unlimited.signal_gantry.no_track");
 			return InteractionResult.FAIL;
 		}
-		BlockPos base = GantryMounts.base(gantry.shape(), crossing);
+		GantryMounts.Spot spot = GantryMounts.spot(gantry.shape(), gantry.getBlockPos(), crossing, yaw);
+		BlockPos base = spot.pos();
 		if (!SignalHeads.inRange(base, linked)) {
 			if (player != null)
 				player.displayClientMessage(tooFar(), true);
 			return InteractionResult.FAIL;
 		}
-		// a speed sign there: the head goes above its boards
-		if (level.getBlockEntity(base) instanceof SpeedSignBlockEntity sign)
-			return mount(context, sign, linked, true);
+		// a speed sign there: the head goes on it, above its boards from the walkway, below them from the girder
+		if (level.getBlockEntity(base) instanceof SpeedSignBlockEntity sign && sign.gantryMount() != null)
+			return mount(context, sign, linked, GantryMounts.clickedHigh(gantry.shape(), context));
 		if (!GantryMounts.free(level, base)) {
 			tell(player, "railways_unlimited.signal_gantry.taken");
 			return InteractionResult.FAIL;
 		}
 		GantryMounts.clear(level, base);
 		InteractionResult result = GantryMounts.placeOnWalkway(() -> super.useOn(new UseOnContext(level, player,
-			context.getHand(), context.getItemInHand(), GantryMounts.onWalkway(gantry.shape(), base, crossing))));
-		if (level.getBlockState(base).getBlock() instanceof LightSignalBlock) {
+			context.getHand(), context.getItemInHand(), GantryMounts.placingAt(base))));
+		if (level.getBlockEntity(base) instanceof LightSignalBlockEntity head) {
+			head.setGantryMount(spot.mount());
 			gantry.mount(base);
 			tell(player, "railways_unlimited.signal_gantry.mounted");
 		} else {

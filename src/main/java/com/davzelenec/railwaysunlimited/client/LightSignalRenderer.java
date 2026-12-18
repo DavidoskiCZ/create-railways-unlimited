@@ -28,6 +28,16 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 		BlockState state = be.getBlockState();
 		if (level == null || !(state.getBlock() instanceof LightSignalBlock))
 			return;
+		com.davzelenec.railwaysunlimited.gantry.GantryMount mount = be.gantryMount();
+		if (mount != null) {
+			onGantry(ms, be.getBlockPos(), mount);
+			SignalHeadRenderer.metalBox(ms, buffer, light, -0.5f, -12.5f, -0.5f, 0.5f, -11.5f, 1);
+			SignalHeadRenderer.metalBox(ms, buffer, light, -0.5f, -3.5f, -0.5f, 0.5f, -2.5f, 1);
+			ms.translate(0, -com.davzelenec.railwaysunlimited.gantry.GantryMount.HEAD_ONLY, 0.5f + SignalHeadRenderer.DEPTH);
+			SignalHeadRenderer.render(ms, buffer, light, be.getAspect(), level.getGameTime());
+			ms.popPose();
+			return;
+		}
 		boolean wall = state.getValue(SpeedSignBlock.WALL);
 		int height = wall ? 1 : state.getValue(SpeedSignBlock.HEIGHT);
 		if (height > 1)
@@ -52,6 +62,18 @@ public class LightSignalRenderer implements BlockEntityRenderer<LightSignalBlock
 			onPost(ms, buffer, light, be.getAspect(), level.getGameTime(), true);
 		}
 		ms.popPose();
+	}
+
+	/**
+	 * Goes to where a stack hangs on a gantry: the bottom middle of its back, in pixels (y down, z to the front);
+	 * pushes a pose to pop.
+	 */
+	static void onGantry(PoseStack ms, net.minecraft.core.BlockPos pos,
+						 com.davzelenec.railwaysunlimited.gantry.GantryMount mount) {
+		ms.pushPose();
+		ms.translate(mount.at().x - pos.getX(), mount.at().y - pos.getY(), mount.at().z - pos.getZ());
+		ms.mulPose(Axis.YP.rotationDegrees(-mount.yaw()));
+		ms.scale(1 / 16f, -1 / 16f, 1 / 16f);
 	}
 
 	/** Where the back of the head on a post is, in front of the post (pixels from the post's middle). */

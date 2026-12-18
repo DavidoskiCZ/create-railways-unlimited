@@ -200,15 +200,55 @@ public final class GantryMounts {
 		return found;
 	}
 
-	/** The block on the walkway over a crossing: just above the walkway. */
-	public static BlockPos base(GantryShape shape, Crossing crossing) {
-		return BlockPos.containing(crossing.at().x, shape.deckY() + 0.01, crossing.at().z);
+	/** From the walkway's edge out to the middle of a carrier, and half a carrier's thickness. */
+	public static final double CARRIER_OUT = 0.15, CARRIER_HALF = 1 / 16d;
+
+	/** Where something hangs over a crossing: its block, and the spot on the gantry's side. */
+	public record Spot(BlockPos pos, GantryMount mount) {}
+
+	/**
+	 * Where what faces {@code facingYaw} (towards the trains it is for) hangs over a crossing: on the side of the
+	 * gantry the trains come from, on a carrier just outside the railing; its block in the railing's row.
+	 */
+	public static Spot spot(GantryShape shape, BlockPos controller, Crossing crossing, float facingYaw) {
+		float rad = facingYaw * Mth.DEG_TO_RAD;
+		double fx = -Mth.sin(rad), fz = Mth.cos(rad);
+		// the gantry's width runs along v: (-acrossZ, acrossX)
+		double vx = -shape.acrossZ(), vz = shape.acrossX();
+		int side = fx * vx + fz * vz >= 0 ? 1 : -1;
+		double v = side * (GantryShape.HALF_WIDTH + CARRIER_OUT + CARRIER_HALF);
+		double x = shape.worldX(crossing.u(), v), z = shape.worldZ(crossing.u(), v);
+		float yaw = (float) Math.toDegrees(Math.atan2(-vx * side, vz * side));
+		Vec3 at = new Vec3(x, shape.deckY() - GantryShape.GIRDER, z);
+		return new Spot(BlockPos.containing(x, shape.deckY() + 0.01, z), new GantryMount(at, yaw, controller));
 	}
 
-	/** A click to place something standing on the walkway at {@code base}. */
-	public static BlockHitResult onWalkway(GantryShape shape, BlockPos base, Crossing crossing) {
-		return new BlockHitResult(new Vec3(crossing.at().x, shape.deckY(), crossing.at().z), Direction.UP, base.below(),
-			false);
+	/** Whether a click on the gantry was on its walkway (or up on its railing), not on the girder under it. */
+	public static boolean clickedHigh(GantryShape shape, net.minecraft.world.item.context.UseOnContext context) {
+		return context.getClickLocation().y >= shape.deckY() - 0.02;
+	}
+
+	/** Whether a click on something hanging on a gantry was on the upper half of its stack. */
+	public static boolean clickedUpperHalf(net.minecraft.world.level.block.entity.BlockEntity be, Vec3 click) {
+		GantryMount mount = GantryMount.of(be);
+		return mount != null && click.y > mount.at().y + GantryMount.stackPixels(be) / 32;
+	}
+
+	/** The yaw facing the trains of the track point a track targeting item has picked, or null. */
+	@Nullable
+	public static Float pickedYaw(Level level, net.minecraft.world.item.ItemStack stack) {
+		BlockPos track = stack.get(com.simibubi.create.AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS);
+		Boolean front = stack.get(com.simibubi.create.AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_DIRECTION);
+		if (track == null || front == null)
+			return null;
+		return com.davzelenec.railwaysunlimited.signal.LightSignalBlock.trackYaw(level, track,
+			front ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE,
+			stack.get(com.simibubi.create.AllDataComponents.TRACK_TARGETING_ITEM_BEZIER));
+	}
+
+	/** A click to place something in the block at {@code pos} (left empty for it). */
+	public static BlockHitResult placingAt(BlockPos pos) {
+		return new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
 	}
 
 	/** Whether something mounted (or something to be mounted) may take the block at {@code pos}. */
@@ -239,20 +279,23 @@ public final class GantryMounts {
 		return level.getBlockEntity(pos.below()) instanceof GantryBlockEntity part ? part.controller() : null;
 	}
 
-	/** A light signal or speed sign standing on a gantry's walkway was taken away: the walkway forgets it. */
+	/** A light signal or speed sign on a gantry was taken away: the gantry forgets it. */
 	public static void removed(Level level, BlockPos pos, BlockState newState) {
 		if (level.isClientSide || GantryBuilder.busy() || SpeedSignBlock.isMast(newState))
 			return;
-		GantryBlockEntity controller = gantryUnder(level, pos);
+		GantryMount mount = GantryMount.of(level, pos);
+		GantryBlockEntity controller = mount != null
+			? level.getBlockEntity(mount.controller()) instanceof GantryBlockEntity gantry ? gantry : null
+			: gantryUnder(level, pos);
 		if (controller == null || !controller.mounted().contains(pos))
 			return;
 		controller.unmount(pos);
 		BlockPos at = pos.immutable();
 		if (level instanceof ServerLevel server)
 			server.getServer().execute(() -> {
-				GantryBlockEntity still = gantryUnder(level, at);
-				if (still != null && still.shape() != null)
-					restore(level, at, still);
+				if (controller.isRemoved() || controller.shape() == null)
+					return;
+				restore(level, at, controller);
 			});
 	}
 
@@ -307,6 +350,15 @@ public final class GantryMounts {
 			front = ((ITrackBlock) state.getBlock()).getNearestTrackAxis(level, trackPos, state, look).getSecond()
 				== AxisDirection.POSITIVE;
 		}
+		// for the trains coming from the player's side of the gantry: it faces the player
+		Float yaw = LightSignalBlock.trackYaw(level, trackPos, front ? AxisDirection.POSITIVE : AxisDirection.NEGATIVE,
+			bezier);
+		if (yaw != null) {
+			float rad = yaw * Mth.DEG_TO_RAD;
+			Vec3 toPlayer = player.position().subtract(crossing.at());
+			if (-Mth.sin(rad) * toPlayer.x + Mth.cos(rad) * toPlayer.z < 0)
+				front = !front;
+		}
 		MutableObject<TrackTargetingBlockItem.OverlapResult> result = new MutableObject<>();
 		TrackTargetingBlockItem.withGraphLocation(level, trackPos, front, bezier, type,
 			(overlap, location) -> result.setValue(overlap));
@@ -326,9 +378,12 @@ public final class GantryMounts {
 	 * @return the block that stands on the walkway for it now, or null
 	 */
 	@Nullable
-	public static BlockPos useOnGantry(Level level, Player player, GantryBlockEntity gantry, ItemStack stack) {
+	public static BlockPos useOnGantry(Level level, Player player, GantryBlockEntity gantry, ItemStack stack,
+									   boolean high) {
 		BlockPos clicked = gantry.getBlockPos();
-		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(clicked), Direction.UP, clicked, false);
+		Vec3 at = Vec3.atCenterOf(clicked);
+		double y = gantry.shape() == null ? at.y : gantry.shape().deckY() + (high ? 0.5 : -0.25);
+		BlockHitResult hit = new BlockHitResult(new Vec3(at.x, y, at.z), Direction.UP, clicked, false);
 		List<BlockPos> before = List.copyOf(gantry.mounted());
 		stack.getItem().useOn(new net.minecraft.world.item.context.UseOnContext(level, player,
 			net.minecraft.world.InteractionHand.MAIN_HAND, stack, hit) {});

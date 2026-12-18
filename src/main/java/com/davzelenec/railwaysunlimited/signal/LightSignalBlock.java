@@ -156,12 +156,20 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 	/** The yaw facing the trains a track link is for, at the exact angle of the track (also on curves), or null. */
 	@Nullable
 	public static Float trackYaw(Level level, TrackTargetingBehaviour<?> target) {
-		BlockPos trackPos = target.getGlobalPosition();
+		return trackYaw(level, target.getGlobalPosition(), target.getTargetDirection(), target.getTargetBezier());
+	}
+
+	/**
+	 * The yaw facing the trains a point of the track is for (as a track targeting item picks it: the track block, the
+	 * direction and the curve), or null.
+	 */
+	@Nullable
+	public static Float trackYaw(Level level, BlockPos trackPos, net.minecraft.core.Direction.AxisDirection direction,
+								 @Nullable BezierTrackPointLocation bezier) {
 		BlockState trackState = level.getBlockState(trackPos);
 		if (!(trackState.getBlock() instanceof ITrackBlock track))
 			return null;
 		Vec3 travel;
-		BezierTrackPointLocation bezier = target.getTargetBezier();
 		if (bezier != null) {
 			if (!(level.getBlockEntity(trackPos) instanceof TrackBlockEntity trackBE))
 				return null;
@@ -171,12 +179,12 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 			double length = Mth.floor(curve.getLength() * 2);
 			int segment = bezier.segment() + 1;
 			travel = curve.getPosition((segment + 1) / length).subtract(curve.getPosition((segment - 1) / length))
-				.scale(target.getTargetDirection().getStep());
+				.scale(direction.getStep());
 		} else {
 			List<Vec3> axes = track.getTrackAxes(level, trackPos, trackState);
 			if (axes.isEmpty())
 				return null;
-			travel = axes.get(0).scale(target.getTargetDirection().getStep());
+			travel = axes.get(0).scale(direction.getStep());
 		}
 		double x = travel.x, z = travel.z;
 		if (x * x + z * z < 1e-8)
@@ -186,10 +194,24 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		com.davzelenec.railwaysunlimited.gantry.GantryMount mount =
+			com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos);
+		if (mount != null)
+			return mount.outline(pos, com.davzelenec.railwaysunlimited.gantry.GantryMount.HEAD_ONLY);
 		Direction facing = state.getValue(SpeedSignBlock.FACING);
 		if (state.getValue(SpeedSignBlock.WALL))
 			return WALL_SHAPES.get(facing);
 		return (state.getValue(SpeedSignBlock.HEIGHT) == 1 ? POST_WITH_HEAD : SpeedSignBlock.POST).get(facing);
+	}
+
+	/** Hanging on a gantry: as solid as the gantry part it took the place of. */
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		com.davzelenec.railwaysunlimited.gantry.GantryMount mount =
+			com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos);
+		if (mount != null)
+			return mount.collision(level, pos);
+		return super.getCollisionShape(state, level, pos, context);
 	}
 
 	/** Its post goes with it (not when a speed sign takes its place on it). */
@@ -213,6 +235,9 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 	public InteractionResult onWrenched(BlockState state, UseOnContext context) {
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
+		// hanging on a gantry it faces the way the gantry sets
+		if (com.davzelenec.railwaysunlimited.gantry.GantryMount.of(level, pos) != null)
+			return InteractionResult.PASS;
 		float before = level.getBlockEntity(pos) instanceof LightSignalBlockEntity head ? head.headYaw() : 0;
 		InteractionResult result = IWrenchable.super.onWrenched(state, context);
 		BlockState turned = level.getBlockState(pos);

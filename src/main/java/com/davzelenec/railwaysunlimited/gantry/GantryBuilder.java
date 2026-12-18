@@ -177,7 +177,7 @@ public final class GantryBuilder {
 	}
 
 	/** A speed sign or light signal taken out of a gantry's way: the items to put it back with, and its looks. */
-	private record Moved(BlockPos from, ItemStack item, @Nullable CompoundTag looks, List<BlockPos> heads) {}
+	private record Moved(BlockPos from, ItemStack item, @Nullable CompoundTag looks, List<SignalHeads.Mounted> heads) {}
 
 	/** Takes away the whole speed sign or light signal (its post too) that has a block at {@code pos}. */
 	@Nullable
@@ -196,7 +196,7 @@ public final class GantryBuilder {
 			looks.putBoolean("Lit", sign.isLit());
 			if (sign.getColor() != null)
 				looks.putString("Color", sign.getColor().getSerializedName());
-			List<BlockPos> heads = sign.getHeads().stream().map(SignalHeads.Mounted::signal).toList();
+			List<SignalHeads.Mounted> heads = List.copyOf(sign.getHeads());
 			sign.unmountAll();
 			moved = new Moved(base.immutable(), item, looks, heads);
 		} else if (level.getBlockEntity(base) instanceof LightSignalBlockEntity head && head.getSignal() != null) {
@@ -216,17 +216,18 @@ public final class GantryBuilder {
 
 	/** Stands a sign taken out of the way on the gantry over its track; dropped where it was if it cannot. */
 	private static void putOn(Level level, ServerPlayer player, GantryBlockEntity gantry, Moved moved) {
-		BlockPos at = GantryMounts.useOnGantry(level, player, gantry, moved.item().copy());
+		BlockPos at = GantryMounts.useOnGantry(level, player, gantry, moved.item().copy(), true);
 		if (at == null)
 			Block.popResource(level, moved.from(), moved.item());
 		else if (moved.looks() != null && level.getBlockEntity(at) instanceof SpeedSignBlockEntity sign)
 			sign.copyLooks(moved.looks());
-		for (BlockPos signal : moved.heads()) {
+		for (SignalHeads.Mounted mounted : moved.heads()) {
 			ItemStack head = new ItemStack(RUBlocks.LIGHT_SIGNAL_ITEM.get());
-			head.set(RUBlocks.LINKED_SIGNAL.get(), signal);
+			head.set(RUBlocks.LINKED_SIGNAL.get(), mounted.signal());
 			int before = level.getBlockEntity(at == null ? moved.from() : at) instanceof SpeedSignBlockEntity sign
 				? sign.getHeads().size() : 0;
-			BlockPos standing = at == null ? null : GantryMounts.useOnGantry(level, player, gantry, head.copy());
+			BlockPos standing = at == null ? null : GantryMounts.useOnGantry(level, player, gantry, head.copy(),
+				mounted.above());
 			int after = at != null && level.getBlockEntity(at) instanceof SpeedSignBlockEntity sign
 				? sign.getHeads().size() : 0;
 			if (standing == null && after <= before)

@@ -11,17 +11,22 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   what it costs show above the hotbar. Click again to build it: a lattice girder with a
   walkway and railings, a lattice column at each end down to the ground (each to its own, so it stands on a slope)
   with a ladder to climb up. A speed sign or light signal standing in its way moves onto the gantry over its
-  own track, with its rules (dropped if its track does not pass under the gantry). Breaking
+  own track, with its rules and a light on it (dropped if its track does not pass under the gantry). Breaking
   any part takes the whole gantry down and gives back what was paid for it (dropped; sneaking with a wrench puts it
   into the inventory instead).
 - Signal gantry styles, picked with Alt + mouse wheel while placing it (the last one is remembered): steel like
   Create's metal girders (metal girders and iron sheets), dark steel (the same), wood (any logs and planks), brass
   (brass sheets) and copper (copper sheets).
-- Light signals and speed signs on a signal gantry: click the gantry with one and it stands on the walkway over its
-  own track (a light signal over the track of its Create signal, a speed sign over the track it was linked to, found
-  by following the tracks). A speed sign put where a light signal stands goes under it and lifts the light up, the
-  same both ways round. Taking the gantry down takes them down with it and gives them back too. A speed sign with
-  no track picked stands over the track nearest to where the gantry was clicked.
+- Light signals and speed signs on a signal gantry: click the gantry with one and it hangs on the side of the
+  gantry over its own track (a light signal over the track of its Create signal, a speed sign over the track it was
+  linked to, found by following the tracks), on the side its trains come from, so both sides can carry one for each
+  direction. It sits at the level of the walkway on a thin upright bolted to the girder and the railing, turned
+  exactly with the gantry also when it crosses the tracks at an angle. A speed sign and a light signal over the same
+  track hang on one upright: the new one goes above the other when the walkway is clicked, below it when the girder
+  is, and the whole stack moves up so nothing hangs below the girder. Taking the gantry down takes them down with it
+  and gives them back too. A speed sign with no track picked hangs over the track nearest to where the gantry was
+  clicked, facing the side it was clicked from.
+- The signal gantry's girder is half a block deep, and it can be clicked.
 - Ponder scenes (hold W over the item): the light signal (linking, post and wall, what each aspect means), the
   light signal with a speed sign on one post or hanging under each other (also shown for the speed sign), and the
   signal gantry (picking tracks, preview keys, styles, signals on it, taking it down).

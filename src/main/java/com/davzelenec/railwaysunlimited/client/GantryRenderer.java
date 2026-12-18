@@ -6,6 +6,8 @@ import org.joml.Vector3f;
 
 import com.davzelenec.railwaysunlimited.gantry.GantryBlockEntity;
 import com.davzelenec.railwaysunlimited.gantry.GantryShape;
+import com.davzelenec.railwaysunlimited.gantry.GantryMount;
+import com.davzelenec.railwaysunlimited.gantry.GantryMounts;
 import com.davzelenec.railwaysunlimited.gantry.GantryStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -102,6 +104,14 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 				bar(pose, out, lit, look, start + i * bay, 0, side, start + i * bay, rail, side, 0.08f);
 		}
 
+		// the carriers of what hangs on its sides
+		for (BlockPos mountedPos : be.mounted()) {
+			net.minecraft.world.level.block.entity.BlockEntity held = be.getLevel().getBlockEntity(mountedPos);
+			GantryMount mount = GantryMount.of(held);
+			if (mount != null)
+				carrier(pose, out, lit, look, shape, mount, GantryMount.stackPixels(held) / 16);
+		}
+
 		// the columns and their ladders
 		float groundA = (float) (shape.groundA() - shape.deckY()), groundB = (float) (shape.groundB() - shape.deckY());
 		column(pose, out, lit, look, 0, groundA, plate, -1);
@@ -111,6 +121,25 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 		ladder(pose, cutout, lit, look, -LADDER_OUT, groundA, (float) GantryShape.RAILING);
 		ladder(pose, cutout, lit, look, length + LADDER_OUT, groundB, (float) GantryShape.RAILING);
 		ms.popPose();
+	}
+
+	/**
+	 * A thin upright just outside the railing, from the bottom of the girder up past what hangs on it, held by an arm
+	 * from the bottom of the girder and one from the top of the railing.
+	 */
+	private static void carrier(Matrix4f pose, VertexConsumer out, int light, Look look, GantryShape shape,
+								GantryMount mount, float stack) {
+		double dx = mount.at().x - shape.ax(), dz = mount.at().z - shape.az();
+		float u = (float) (dx * shape.acrossX() + dz * shape.acrossZ());
+		float v = (float) (-dx * shape.acrossZ() + dz * shape.acrossX());
+		float side = Math.signum(v), half = (float) GantryShape.HALF_WIDTH;
+		float middle = side * (half + (float) GantryMounts.CARRIER_OUT);
+		float size = (float) GantryMounts.CARRIER_HALF * 2;
+		float bottom = (float) -GantryShape.GIRDER, rail = (float) GantryShape.RAILING;
+		float top = Math.max(rail, bottom + stack + 0.05f);
+		bar(pose, out, light, look, u, bottom, middle, u, top, middle, size);
+		bar(pose, out, light, look, u, bottom + 0.05f, side * (half - 0.1f), u, bottom + 0.05f, middle, 0.08f);
+		bar(pose, out, light, look, u, rail - 0.04f, side * half, u, rail - 0.04f, middle, 0.08f);
 	}
 
 	/** A lattice column centred at {@code u} from {@code ground} up to {@code top}, its ladder side {@code outward}. */
@@ -255,7 +284,7 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 	@Override
 	public AABB getRenderBoundingBox(GantryBlockEntity be) {
 		GantryShape shape = be.shape();
-		return shape != null ? shape.bounds() : new AABB(be.getBlockPos());
+		return shape != null ? shape.bounds().inflate(1.5) : new AABB(be.getBlockPos());
 	}
 
 	@Override
