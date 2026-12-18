@@ -8,6 +8,8 @@ import com.davzelenec.railwaysunlimited.RUBlocks;
 import com.davzelenec.railwaysunlimited.config.RUClientConfig;
 import com.davzelenec.railwaysunlimited.gantry.GantryClick;
 import com.davzelenec.railwaysunlimited.gantry.GantryLayout;
+import com.davzelenec.railwaysunlimited.gantry.GantryPayment;
+import com.davzelenec.railwaysunlimited.gantry.GantryStyle;
 import com.davzelenec.railwaysunlimited.track.TrackAlignment.OnTrack;
 
 import net.createmod.catnip.outliner.Outliner;
@@ -35,6 +37,7 @@ public final class GantryClient {
 	@Nullable
 	private static GantryClick second;
 	private static int height, distance;
+	private static GantryStyle style = GantryStyle.STEEL;
 	@Nullable
 	private static GantryLayout.Planned shown;
 	@Nullable
@@ -111,6 +114,7 @@ public final class GantryClient {
 			}
 			first = click;
 			height = RUClientConfig.GANTRY_HEIGHT.get();
+			style = GantryStyle.byId(RUClientConfig.GANTRY_STYLE.get());
 			distance = RUClientConfig.GANTRY_DISTANCE.get();
 			player.swing(InteractionHand.MAIN_HAND);
 			tell(player, Component.translatable("railways_unlimited.signal_gantry.first_picked")
@@ -135,23 +139,21 @@ public final class GantryClient {
 				.withStyle(ChatFormatting.RED));
 			return;
 		}
-		if (!player.isCreative()) {
-			GantryLayout.Cost cost = layout.cost(player.level());
-			var inventory = player.getInventory();
-			if (inventory.countItem(com.simibubi.create.AllBlocks.METAL_GIRDER.get().asItem()) < cost.girders()
-				|| inventory.countItem(com.simibubi.create.AllItems.IRON_SHEET.get()) < cost.sheets()) {
+		if (!player.isCreative() && !GantryPayment.canPay(player, style.needs(layout.cost(player.level())))) {
+			{
 				tell(player, Component.translatable("railways_unlimited.signal_gantry.missing")
 					.withStyle(ChatFormatting.RED));
 				return;
 			}
 		}
 		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-			new com.davzelenec.railwaysunlimited.network.GantryBuildPayload(first, second, height, distance));
+			new com.davzelenec.railwaysunlimited.network.GantryBuildPayload(first, second, height, distance,
+				style.id));
 		player.swing(InteractionHand.MAIN_HAND);
 		forget();
 	}
 
-	/** Ctrl or Shift + mouse wheel while both tracks are picked: height or column distance. */
+	/** Ctrl, Shift or Alt + mouse wheel while both tracks are picked: height, column distance or style. */
 	public static void scroll(InputEvent.MouseScrollingEvent event) {
 		if (second == null || !holding() || event.getScrollDeltaY() == 0)
 			return;
@@ -160,7 +162,10 @@ public final class GantryClient {
 			height = Mth.clamp(height + step, GantryLayout.MIN_HEIGHT, GantryLayout.MAX_HEIGHT);
 		else if (Screen.hasShiftDown())
 			distance = Mth.clamp(distance + step, GantryLayout.MIN_DISTANCE, GantryLayout.MAX_DISTANCE);
-		else
+		else if (Screen.hasAltDown()) {
+			style = style.next(-step);
+			RUClientConfig.GANTRY_STYLE.set(style.id);
+		} else
 			return;
 		event.setCanceled(true);
 	}
@@ -213,6 +218,11 @@ public final class GantryClient {
 		if (first == null || shown == null || !holding())
 			return null;
 		return shown.layout();
+	}
+
+	/** The style picked for the gantry shown. */
+	public static GantryStyle shownStyle() {
+		return style;
 	}
 
 	/** What the gantry shown costs, or null. */

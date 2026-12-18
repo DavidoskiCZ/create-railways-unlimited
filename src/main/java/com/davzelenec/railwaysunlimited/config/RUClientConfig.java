@@ -19,6 +19,7 @@ public final class RUClientConfig {
 	public static final ModConfigSpec.IntValue SOUND_CACHE_MB;
 	public static final ModConfigSpec.IntValue GANTRY_HEIGHT;
 	public static final ModConfigSpec.IntValue GANTRY_DISTANCE;
+	public static final ModConfigSpec.ConfigValue<String> GANTRY_STYLE;
 	/** Below 256 steps NeoForge's config screen shows a slider. */
 	public static final int MAX_SPEAKER_VOLUME = 250;
 
@@ -69,6 +70,11 @@ public final class RUClientConfig {
 				"middle of the outer tracks, in blocks (changed with Shift + mouse wheel while placing it).")
 			.translation("railways_unlimited.configuration.gantryDistance")
 			.defineInRange("gantryDistance", 3, GantryLayout.MIN_DISTANCE, GantryLayout.MAX_DISTANCE);
+		GANTRY_STYLE = builder
+			.comment("The style of the last signal gantry placed, used for the next one (changed with Alt + mouse",
+				"wheel while placing it): steel, dark_steel, wood, brass or copper.")
+			.translation("railways_unlimited.configuration.gantryStyle")
+			.define("gantryStyle", "steel");
 		SPEC = builder.build();
 	}
 

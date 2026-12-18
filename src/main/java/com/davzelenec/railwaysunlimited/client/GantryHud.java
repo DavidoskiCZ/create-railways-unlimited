@@ -3,8 +3,8 @@ package com.davzelenec.railwaysunlimited.client;
 import java.util.List;
 
 import com.davzelenec.railwaysunlimited.gantry.GantryLayout;
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllItems;
+import com.davzelenec.railwaysunlimited.gantry.GantryPayment;
+import com.davzelenec.railwaysunlimited.gantry.GantryStyle;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -12,7 +12,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * While a signal gantry is shown in the world: its width and height above the hotbar, and under them what it costs
@@ -33,26 +32,25 @@ public final class GantryHud {
 			return;
 		Font font = mc.font;
 		int width = graphics.guiWidth(), height = graphics.guiHeight();
+		GantryStyle style = GantryClient.shownStyle();
 		Component size = Component.translatable("railways_unlimited.signal_gantry.size",
-			(int) Math.round(layout.span()), layout.height());
+			(int) Math.round(layout.span()), layout.height(), style.displayName());
 		int slotsY = height - 59 - 34;
 		graphics.drawString(font, size, (width - font.width(size)) / 2, slotsY - 11, 0xFFFFFF, true);
 
-		List<ItemStack> items = List.of(new ItemStack(AllBlocks.METAL_GIRDER.get()),
-			new ItemStack(AllItems.IRON_SHEET.get()));
-		int[] counts = { cost.girders(), cost.sheets() };
-		int x = (width - items.size() * 20 + 2) / 2;
-		for (int i = 0; i < items.size(); i++, x += 20) {
+		List<GantryStyle.Need> needs = style.needs(cost);
+		int x = (width - needs.size() * 20 + 2) / 2;
+		for (GantryStyle.Need need : needs) {
 			slot(graphics, x, slotsY);
-			graphics.renderItem(items.get(i), x + 1, slotsY + 1);
-			boolean enough = mc.player.isCreative() || mc.player.getInventory().countItem(items.get(i).getItem())
-				>= counts[i];
-			String count = String.valueOf(counts[i]);
+			graphics.renderItem(need.material().shown().get(), x + 1, slotsY + 1);
+			boolean enough = mc.player.isCreative() || GantryPayment.count(mc.player, need.material()) >= need.count();
+			String count = String.valueOf(need.count());
 			graphics.pose().pushPose();
 			graphics.pose().translate(0, 0, 200);
 			graphics.drawString(font, count, x + 18 - font.width(count), slotsY + 10, enough ? 0xFFFFFF : 0xFF5555,
 				true);
 			graphics.pose().popPose();
+			x += 20;
 		}
 	}
 

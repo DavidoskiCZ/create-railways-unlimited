@@ -6,14 +6,18 @@ import org.joml.Vector3f;
 
 import com.davzelenec.railwaysunlimited.gantry.GantryBlockEntity;
 import com.davzelenec.railwaysunlimited.gantry.GantryShape;
+import com.davzelenec.railwaysunlimited.gantry.GantryStyle;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -23,11 +27,21 @@ import net.minecraft.world.phys.AABB;
  * on both sides, a lattice column at each end down to its own ground, and a ladder on the outer side of each column.
  */
 public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
-	private static final int STEEL = 0xFF4B5056, STEEL_LIGHT = 0xFF686E75, SHEET = 0xFF9DA2A8, SHEET_DARK = 0xFF7D8288,
-		LADDER = 0xFF5E544A;
 	private static final float BAR = 0.09f, CHORD = 0.12f;
+	/** A column's corners from its middle, and how far its ladder is out from the middle. */
+	private static final float CORNER = 0.42f, LADDER_OUT = CORNER + 0.12f;
 
 	public GantryRenderer(BlockEntityRendererProvider.Context context) {}
+
+	/** The textures of one style, and where the frame's texture runs across a bar. */
+	private record Look(TextureAtlasSprite frame, float frameFrom, float frameTo, TextureAtlasSprite walkway,
+						TextureAtlasSprite ladder, int tint) {
+		static Look of(GantryStyle style) {
+			var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
+			return new Look(atlas.apply(style.frame), style.frameFrom / 16f, style.frameTo / 16f,
+				atlas.apply(style.walkway), atlas.apply(style.ladder), style.tint);
+		}
+	}
 
 	@Override
 	public void render(GantryBlockEntity be, float partialTick, PoseStack ms, MultiBufferSource buffer, int light,
@@ -40,96 +54,140 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 		int lit = LevelRenderer.getLightColor(be.getLevel(), BlockPos.containing(
 			(shape.ax() + shape.ax() + shape.acrossX() * l) / 2, shape.deckY() + 1,
 			(shape.az() + shape.az() + shape.acrossZ() * l) / 2));
+		Look look = Look.of(be.style());
 		ms.pushPose();
 		ms.translate(shape.ax() - pos.getX(), shape.deckY() - pos.getY(), shape.az() - pos.getZ());
 		ms.mulPose(new Quaternionf().rotationY((float) Math.atan2(-shape.acrossZ(), shape.acrossX())));
-		VertexConsumer out = buffer.getBuffer(RenderType.textBackground());
+		VertexConsumer out = buffer.getBuffer(RenderType.solid());
 		Matrix4f pose = ms.last().pose();
 		float length = (float) l, half = (float) GantryShape.HALF_WIDTH;
 		float plate = (float) -GantryShape.PLATE, bottom = (float) -GantryShape.GIRDER;
 		float start = -0.5f, end = length + 0.5f;
+		float edge = half + (float) GantryShape.RAILING_BAND;
 
-		// the walkway: iron sheets with grooves across
-		box(pose, out, lit, SHEET, start, plate, -half, end, 0, half);
-		for (float u = start + 0.25f; u < end; u += 0.5f)
-			box(pose, out, lit, SHEET_DARK, u - 0.02f, 0, -half + 0.1f, u + 0.02f, 0.004f, half - 0.1f);
+		// the walkway, its texture a block a tile
+		walkway(pose, out, lit, look, start, plate, -edge, end, 0, edge);
 
 		// the girder: a lattice side under each edge of the walkway, cross beams between them
 		int bays = Math.max(1, Mth.ceil(end - start));
 		float bay = (end - start) / bays;
 		for (float side : new float[] { -half + 0.1f, half - 0.1f }) {
-			bar(pose, out, lit, STEEL, start, plate - CHORD / 2, side, end, plate - CHORD / 2, side, CHORD);
-			bar(pose, out, lit, STEEL, start, bottom, side, end, bottom, side, CHORD);
+			bar(pose, out, lit, look, start, plate - CHORD / 2, side, end, plate - CHORD / 2, side, CHORD);
+			bar(pose, out, lit, look, start, bottom, side, end, bottom, side, CHORD);
 			for (int i = 0; i <= bays; i++) {
 				float u = start + i * bay;
-				bar(pose, out, lit, STEEL, u, bottom, side, u, plate, side, BAR);
+				bar(pose, out, lit, look, u, bottom, side, u, plate, side, BAR);
 				if (i < bays) {
 					float u2 = u + bay;
 					if (i % 2 == 0)
-						bar(pose, out, lit, STEEL_LIGHT, u, bottom, side, u2, plate, side, BAR);
+						bar(pose, out, lit, look, u, bottom, side, u2, plate, side, BAR);
 					else
-						bar(pose, out, lit, STEEL_LIGHT, u, plate, side, u2, bottom, side, BAR);
+						bar(pose, out, lit, look, u, plate, side, u2, bottom, side, BAR);
 				}
 			}
 		}
 		for (int i = 0; i <= bays; i++) {
 			float u = start + i * bay;
-			bar(pose, out, lit, STEEL, u, bottom, -half + 0.1f, u, bottom, half - 0.1f, BAR);
+			bar(pose, out, lit, look, u, bottom, -half + 0.1f, u, bottom, half - 0.1f, BAR);
 			if (i < bays)
-				bar(pose, out, lit, STEEL_LIGHT, u, bottom, -half + 0.1f, u + bay, bottom, half - 0.1f, BAR * 0.8f);
+				bar(pose, out, lit, look, u, bottom, -half + 0.1f, u + bay, bottom, half - 0.1f, BAR * 0.8f);
 		}
 
 		// the railing
 		float rail = (float) GantryShape.RAILING;
-		for (float side : new float[] { -half + 0.06f, half - 0.06f }) {
-			bar(pose, out, lit, STEEL_LIGHT, start, rail - 0.04f, side, end, rail - 0.04f, side, 0.08f);
-			bar(pose, out, lit, STEEL_LIGHT, start, rail / 2, side, end, rail / 2, side, 0.06f);
-			bar(pose, out, lit, STEEL, start, 0.08f, side, end, 0.08f, side, 0.05f);
+		for (float side : new float[] { -half - 0.1f, half + 0.1f }) {
+			bar(pose, out, lit, look, start, rail - 0.04f, side, end, rail - 0.04f, side, 0.08f);
+			bar(pose, out, lit, look, start, rail / 2, side, end, rail / 2, side, 0.06f);
+			bar(pose, out, lit, look, start, 0.08f, side, end, 0.08f, side, 0.05f);
 			for (int i = 0; i <= bays; i++)
-				bar(pose, out, lit, STEEL, start + i * bay, 0, side, start + i * bay, rail, side, 0.08f);
+				bar(pose, out, lit, look, start + i * bay, 0, side, start + i * bay, rail, side, 0.08f);
 		}
 
 		// the columns and their ladders
-		column(pose, out, lit, 0, (float) (shape.groundA() - shape.deckY()), plate, -1);
-		column(pose, out, lit, length, (float) (shape.groundB() - shape.deckY()), plate, 1);
+		float groundA = (float) (shape.groundA() - shape.deckY()), groundB = (float) (shape.groundB() - shape.deckY());
+		column(pose, out, lit, look, 0, groundA, plate, -1);
+		column(pose, out, lit, look, length, groundB, plate, 1);
+		// the ladders last: taking another buffer ends the one before
+		VertexConsumer cutout = buffer.getBuffer(RenderType.cutout());
+		ladder(pose, cutout, lit, look, -LADDER_OUT, groundA, (float) GantryShape.RAILING);
+		ladder(pose, cutout, lit, look, length + LADDER_OUT, groundB, (float) GantryShape.RAILING);
 		ms.popPose();
 	}
 
-	/** A lattice column centred at {@code u} from {@code ground} up to {@code top}, its ladder on side {@code out}. */
-	private static void column(Matrix4f pose, VertexConsumer out, int light, float u, float ground, float top,
-							   int outward) {
-		float c = 0.42f;
+	/** A lattice column centred at {@code u} from {@code ground} up to {@code top}, its ladder side {@code outward}. */
+	private static void column(Matrix4f pose, VertexConsumer out, int light, Look look, float u, float ground,
+							   float top, int outward) {
+		float c = CORNER;
 		float[][] corners = { { -c, -c }, { c, -c }, { c, c }, { -c, c } };
 		for (float[] corner : corners)
-			bar(pose, out, light, STEEL, u + corner[0], ground, corner[1], u + corner[0], top, corner[1], CHORD);
+			bar(pose, out, light, look, u + corner[0], ground, corner[1], u + corner[0], top, corner[1], CHORD);
 		int steps = Math.max(1, Mth.ceil(top - ground));
 		float step = (top - ground) / steps;
 		for (int s = 0; s <= steps; s++) {
 			float y = ground + s * step;
 			for (int k = 0; k < 4; k++) {
 				float[] a = corners[k], b = corners[(k + 1) % 4];
-				bar(pose, out, light, STEEL, u + a[0], y, a[1], u + b[0], y, b[1], BAR);
+				bar(pose, out, light, look, u + a[0], y, a[1], u + b[0], y, b[1], BAR);
 				if (s < steps) {
 					float y2 = y + step;
 					if ((s + k) % 2 == 0)
-						bar(pose, out, light, STEEL_LIGHT, u + a[0], y, a[1], u + b[0], y2, b[1], BAR);
+						bar(pose, out, light, look, u + a[0], y, a[1], u + b[0], y2, b[1], BAR);
 					else
-						bar(pose, out, light, STEEL_LIGHT, u + b[0], y, b[1], u + a[0], y2, a[1], BAR);
+						bar(pose, out, light, look, u + b[0], y, b[1], u + a[0], y2, a[1], BAR);
 				}
 			}
 		}
-		// the ladder, on the outer face, up past the walkway to step onto it
-		float x = u + outward * (c + 0.18f), railTop = (float) GantryShape.RAILING;
-		for (float side : new float[] { -0.3f, 0.3f })
-			bar(pose, out, light, LADDER, x, ground, side, x, railTop, side, 0.07f);
-		for (float y = ground + 0.25f; y < railTop; y += 0.25f)
-			bar(pose, out, light, LADDER, x, y, -0.3f, x, y, 0.3f, 0.05f);
-		for (float y = ground + 0.25f; y < top; y += 1)
-			bar(pose, out, light, STEEL, u + outward * c, y, -0.3f, x, y, -0.3f, 0.05f);
+		// brackets holding the ladder (drawn later), on the outer face, up past the walkway to step onto it
+		float x = u + outward * LADDER_OUT;
+		for (float y = ground + 0.5f; y < top; y += 2)
+			bar(pose, out, light, look, u + outward * c, y, -0.3f, x, y, -0.3f, 0.05f);
 	}
 
-	/** A square bar of {@code size} from one point to another. */
-	private static void bar(Matrix4f pose, VertexConsumer out, int light, int color, float x1, float y1, float z1,
+	/** The style's ladder texture on a plane across the gantry at {@code x}, seen from both sides, a block a tile. */
+	private static void ladder(Matrix4f m, VertexConsumer out, int light, Look look, float x, float y1, float y2) {
+		TextureAtlasSprite sprite = look.ladder;
+		int color = shade(look.tint, 0.9f);
+		for (float y = y1; y < y2 - 1e-3f; y += 1) {
+			float top = Math.min(y + 1, y2), v0 = sprite.getV(0), v1 = sprite.getV(top - y);
+			float u0 = sprite.getU(0), u1 = sprite.getU(1);
+			vertex(out, m, x, top, -0.5f, u0, v0, color, light);
+			vertex(out, m, x, y, -0.5f, u0, v1, color, light);
+			vertex(out, m, x, y, 0.5f, u1, v1, color, light);
+			vertex(out, m, x, top, 0.5f, u1, v0, color, light);
+			vertex(out, m, x, top, 0.5f, u1, v0, color, light);
+			vertex(out, m, x, y, 0.5f, u1, v1, color, light);
+			vertex(out, m, x, y, -0.5f, u0, v1, color, light);
+			vertex(out, m, x, top, -0.5f, u0, v0, color, light);
+		}
+	}
+
+	/** The walkway's plate: its top and bottom tiled a block a tile, its sides thin strips. */
+	private static void walkway(Matrix4f m, VertexConsumer out, int light, Look look, float x1, float y1, float z1,
+								float x2, float y2, float z2) {
+		TextureAtlasSprite sprite = look.walkway;
+		for (float x = x1; x < x2 - 1e-3f; x += 1)
+			for (float z = z1; z < z2 - 1e-3f; z += 1) {
+				float xe = Math.min(x + 1, x2), ze = Math.min(z + 1, z2);
+				face(out, m, light, shade(look.tint, 1f), sprite, 0, ze - z, 0, xe - x,
+					x, y2, z, x, y2, ze, xe, y2, ze, xe, y2, z);
+				face(out, m, light, shade(look.tint, 0.5f), sprite, 0, xe - x, 0, ze - z,
+					x, y1, z, xe, y1, z, xe, y1, ze, x, y1, ze);
+			}
+		float t = y2 - y1;
+		for (float x = x1; x < x2 - 1e-3f; x += 1) {
+			float xe = Math.min(x + 1, x2);
+			face(out, m, light, shade(look.tint, 0.8f), sprite, 0, t, 0, xe - x, x, y2, z2, x, y1, z2, xe, y1, z2, xe, y2, z2);
+			face(out, m, light, shade(look.tint, 0.8f), sprite, 0, xe - x, 0, t, x, y2, z1, xe, y2, z1, xe, y1, z1, x, y1, z1);
+		}
+		for (float z = z1; z < z2 - 1e-3f; z += 1) {
+			float ze = Math.min(z + 1, z2);
+			face(out, m, light, shade(look.tint, 0.65f), sprite, 0, t, 0, ze - z, x1, y2, z, x1, y1, z, x1, y1, ze, x1, y2, ze);
+			face(out, m, light, shade(look.tint, 0.65f), sprite, 0, ze - z, 0, t, x2, y2, z, x2, y2, ze, x2, y1, ze, x2, y1, z);
+		}
+	}
+
+	/** A square bar of {@code size} from one point to another, the frame's texture along it a block a tile. */
+	private static void bar(Matrix4f pose, VertexConsumer out, int light, Look look, float x1, float y1, float z1,
 							float x2, float y2, float z2, float size) {
 		Vector3f dir = new Vector3f(x2 - x1, y2 - y1, z2 - z1);
 		float len = dir.length();
@@ -137,31 +195,44 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 			return;
 		Matrix4f m = new Matrix4f(pose).translate(x1, y1, z1)
 			.rotate(new Quaternionf().rotationTo(new Vector3f(1, 0, 0), dir.div(len)));
-		float h = size / 2;
-		box(m, out, light, color, -h, -h, -h, len + h, h, h);
+		float h = size / 2, a = look.frameFrom, b = look.frameTo;
+		TextureAtlasSprite sprite = look.frame;
+		int[] colors = { shade(look.tint, 1f), shade(look.tint, 0.55f), shade(look.tint, 0.8f), shade(look.tint, 0.7f) };
+		float from = -h, to = len + h;
+		for (float x = from; x < to - 1e-4f; x += 1) {
+			float xe = Math.min(x + 1, to), v = xe - x;
+			// the four long sides: the texture's length runs along the bar
+			face(out, m, light, colors[0], sprite, a, b, 0, v, x, h, -h, x, h, h, xe, h, h, xe, h, -h);
+			face(out, m, light, colors[1], sprite, a, b, 0, v, x, -h, h, x, -h, -h, xe, -h, -h, xe, -h, h);
+			face(out, m, light, colors[2], sprite, a, b, 0, v, x, h, h, x, -h, h, xe, -h, h, xe, h, h);
+			face(out, m, light, colors[3], sprite, a, b, 0, v, x, -h, -h, x, h, -h, xe, h, -h, xe, -h, -h);
+		}
+		face(out, m, light, colors[2], sprite, a, b, a, b, from, -h, -h, from, h, -h, from, h, h, from, -h, h);
+		face(out, m, light, colors[2], sprite, a, b, a, b, to, -h, -h, to, -h, h, to, h, h, to, h, -h);
 	}
 
-	/** A box in one colour, its faces shaded by the way they face, drawn both ways round. */
-	private static void box(Matrix4f m, VertexConsumer out, int light, int color, float x1, float y1, float z1,
-							float x2, float y2, float z2) {
-		quad(m, out, light, shade(color, 1f), x1, y2, z1, x1, y2, z2, x2, y2, z2, x2, y2, z1);
-		quad(m, out, light, shade(color, 0.5f), x1, y1, z1, x2, y1, z1, x2, y1, z2, x1, y1, z2);
-		quad(m, out, light, shade(color, 0.8f), x1, y1, z2, x2, y1, z2, x2, y2, z2, x1, y2, z2);
-		quad(m, out, light, shade(color, 0.8f), x1, y1, z1, x1, y2, z1, x2, y2, z1, x2, y1, z1);
-		quad(m, out, light, shade(color, 0.65f), x1, y1, z1, x1, y1, z2, x1, y2, z2, x1, y2, z1);
-		quad(m, out, light, shade(color, 0.65f), x2, y1, z1, x2, y2, z1, x2, y2, z2, x2, y1, z2);
+	/**
+	 * A quad, seen from both sides, with the part of the sprite from (u1, v1) to (u2, v2) (fractions of it): u runs
+	 * from the first corner to the second, v from the second to the third.
+	 */
+	private static void face(VertexConsumer out, Matrix4f m, int light, int color, TextureAtlasSprite sprite,
+							 float u1, float u2, float v1, float v2, float ax, float ay, float az, float bx, float by,
+							 float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
+		float su1 = sprite.getU(u1), su2 = sprite.getU(u2), sv1 = sprite.getV(Math.min(v1, 1)),
+			sv2 = sprite.getV(Math.min(v2, 1));
+		vertex(out, m, ax, ay, az, su1, sv1, color, light);
+		vertex(out, m, bx, by, bz, su2, sv1, color, light);
+		vertex(out, m, cx, cy, cz, su2, sv2, color, light);
+		vertex(out, m, dx, dy, dz, su1, sv2, color, light);
+		vertex(out, m, dx, dy, dz, su1, sv2, color, light);
+		vertex(out, m, cx, cy, cz, su2, sv2, color, light);
+		vertex(out, m, bx, by, bz, su2, sv1, color, light);
+		vertex(out, m, ax, ay, az, su1, sv1, color, light);
 	}
 
-	private static void quad(Matrix4f m, VertexConsumer out, int light, int color, float ax, float ay, float az,
-							 float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
-		out.addVertex(m, ax, ay, az).setColor(color).setLight(light);
-		out.addVertex(m, bx, by, bz).setColor(color).setLight(light);
-		out.addVertex(m, cx, cy, cz).setColor(color).setLight(light);
-		out.addVertex(m, dx, dy, dz).setColor(color).setLight(light);
-		out.addVertex(m, dx, dy, dz).setColor(color).setLight(light);
-		out.addVertex(m, cx, cy, cz).setColor(color).setLight(light);
-		out.addVertex(m, bx, by, bz).setColor(color).setLight(light);
-		out.addVertex(m, ax, ay, az).setColor(color).setLight(light);
+	private static void vertex(VertexConsumer out, Matrix4f m, float x, float y, float z, float u, float v, int color,
+							   int light) {
+		out.addVertex(m, x, y, z).setColor(color).setUv(u, v).setLight(light).setNormal(0, 1, 0);
 	}
 
 	private static int shade(int color, float factor) {

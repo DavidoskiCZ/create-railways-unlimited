@@ -10,10 +10,12 @@ import com.davzelenec.railwaysunlimited.RUBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -31,7 +33,9 @@ public class GantryBlockEntity extends BlockEntity {
 	private BlockPos toController;
 	@Nullable
 	private GantryShape shape;
-	private GantryLayout.Cost cost = new GantryLayout.Cost(0, 0);
+	private GantryStyle style = GantryStyle.STEEL;
+	/** What was paid for it, given back when it is taken down. */
+	private final List<ItemStack> paid = new ArrayList<>();
 	private final List<BlockPos> parts = new ArrayList<>();
 
 	@Nullable
@@ -43,10 +47,12 @@ public class GantryBlockEntity extends BlockEntity {
 		super(RUBlocks.SIGNAL_GANTRY_BLOCK_ENTITY.get(), pos, state);
 	}
 
-	void makeController(GantryShape shape, GantryLayout.Cost cost, List<BlockPos> parts) {
+	void makeController(GantryShape shape, GantryStyle style, List<ItemStack> paid, List<BlockPos> parts) {
 		this.toController = null;
 		this.shape = shape;
-		this.cost = cost;
+		this.style = style;
+		this.paid.clear();
+		this.paid.addAll(paid);
 		this.parts.clear();
 		this.parts.addAll(parts);
 		changed();
@@ -78,8 +84,12 @@ public class GantryBlockEntity extends BlockEntity {
 		return shape;
 	}
 
-	public GantryLayout.Cost cost() {
-		return cost;
+	public GantryStyle style() {
+		return style;
+	}
+
+	public List<ItemStack> paid() {
+		return paid;
 	}
 
 	public List<BlockPos> parts() {
@@ -122,8 +132,12 @@ public class GantryBlockEntity extends BlockEntity {
 			tag.put("Controller", NbtUtils.writeBlockPos(toController));
 		if (shape != null) {
 			tag.put("Shape", shape.save());
-			tag.putInt("Girders", cost.girders());
-			tag.putInt("Sheets", cost.sheets());
+			tag.putString("Style", style.id);
+			ListTag items = new ListTag();
+			for (ItemStack stack : paid)
+				if (!stack.isEmpty())
+					items.add(stack.save(registries));
+			tag.put("Paid", items);
 			tag.put("Parts", new LongArrayTag(parts.stream().mapToLong(p -> p.subtract(worldPosition).asLong())
 				.toArray()));
 		}
@@ -134,7 +148,10 @@ public class GantryBlockEntity extends BlockEntity {
 		super.loadAdditional(tag, registries);
 		toController = NbtUtils.readBlockPos(tag, "Controller").orElse(null);
 		shape = tag.contains("Shape", Tag.TAG_COMPOUND) ? GantryShape.load(tag.getCompound("Shape")) : null;
-		cost = new GantryLayout.Cost(tag.getInt("Girders"), tag.getInt("Sheets"));
+		style = GantryStyle.byId(tag.getString("Style"));
+		paid.clear();
+		for (Tag item : tag.getList("Paid", Tag.TAG_COMPOUND))
+			ItemStack.parse(registries, item).ifPresent(paid::add);
 		parts.clear();
 		for (long offset : tag.getLongArray("Parts"))
 			parts.add(worldPosition.offset(BlockPos.of(offset)));

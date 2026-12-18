@@ -40,7 +40,8 @@ public final class GantryBuilder {
 	private GantryBuilder() {}
 
 	/** Plans the gantry again from the clicks, checks it, charges for it (not in creative) and builds it. */
-	public static void build(ServerPlayer player, GantryClick first, GantryClick second, int height, int distance) {
+	public static void build(ServerPlayer player, GantryClick first, GantryClick second, int height, int distance,
+							 GantryStyle style) {
 		Level level = player.level();
 		GantryLayout.Planned planned = GantryLayout.plan(level, first, second, height, distance);
 		GantryLayout layout = planned.layout();
@@ -68,14 +69,14 @@ public final class GantryBuilder {
 				return;
 			}
 		}
-		GantryLayout.Cost cost = shape.cost();
+		List<GantryStyle.Need> needs = style.needs(shape.cost());
+		List<ItemStack> paid = List.of();
 		if (!player.isCreative()) {
-			if (count(player, girder()) < cost.girders() || count(player, sheet()) < cost.sheets()) {
+			if (!GantryPayment.canPay(player, needs)) {
 				tell(player, "railways_unlimited.signal_gantry.missing");
 				return;
 			}
-			take(player, girder(), cost.girders());
-			take(player, sheet(), cost.sheets());
+			paid = GantryPayment.take(player, needs);
 		}
 		// a sign standing in the way is taken down and dropped
 		for (BlockPos pos : signs)
@@ -87,7 +88,7 @@ public final class GantryBuilder {
 		for (BlockPos pos : list)
 			level.setBlock(pos, part, Block.UPDATE_ALL);
 		if (level.getBlockEntity(controller) instanceof GantryBlockEntity be)
-			be.makeController(shape, player.isCreative() ? new GantryLayout.Cost(0, 0) : cost, list);
+			be.makeController(shape, style, paid, list);
 		for (BlockPos pos : list)
 			if (!pos.equals(controller) && level.getBlockEntity(pos) instanceof GantryBlockEntity be)
 				be.setController(controller);
@@ -102,7 +103,7 @@ public final class GantryBuilder {
 			return;
 		GantryBlockEntity controller = part.controller();
 		List<BlockPos> parts = controller != null ? List.copyOf(controller.parts()) : List.of(pos);
-		GantryLayout.Cost cost = controller != null ? controller.cost() : new GantryLayout.Cost(0, 0);
+		List<ItemStack> paid = controller != null ? controller.paid().stream().map(ItemStack::copy).toList() : List.of();
 		dismantling = true;
 		try {
 			for (BlockPos at : parts)
@@ -113,10 +114,7 @@ public final class GantryBuilder {
 		}
 		if (back == Return.NONE)
 			return;
-		List<ItemStack> stacks = new ArrayList<>();
-		split(stacks, girder(), cost.girders());
-		split(stacks, sheet(), cost.sheets());
-		for (ItemStack stack : stacks) {
+		for (ItemStack stack : paid) {
 			if (back == Return.INVENTORY && player != null)
 				player.getInventory().placeItemBackInInventory(stack);
 			else
@@ -132,38 +130,6 @@ public final class GantryBuilder {
 	static boolean isSign(BlockState state) {
 		Block block = state.getBlock();
 		return block instanceof SpeedSignBlock || block instanceof SpeedSignPostBlock || block instanceof LightSignalBlock;
-	}
-
-	private static Item girder() {
-		return AllBlocks.METAL_GIRDER.get().asItem();
-	}
-
-	private static Item sheet() {
-		return AllItems.IRON_SHEET.get();
-	}
-
-	private static int count(Player player, Item item) {
-		return player.getInventory().countItem(item);
-	}
-
-	private static void take(Player player, Item item, int amount) {
-		var inventory = player.getInventory();
-		for (int i = 0; i < inventory.getContainerSize() && amount > 0; i++) {
-			ItemStack stack = inventory.getItem(i);
-			if (stack.is(item)) {
-				int taken = Math.min(amount, stack.getCount());
-				stack.shrink(taken);
-				amount -= taken;
-			}
-		}
-	}
-
-	private static void split(List<ItemStack> stacks, Item item, int amount) {
-		while (amount > 0) {
-			int count = Math.min(amount, item.getDefaultMaxStackSize());
-			stacks.add(new ItemStack(item, count));
-			amount -= count;
-		}
 	}
 
 	private static void tell(Player player, String key) {

@@ -7,12 +7,15 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 ### Added
 - Signal gantry: a steel bridge over parallel tracks for signals. Click the two outer tracks with the Signal Gantry
   item (straight or curved, also tracks laid by hand at the same angle) and it shows in the world; Ctrl + mouse
-  wheel sets its height, Shift + mouse wheel how far its columns stand from the tracks. Its width, height and what
-  it costs in metal girders and iron sheets show above the hotbar. Click again to build it: a lattice girder with a
+  wheel sets its height, Shift + mouse wheel how far its columns stand from the tracks. Its width, height, style and
+  what it costs show above the hotbar. Click again to build it: a lattice girder with a
   walkway and railings, a lattice column at each end down to the ground (each to its own, so it stands on a slope)
   with a ladder to climb up. A speed sign or light signal standing in its way is taken down and dropped. Breaking
-  any part takes the whole gantry down and drops what it was made of; sneaking with a wrench puts it into the
-  inventory instead.
+  any part takes the whole gantry down and gives back what was paid for it (dropped; sneaking with a wrench puts it
+  into the inventory instead).
+- Signal gantry styles, picked with Alt + mouse wheel while placing it (the last one is remembered): steel like
+  Create's metal girders (metal girders and iron sheets), dark steel (the same), wood (any logs and planks), brass
+  (brass sheets) and copper (copper sheets).
 - Overlap in speaker announcements: a custom pause with a negative length (down to -10000 ms) starts the next
   recording that long before the one before it ends, and both play at once for that time. It skips silence at the
   end of a recording that would make the announcement slow. The step list shows it as "⏩ Overlap 300 ms". Pauses

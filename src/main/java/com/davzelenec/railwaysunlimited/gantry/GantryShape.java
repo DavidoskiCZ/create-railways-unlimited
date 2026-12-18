@@ -17,13 +17,21 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A built signal gantry in the world, measured from the middle of its first column at the top of the deck: {@code u}
  * across the tracks to the second column ({@link #length} away), {@code v} along them. The deck with a railing on
  * both sides, a column at each end down to its own ground (so it stands on a slope too) and a ladder on the outer
- * side of each column. Its parts take the blocks it goes through, solid where it is (in quarter-block steps).
+ * side of each column. Its parts take the blocks it goes through, solid where it is (in eighth-block steps).
  */
 public record GantryShape(double ax, double az, double deckY, double acrossX, double acrossZ, double length,
 						  double groundA, double groundB) {
 	/** The deck plate's thickness, how far the girder under it reaches down, the railing's height. */
 	public static final double PLATE = 3 / 16d, GIRDER = 1.5, RAILING = 1;
 	public static final double HALF_WIDTH = GantryLayout.DECK_WIDTH / 2, COLUMN = 0.5;
+	/** Collision is built of columns this fine (an eighth of a block), so walking along it at an angle is smooth. */
+	private static final int STEPS = 8;
+	/**
+	 * How wide the railing stops a player, outside the walkway's edge (wide enough to leave no gaps at any angle). A
+	 * player's box does not turn with the gantry, so at an angle it reaches further to the side; the railing stays out
+	 * of the way.
+	 */
+	public static final double RAILING_BAND = 0.2;
 
 	/** A box of the gantry: from u1 to u2 across, v1 to v2 along, y1 to y2 up; a ladder is climbed, not stood on. */
 	record Element(double u1, double u2, double v1, double v2, double y1, double y2, boolean ladder) {
@@ -58,10 +66,11 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 	List<Element> elements() {
 		double l = length, top = deckY, plate = deckY - PLATE;
 		List<Element> list = new ArrayList<>();
-		list.add(new Element(-COLUMN, l + COLUMN, -HALF_WIDTH, HALF_WIDTH, plate, top, false));
-		// the railing, a quarter wide for the quarter-block steps
-		list.add(new Element(-COLUMN, l + COLUMN, HALF_WIDTH - 0.25, HALF_WIDTH, top, top + RAILING, false));
-		list.add(new Element(-COLUMN, l + COLUMN, -HALF_WIDTH, -HALF_WIDTH + 0.25, top, top + RAILING, false));
+		double inner = HALF_WIDTH, outer = HALF_WIDTH + RAILING_BAND;
+		list.add(new Element(-COLUMN, l + COLUMN, -outer, outer, plate, top, false));
+		// the railing, along both edges, just outside the walkway
+		list.add(new Element(-COLUMN, l + COLUMN, inner, outer, top, top + RAILING, false));
+		list.add(new Element(-COLUMN, l + COLUMN, -outer, -inner, top, top + RAILING, false));
 		list.add(new Element(-COLUMN, COLUMN, -COLUMN, COLUMN, groundA, plate, false));
 		list.add(new Element(l - COLUMN, l + COLUMN, -COLUMN, COLUMN, groundB, plate, false));
 		// ladders on the outer sides, up past the deck; climbable where a player stands at them
@@ -93,21 +102,22 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 		return parts;
 	}
 
-	/** The solid part of the gantry in the block at {@code pos}, in quarter-block columns. */
+	/** The solid part of the gantry in the block at {@code pos}, in eighth-block columns. */
 	public VoxelShape shapeAt(BlockPos pos) {
 		List<Element> elements = elements();
 		VoxelShape shape = Shapes.empty();
-		for (int i = 0; i < 4; i++)
-			for (int j = 0; j < 4; j++) {
-				double x = pos.getX() + (i + 0.5) / 4, z = pos.getZ() + (j + 0.5) / 4;
+		for (int i = 0; i < STEPS; i++)
+			for (int j = 0; j < STEPS; j++) {
+				double x = pos.getX() + (i + 0.5) / STEPS, z = pos.getZ() + (j + 0.5) / STEPS;
 				double u = u(x, z), v = v(x, z);
 				for (Element e : elements) {
 					if (e.ladder || !e.contains(u, v))
 						continue;
 					double y1 = Math.max(e.y1, pos.getY()) - pos.getY(), y2 = Math.min(e.y2, pos.getY() + 1) - pos.getY();
 					if (y2 > y1 + 1e-6)
-						shape = Shapes.joinUnoptimized(shape, Shapes.box(i / 4d, y1, j / 4d, (i + 1) / 4d, y2,
-							(j + 1) / 4d), net.minecraft.world.phys.shapes.BooleanOp.OR);
+						shape = Shapes.joinUnoptimized(shape, Shapes.box(i / (double) STEPS, y1, j / (double) STEPS,
+							(i + 1) / (double) STEPS, y2, (j + 1) / (double) STEPS),
+							net.minecraft.world.phys.shapes.BooleanOp.OR);
 				}
 			}
 		return shape.optimize();
@@ -118,9 +128,9 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 		for (Element e : elements()) {
 			if (!e.ladder || e.y2 <= pos.getY() || e.y1 >= pos.getY() + 1)
 				continue;
-			for (int i = 0; i < 4; i++)
-				for (int j = 0; j < 4; j++) {
-					double x = pos.getX() + (i + 0.5) / 4, z = pos.getZ() + (j + 0.5) / 4;
+			for (int i = 0; i < STEPS; i++)
+				for (int j = 0; j < STEPS; j++) {
+					double x = pos.getX() + (i + 0.5) / STEPS, z = pos.getZ() + (j + 0.5) / STEPS;
 					if (e.contains(u(x, z), v(x, z)))
 						return true;
 				}
@@ -134,7 +144,7 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 		return new AABB(ax - r, Math.min(groundA, groundB), az - r, ax + r, deckY + RAILING + 1, az + r);
 	}
 
-	/** What it is made of: a girder a block of the deck and of each column, an iron sheet a block of the walkway. */
+	/** How much it takes: a block of frame a block of the deck and of each column, of walkway a block of the deck. */
 	public GantryLayout.Cost cost() {
 		int length = (int) Math.ceil(this.length);
 		return new GantryLayout.Cost(length + (int) Math.ceil(deckY - groundA) + (int) Math.ceil(deckY - groundB),
