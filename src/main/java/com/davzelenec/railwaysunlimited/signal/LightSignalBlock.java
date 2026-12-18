@@ -65,7 +65,8 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 	public LightSignalBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(defaultBlockState().setValue(SpeedSignBlock.FACING, Direction.NORTH)
-			.setValue(SpeedSignBlock.WALL, false).setValue(SpeedSignBlock.HEIGHT, 1));
+			.setValue(SpeedSignBlock.WALL, false).setValue(SpeedSignBlock.HEIGHT, 1)
+			.setValue(SpeedSignBlock.GANTRY, false));
 	}
 
 	private static VoxelShape box(Direction facing, double x1, double y1, double z1, double x2, double y2, double z2) {
@@ -79,7 +80,7 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(SpeedSignBlock.FACING, SpeedSignBlock.WALL, SpeedSignBlock.HEIGHT);
+		builder.add(SpeedSignBlock.FACING, SpeedSignBlock.WALL, SpeedSignBlock.HEIGHT, SpeedSignBlock.GANTRY);
 	}
 
 	@Override
@@ -190,6 +191,12 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 		if (x * x + z * z < 1e-8)
 			return null;
 		return (float) Math.toDegrees(Math.atan2(-x, z));
+	}
+
+	@Override
+	protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+		return state.getValue(SpeedSignBlock.GANTRY) ? net.minecraft.world.level.block.RenderShape.INVISIBLE
+			: super.getRenderShape(state);
 	}
 
 	@Override

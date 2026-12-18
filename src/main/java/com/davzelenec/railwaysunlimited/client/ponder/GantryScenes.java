@@ -164,7 +164,8 @@ public final class GantryScenes {
 
 		// a sign under a light
 		scene.world().setBlock(over, RUBlocks.LIGHT_SIGNAL.get().defaultBlockState()
-			.setValue(SpeedSignBlock.FACING, Direction.WEST), false);
+			.setValue(SpeedSignBlock.FACING, Direction.WEST)
+			.setValue(SpeedSignBlock.GANTRY, true), false);
 		scene.world().modifyBlockEntityNBT(util.select().position(over), LightSignalBlockEntity.class, nbt -> {
 			nbt.put("Offset", NbtUtils.writeBlockPos(secondSignal.subtract(over)));
 			nbt.putFloat("Yaw", YAW);
@@ -179,7 +180,8 @@ public final class GantryScenes {
 			.withItem(signItem);
 		scene.idle(10);
 		scene.world().setBlock(over, RUBlocks.SPEED_SIGN.get().defaultBlockState()
-			.setValue(SpeedSignBlock.FACING, Direction.WEST), false);
+			.setValue(SpeedSignBlock.FACING, Direction.WEST)
+			.setValue(SpeedSignBlock.GANTRY, true), false);
 		scene.world().modifyBlockEntityNBT(util.select().position(over), SpeedSignBlockEntity.class, nbt -> {
 			nbt.put("SignRules", new SignRules(List.of(new Rule(Condition.ALWAYS, Action.limit(80)))).write());
 			nbt.putFloat("Yaw", YAW);

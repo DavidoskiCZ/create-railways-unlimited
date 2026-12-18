@@ -27,6 +27,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   and gives them back too. A speed sign with no track picked hangs over the track nearest to where the gantry was
   clicked, facing the side it was clicked from.
 - The signal gantry's girder is half a block deep, and it can be clicked.
+- Things hung on a signal gantry hang only on its upright, with no post of their own; the gantry's ladders end at the
+  walkway; a wooden gantry's columns, girder chords and uprights are spruce logs with their bark.
 - Ponder scenes (hold W over the item): the light signal (linking, post and wall, what each aspect means), the
   light signal with a speed sign on one post or hanging under each other (also shown for the speed sign), and the
   signal gantry (picking tracks, preview keys, styles, signals on it, taking it down).

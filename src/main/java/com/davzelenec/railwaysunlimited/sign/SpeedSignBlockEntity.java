@@ -35,6 +35,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -104,6 +105,10 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		gantryMount = mount;
 		setChanged();
 		notifyUpdate();
+		BlockState state = getBlockState();
+		if (level != null && !level.isClientSide && state.hasProperty(SpeedSignBlock.GANTRY)
+			&& state.getValue(SpeedSignBlock.GANTRY) != (mount != null))
+			level.setBlock(worldPosition, state.setValue(SpeedSignBlock.GANTRY, mount != null), Block.UPDATE_ALL);
 	}
 
 	/** How tall the boards (or the lit box) are, in pixels, as they are drawn. */

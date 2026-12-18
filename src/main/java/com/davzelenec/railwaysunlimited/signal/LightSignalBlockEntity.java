@@ -49,6 +49,10 @@ public class LightSignalBlockEntity extends BlockEntity implements GantryMount.H
 	public void setGantryMount(@Nullable GantryMount mount) {
 		gantryMount = mount;
 		changed();
+		BlockState state = getBlockState();
+		if (level != null && !level.isClientSide && state.hasProperty(SpeedSignBlock.GANTRY)
+			&& state.getValue(SpeedSignBlock.GANTRY) != (mount != null))
+			level.setBlock(worldPosition, state.setValue(SpeedSignBlock.GANTRY, mount != null), Block.UPDATE_ALL);
 	}
 
 	@Nullable

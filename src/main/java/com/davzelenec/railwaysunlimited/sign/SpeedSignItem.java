@@ -208,7 +208,8 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 
 		BlockState sign = RUBlocks.SPEED_SIGN.get().defaultBlockState()
 			.setValue(SpeedSignBlock.FACING, yaw != null ? Direction.fromYRot(yaw) : headState.getValue(SpeedSignBlock.FACING))
-			.setValue(SpeedSignBlock.WALL, false).setValue(SpeedSignBlock.HEIGHT, height);
+			.setValue(SpeedSignBlock.WALL, false).setValue(SpeedSignBlock.HEIGHT, height)
+			.setValue(SpeedSignBlock.GANTRY, mount != null);
 		// the post stays: the sign takes it over
 		level.setBlock(base, sign, Block.UPDATE_ALL);
 		if (!(level.getBlockEntity(base) instanceof SpeedSignBlockEntity placed))

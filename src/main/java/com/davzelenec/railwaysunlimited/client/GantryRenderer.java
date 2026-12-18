@@ -37,11 +37,16 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 
 	/** The textures of one style, and where the frame's texture runs across a bar. */
 	private record Look(TextureAtlasSprite frame, float frameFrom, float frameTo, TextureAtlasSprite walkway,
-						TextureAtlasSprite ladder, int tint) {
+						TextureAtlasSprite ladder, int tint, TextureAtlasSprite carrier) {
 		static Look of(GantryStyle style) {
 			var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
 			return new Look(atlas.apply(style.frame), style.frameFrom / 16f, style.frameTo / 16f,
-				atlas.apply(style.walkway), atlas.apply(style.ladder), style.tint);
+				atlas.apply(style.walkway), atlas.apply(style.ladder), style.tint, atlas.apply(style.carrier()));
+		}
+
+		/** The look of the load-bearing beams (column posts, the girder's chords) and the uprights things hang on. */
+		Look beams() {
+			return carrier == frame ? this : new Look(carrier, 0, 1, walkway, ladder, -1, carrier);
 		}
 	}
 
@@ -73,8 +78,8 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 		int bays = Math.max(1, Mth.ceil(end - start));
 		float bay = (end - start) / bays;
 		for (float side : new float[] { -half + 0.1f, half - 0.1f }) {
-			bar(pose, out, lit, look, start, plate - CHORD / 2, side, end, plate - CHORD / 2, side, CHORD);
-			bar(pose, out, lit, look, start, bottom, side, end, bottom, side, CHORD);
+			bar(pose, out, lit, look.beams(), start, plate - CHORD / 2, side, end, plate - CHORD / 2, side, CHORD);
+			bar(pose, out, lit, look.beams(), start, bottom, side, end, bottom, side, CHORD);
 			for (int i = 0; i <= bays; i++) {
 				float u = start + i * bay;
 				bar(pose, out, lit, look, u, bottom, side, u, plate, side, BAR);
@@ -109,7 +114,7 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 			net.minecraft.world.level.block.entity.BlockEntity held = be.getLevel().getBlockEntity(mountedPos);
 			GantryMount mount = GantryMount.of(held);
 			if (mount != null)
-				carrier(pose, out, lit, look, shape, mount, GantryMount.stackPixels(held) / 16);
+				carrier(pose, out, lit, look.beams(), shape, mount, GantryMount.stackPixels(held) / 16);
 		}
 
 		// the columns and their ladders
@@ -118,8 +123,8 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 		column(pose, out, lit, look, length, groundB, plate, 1);
 		// the ladders last: taking another buffer ends the one before
 		VertexConsumer cutout = buffer.getBuffer(RenderType.cutout());
-		ladder(pose, cutout, lit, look, -LADDER_OUT, groundA, (float) GantryShape.RAILING);
-		ladder(pose, cutout, lit, look, length + LADDER_OUT, groundB, (float) GantryShape.RAILING);
+		ladder(pose, cutout, lit, look, -LADDER_OUT, groundA, 0);
+		ladder(pose, cutout, lit, look, length + LADDER_OUT, groundB, 0);
 		ms.popPose();
 	}
 
@@ -148,7 +153,7 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 		float c = CORNER;
 		float[][] corners = { { -c, -c }, { c, -c }, { c, c }, { -c, c } };
 		for (float[] corner : corners)
-			bar(pose, out, light, look, u + corner[0], ground, corner[1], u + corner[0], top, corner[1], CHORD);
+			bar(pose, out, light, look.beams(), u + corner[0], ground, corner[1], u + corner[0], top, corner[1], CHORD);
 		int steps = Math.max(1, Mth.ceil(top - ground));
 		float step = (top - ground) / steps;
 		for (int s = 0; s <= steps; s++) {

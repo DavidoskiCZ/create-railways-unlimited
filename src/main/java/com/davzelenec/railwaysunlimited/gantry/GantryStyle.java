@@ -41,6 +41,14 @@ public enum GantryStyle {
 		Material.of("copper_sheet", () -> new ItemStack(AllItems.COPPER_SHEET.get())));
 
 	public final String id;
+	/**
+	 * The texture of the load-bearing beams and of the uprights light signals and speed signs hang on: the frame's,
+	 * but a log with its bark for wood.
+	 */
+	public ResourceLocation carrier() {
+		return this == WOOD ? ResourceLocation.withDefaultNamespace("block/spruce_log") : frame;
+	}
+
 	/** The frame's texture, and the part of it across a bar (in pixels). */
 	public final ResourceLocation frame;
 	public final int frameFrom, frameTo;

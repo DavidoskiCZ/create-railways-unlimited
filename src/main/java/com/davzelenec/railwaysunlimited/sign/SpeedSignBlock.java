@@ -56,6 +56,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, IWrenchable {
 	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty WALL = BooleanProperty.create("wall");
+	/** Hanging on a signal gantry: drawn only by its block entity (no post of its own). */
+	public static final BooleanProperty GANTRY = BooleanProperty.create("gantry");
 	public static final int MAX_HEIGHT = 10;
 	public static final IntegerProperty HEIGHT = IntegerProperty.create("height", 1, MAX_HEIGHT);
 
@@ -77,7 +79,7 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 	public SpeedSignBlock(Properties properties) {
 		super(properties);
 		registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(WALL, false)
-			.setValue(HEIGHT, 1));
+			.setValue(HEIGHT, 1).setValue(GANTRY, false));
 	}
 
 	/** A box given for a board facing north (towards -z), turned so the board faces {@code facing}. */
@@ -92,7 +94,7 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(FACING, WALL, HEIGHT);
+		builder.add(FACING, WALL, HEIGHT, GANTRY);
 	}
 
 	@Override
@@ -135,6 +137,12 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 		}
 		if (level.isClientSide && !state.getValue(WALL) && placer instanceof Player player && player.isLocalPlayer())
 			SpeedSignScreen.pickHeight(pos);
+	}
+
+	@Override
+	protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+		return state.getValue(GANTRY) ? net.minecraft.world.level.block.RenderShape.INVISIBLE
+			: super.getRenderShape(state);
 	}
 
 	@Override

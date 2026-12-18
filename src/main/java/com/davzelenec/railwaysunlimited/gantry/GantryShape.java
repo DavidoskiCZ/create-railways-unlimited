@@ -23,6 +23,8 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 						  double groundA, double groundB) {
 	/** The deck plate's thickness, how far the girder under it reaches down, the railing's height. */
 	public static final double PLATE = 3 / 16d, GIRDER = 0.5, RAILING = 1;
+	/** How far above the walkway the ladders can still be climbed (they are drawn up to the walkway). */
+	static final double LADDER_ABOVE = 0.5;
 	/** The railing stops players as high as a fence does, so it cannot be jumped onto. */
 	private static final double RAILING_COLLISION = 1.5;
 	public static final double HALF_WIDTH = GantryLayout.DECK_WIDTH / 2, COLUMN = 0.5;
@@ -77,8 +79,8 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 		list.add(new Element(-COLUMN, COLUMN, -COLUMN, COLUMN, groundA, plate, false));
 		list.add(new Element(l - COLUMN, l + COLUMN, -COLUMN, COLUMN, groundB, plate, false));
 		// ladders on the outer sides, up past the deck; climbable where a player stands at them
-		list.add(new Element(-COLUMN - 0.75, -COLUMN, -0.4, 0.4, groundA, top + RAILING, true));
-		list.add(new Element(l + COLUMN, l + COLUMN + 0.75, -0.4, 0.4, groundB, top + RAILING, true));
+		list.add(new Element(-COLUMN - 0.75, -COLUMN, -0.4, 0.4, groundA, top + LADDER_ABOVE, true));
+		list.add(new Element(l + COLUMN, l + COLUMN + 0.75, -0.4, 0.4, groundB, top + LADDER_ABOVE, true));
 		return list;
 	}
 
