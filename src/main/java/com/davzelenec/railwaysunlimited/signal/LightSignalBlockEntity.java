@@ -53,13 +53,20 @@ public class LightSignalBlockEntity extends BlockEntity {
 		return state.hasProperty(SpeedSignBlock.FACING) ? state.getValue(SpeedSignBlock.FACING).toYRot() : 0;
 	}
 
+	/** Shows an aspect without a signal behind it (Ponder scenes). */
+	public void showAspect(SignalAspect aspect) {
+		this.aspect = aspect;
+	}
+
 	public SignalAspect getAspect() {
 		return aspect;
 	}
 
 	/** On the server: works out what the head shows now, and sends it when it changed. */
 	public void serverTick() {
-		if (level == null || (level.getGameTime() + worldPosition.hashCode()) % SignalHeads.UPDATE != 0)
+		// only in a real world (not in a Ponder scene, which shows aspects of its own)
+		if (!(level instanceof net.minecraft.server.level.ServerLevel)
+			|| (level.getGameTime() + worldPosition.hashCode()) % SignalHeads.UPDATE != 0)
 			return;
 		SignalAspect now = SignalAspects.of(level, signal);
 		if (now != aspect) {

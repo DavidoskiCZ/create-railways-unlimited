@@ -22,6 +22,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   by following the tracks). A speed sign put where a light signal stands goes under it and lifts the light up, the
   same both ways round. Taking the gantry down takes them down with it and gives them back too. A speed sign with
   no track picked stands over the track nearest to where the gantry was clicked.
+- Ponder scenes (hold W over the item): the light signal (linking, post and wall, what each aspect means), the
+  light signal with a speed sign on one post or hanging under each other (also shown for the speed sign), and the
+  signal gantry (picking tracks, preview keys, styles, signals on it, taking it down).
 - Overlap in speaker announcements: a custom pause with a negative length (down to -10000 ms) starts the next
   recording that long before the one before it ends, and both play at once for that time. It skips silence at the
   end of a recording that would make the announcement slow. The step list shows it as "⏩ Overlap 300 ms". Pauses

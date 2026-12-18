@@ -139,6 +139,12 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		return above ? aspectAbove : aspectBelow;
 	}
 
+	/** Shows aspects on the mounted heads without signals behind them (Ponder scenes). */
+	public void showAspects(SignalAspect above, SignalAspect below) {
+		aspectAbove = above;
+		aspectBelow = below;
+	}
+
 	public List<SignalHeads.Mounted> getHeads() {
 		return heads;
 	}
@@ -215,7 +221,8 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 			point.setRules(front(), rules);
 			Create.RAILWAYS.markTracksDirty();
 		}
-		if (!heads.isEmpty() && (level.getGameTime() + worldPosition.hashCode()) % SignalHeads.UPDATE == 0) {
+		if (!heads.isEmpty() && level instanceof net.minecraft.server.level.ServerLevel
+			&& (level.getGameTime() + worldPosition.hashCode()) % SignalHeads.UPDATE == 0) {
 			SignalAspect above = SignalAspect.DARK, below = SignalAspect.DARK;
 			for (SignalHeads.Mounted head : heads)
 				if (head.above())
