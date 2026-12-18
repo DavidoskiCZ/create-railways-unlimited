@@ -104,6 +104,15 @@ public class SpeedSignBlockEntity extends SmartBlockEntity implements Transforma
 		notifyUpdate();
 	}
 
+	/** Takes the rules, light and colour of another sign (saved the way {@link #write} saves them). */
+	public void copyLooks(CompoundTag tag) {
+		setRules(SignRules.read(tag.getCompound("SignRules")));
+		setLit(tag.getBoolean("Lit"));
+		DyeColor color = DyeColor.byName(tag.getString("Color"), null);
+		if (color != null)
+			setColor(color);
+	}
+
 	public boolean isLit() {
 		return lit;
 	}

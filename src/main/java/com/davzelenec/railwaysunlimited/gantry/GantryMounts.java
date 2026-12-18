@@ -17,7 +17,19 @@ import com.simibubi.create.content.trains.graph.TrackGraph;
 import com.simibubi.create.content.trains.graph.TrackNode;
 import com.simibubi.create.content.trains.graph.TrackNodeLocation;
 
+import org.apache.commons.lang3.mutable.MutableObject;
+
+import com.simibubi.create.AllDataComponents;
+import com.simibubi.create.content.trains.graph.EdgePointType;
+import com.simibubi.create.content.trains.track.BezierConnection;
+import com.simibubi.create.content.trains.track.BezierTrackPointLocation;
+import com.simibubi.create.content.trains.track.ITrackBlock;
+import com.simibubi.create.content.trains.track.TrackTargetingBlockItem;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction.AxisDirection;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -246,5 +258,83 @@ public final class GantryMounts {
 
 	static boolean isMounted(BlockState state) {
 		return state.getBlock() instanceof SpeedSignBlock || state.getBlock() instanceof LightSignalBlock;
+	}
+
+	/**
+	 * Picks the track at a crossing with a track targeting item, as clicking it there would; the item faces the way
+	 * the player looks along it. @return whether it was picked
+	 */
+	public static boolean pickTrack(Level level, Player player, Crossing crossing, ItemStack stack,
+									EdgePointType<?> type) {
+		TrackEdge edge = crossing.graph().getConnectionsFrom(crossing.a()).get(crossing.b());
+		if (edge == null)
+			return false;
+		Vec3 look = player.getLookAngle();
+		BlockPos trackPos;
+		BezierTrackPointLocation bezier = null;
+		boolean front;
+		if (edge.isTurn()) {
+			BezierConnection bc = edge.getTurn();
+			if (!bc.isPrimary())
+				bc = bc.secondary();
+			// how far along the curve from its start the crossing is, in Create's half-block segments
+			double best = Double.MAX_VALUE, along = 0;
+			int samples = Math.max(2, Mth.ceil(bc.getLength() * 4));
+			for (int i = 0; i <= samples; i++) {
+				double t = (double) i / samples;
+				double d = bc.getPosition(t).distanceToSqr(crossing.at());
+				if (d < best) {
+					best = d;
+					along = t * bc.getLength();
+				}
+			}
+			int segment = Mth.clamp((int) Math.round(along * 2) - 1, 0, Math.max(0, bc.getSegmentCount() - 1));
+			trackPos = bc.bePositions.getFirst();
+			bezier = new BezierTrackPointLocation(bc.bePositions.getSecond(), segment);
+			Vec3 direction = bc.getPosition(Math.min(1, (along + 0.5) / bc.getLength()))
+				.subtract(bc.getPosition(Math.max(0, (along - 0.5) / bc.getLength())));
+			front = look.dot(direction) < 0;
+		} else {
+			trackPos = null;
+			for (int dy = 0; dy >= -1 && trackPos == null; dy--) {
+				BlockPos at = BlockPos.containing(crossing.at()).above(dy);
+				if (level.getBlockState(at).getBlock() instanceof ITrackBlock)
+					trackPos = at;
+			}
+			if (trackPos == null)
+				return false;
+			BlockState state = level.getBlockState(trackPos);
+			front = ((ITrackBlock) state.getBlock()).getNearestTrackAxis(level, trackPos, state, look).getSecond()
+				== AxisDirection.POSITIVE;
+		}
+		MutableObject<TrackTargetingBlockItem.OverlapResult> result = new MutableObject<>();
+		TrackTargetingBlockItem.withGraphLocation(level, trackPos, front, bezier, type,
+			(overlap, location) -> result.setValue(overlap));
+		if (result.getValue() != TrackTargetingBlockItem.OverlapResult.VALID)
+			return false;
+		stack.set(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS, trackPos);
+		stack.set(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_DIRECTION, front);
+		if (bezier != null)
+			stack.set(AllDataComponents.TRACK_TARGETING_ITEM_BEZIER, bezier);
+		else
+			stack.remove(AllDataComponents.TRACK_TARGETING_ITEM_BEZIER);
+		return true;
+	}
+
+	/**
+	 * Uses a light signal or speed sign item on a gantry for {@code player}, as a click on it would.
+	 * @return the block that stands on the walkway for it now, or null
+	 */
+	@Nullable
+	public static BlockPos useOnGantry(Level level, Player player, GantryBlockEntity gantry, ItemStack stack) {
+		BlockPos clicked = gantry.getBlockPos();
+		BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(clicked), Direction.UP, clicked, false);
+		List<BlockPos> before = List.copyOf(gantry.mounted());
+		stack.getItem().useOn(new net.minecraft.world.item.context.UseOnContext(level, player,
+			net.minecraft.world.InteractionHand.MAIN_HAND, stack, hit) {});
+		for (BlockPos pos : gantry.mounted())
+			if (!before.contains(pos))
+				return pos;
+		return null;
 	}
 }

@@ -99,18 +99,25 @@ public class SpeedSignItem extends TrackTargetingBlockItem {
 		ItemStack stack = context.getItemInHand();
 		if (level.isClientSide)
 			return InteractionResult.SUCCESS;
-		BlockPos track = stack.get(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS);
-		if (track == null) {
-			tell(player, "railways_unlimited.signal_gantry.pick_track");
-			return InteractionResult.FAIL;
-		}
 		if (player != null && !player.mayBuild())
 			return InteractionResult.FAIL;
 		GantryBlockEntity gantry = level.getBlockEntity(context.getClickedPos()) instanceof GantryBlockEntity part
 			? part.controller() : null;
 		if (gantry == null || gantry.shape() == null)
 			return InteractionResult.FAIL;
-		GantryMounts.Crossing crossing = GantryMounts.ofTrackAt(level, gantry.shape(), Vec3.atCenterOf(track));
+		BlockPos track = stack.get(AllDataComponents.TRACK_TARGETING_ITEM_SELECTED_POS);
+		GantryMounts.Crossing crossing;
+		if (track == null) {
+			// no track picked: the track crossing under the gantry nearest the click
+			Vec3 click = context.getClickLocation();
+			crossing = GantryMounts.nearest(level, gantry.shape(), gantry.shape().u(click.x, click.z));
+			if (crossing == null || player == null
+				|| !GantryMounts.pickTrack(level, player, crossing, stack, SpeedSignPoint.TYPE)) {
+				tell(player, "railways_unlimited.signal_gantry.no_track");
+				return InteractionResult.FAIL;
+			}
+		} else
+			crossing = GantryMounts.ofTrackAt(level, gantry.shape(), Vec3.atCenterOf(track));
 		if (crossing == null) {
 			tell(player, "railways_unlimited.signal_gantry.no_track");
 			return InteractionResult.FAIL;

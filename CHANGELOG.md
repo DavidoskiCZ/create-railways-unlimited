@@ -10,7 +10,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   wheel sets its height, Shift + mouse wheel how far its columns stand from the tracks. Its width, height, style and
   what it costs show above the hotbar. Click again to build it: a lattice girder with a
   walkway and railings, a lattice column at each end down to the ground (each to its own, so it stands on a slope)
-  with a ladder to climb up. A speed sign or light signal standing in its way is taken down and dropped. Breaking
+  with a ladder to climb up. A speed sign or light signal standing in its way moves onto the gantry over its
+  own track, with its rules (dropped if its track does not pass under the gantry). Breaking
   any part takes the whole gantry down and gives back what was paid for it (dropped; sneaking with a wrench puts it
   into the inventory instead).
 - Signal gantry styles, picked with Alt + mouse wheel while placing it (the last one is remembered): steel like
@@ -19,7 +20,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 - Light signals and speed signs on a signal gantry: click the gantry with one and it stands on the walkway over its
   own track (a light signal over the track of its Create signal, a speed sign over the track it was linked to, found
   by following the tracks). A speed sign put where a light signal stands goes under it and lifts the light up, the
-  same both ways round. Taking the gantry down takes them down with it and gives them back too.
+  same both ways round. Taking the gantry down takes them down with it and gives them back too. A speed sign with
+  no track picked stands over the track nearest to where the gantry was clicked.
 - Overlap in speaker announcements: a custom pause with a negative length (down to -10000 ms) starts the next
   recording that long before the one before it ends, and both play at once for that time. It skips silence at the
   end of a recording that would make the announcement slow. The step list shows it as "⏩ Overlap 300 ms". Pauses

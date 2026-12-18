@@ -49,7 +49,7 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 			GantryLayout.groundBelow(level, a), GantryLayout.groundBelow(level, b));
 	}
 
-	double u(double x, double z) {
+	public double u(double x, double z) {
 		return (x - ax) * acrossX + (z - az) * acrossZ;
 	}
 

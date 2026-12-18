@@ -19,6 +19,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import com.davzelenec.railwaysunlimited.sign.SpeedSignBlockEntity;
+import com.davzelenec.railwaysunlimited.signal.LightSignalBlockEntity;
+import com.davzelenec.railwaysunlimited.signal.SharedTrackPoint;
+import com.davzelenec.railwaysunlimited.signal.SignalHeads;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
@@ -80,10 +84,13 @@ public final class GantryBuilder {
 			}
 			paid = GantryPayment.take(player, needs);
 		}
-		// a sign standing in the way is taken down and dropped
-		for (BlockPos pos : signs)
-			if (isSign(level.getBlockState(pos)))
-				level.destroyBlock(pos, true, player);
+		// a sign standing in the way is taken down, to stand on the gantry over its track
+		List<Moved> moved = new ArrayList<>();
+		for (BlockPos pos : signs) {
+			Moved one = takeAway(level, pos);
+			if (one != null)
+				moved.add(one);
+		}
 		List<BlockPos> list = new ArrayList<>(parts);
 		BlockState part = RUBlocks.SIGNAL_GANTRY.get().defaultBlockState();
 		BlockPos controller = list.get(0);
@@ -94,6 +101,9 @@ public final class GantryBuilder {
 		for (BlockPos pos : list)
 			if (!pos.equals(controller) && level.getBlockEntity(pos) instanceof GantryBlockEntity be)
 				be.setController(controller);
+		if (level.getBlockEntity(controller) instanceof GantryBlockEntity be)
+			for (Moved one : moved)
+				putOn(level, player, be, one);
 		level.playSound(null, controller, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.8f);
 		player.displayClientMessage(Component.translatable("railways_unlimited.signal_gantry.built")
 			.withStyle(ChatFormatting.GREEN), true);
@@ -164,6 +174,64 @@ public final class GantryBuilder {
 	/** Whether the ground at a column comes up too close under the deck. */
 	public static boolean groundTooHigh(GantryShape shape) {
 		return shape.deckY() - Math.max(shape.groundA(), shape.groundB()) < MIN_COLUMN;
+	}
+
+	/** A speed sign or light signal taken out of a gantry's way: the items to put it back with, and its looks. */
+	private record Moved(BlockPos from, ItemStack item, @Nullable CompoundTag looks, List<BlockPos> heads) {}
+
+	/** Takes away the whole speed sign or light signal (its post too) that has a block at {@code pos}. */
+	@Nullable
+	private static Moved takeAway(Level level, BlockPos pos) {
+		BlockPos base = pos;
+		while (level.getBlockState(base).getBlock() instanceof SpeedSignPostBlock)
+			base = base.below();
+		BlockState state = level.getBlockState(base);
+		Moved moved = null;
+		if (level.getBlockEntity(base) instanceof SpeedSignBlockEntity sign && sign.edgePoint != null
+			&& sign.edgePoint.getGlobalPosition() != null) {
+			ItemStack item = new ItemStack(RUBlocks.SPEED_SIGN_ITEM.get());
+			SharedTrackPoint.pickWithItem(sign.edgePoint, item);
+			CompoundTag looks = new CompoundTag();
+			looks.put("SignRules", sign.getRules().write());
+			looks.putBoolean("Lit", sign.isLit());
+			if (sign.getColor() != null)
+				looks.putString("Color", sign.getColor().getSerializedName());
+			List<BlockPos> heads = sign.getHeads().stream().map(SignalHeads.Mounted::signal).toList();
+			sign.unmountAll();
+			moved = new Moved(base.immutable(), item, looks, heads);
+		} else if (level.getBlockEntity(base) instanceof LightSignalBlockEntity head && head.getSignal() != null) {
+			ItemStack item = new ItemStack(RUBlocks.LIGHT_SIGNAL_ITEM.get());
+			item.set(RUBlocks.LINKED_SIGNAL.get(), head.getSignal());
+			moved = new Moved(base.immutable(), item, null, List.of());
+		}
+		if (moved == null) {
+			// not linked to anything: dropped
+			level.destroyBlock(pos, true);
+			return null;
+		}
+		if (isSign(state))
+			level.setBlock(base, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		return moved;
+	}
+
+	/** Stands a sign taken out of the way on the gantry over its track; dropped where it was if it cannot. */
+	private static void putOn(Level level, ServerPlayer player, GantryBlockEntity gantry, Moved moved) {
+		BlockPos at = GantryMounts.useOnGantry(level, player, gantry, moved.item().copy());
+		if (at == null)
+			Block.popResource(level, moved.from(), moved.item());
+		else if (moved.looks() != null && level.getBlockEntity(at) instanceof SpeedSignBlockEntity sign)
+			sign.copyLooks(moved.looks());
+		for (BlockPos signal : moved.heads()) {
+			ItemStack head = new ItemStack(RUBlocks.LIGHT_SIGNAL_ITEM.get());
+			head.set(RUBlocks.LINKED_SIGNAL.get(), signal);
+			int before = level.getBlockEntity(at == null ? moved.from() : at) instanceof SpeedSignBlockEntity sign
+				? sign.getHeads().size() : 0;
+			BlockPos standing = at == null ? null : GantryMounts.useOnGantry(level, player, gantry, head.copy());
+			int after = at != null && level.getBlockEntity(at) instanceof SpeedSignBlockEntity sign
+				? sign.getHeads().size() : 0;
+			if (standing == null && after <= before)
+				Block.popResource(level, moved.from(), head);
+		}
 	}
 
 	static boolean isSign(BlockState state) {

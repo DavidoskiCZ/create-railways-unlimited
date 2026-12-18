@@ -96,7 +96,8 @@ public record GantryLayout(Vec3 first, Vec3 second, Vec3 across, Vec3 way, int h
 		BlockPos.MutableBlockPos pos = BlockPos.containing(top.x, top.y - 1, top.z).mutable();
 		for (int i = 0; i < MAX_COLUMN; i++, pos.move(0, -1, 0)) {
 			BlockState state = level.getBlockState(pos);
-			if (!state.isAir() && state.blocksMotion())
+			// a speed sign or light signal is no ground: it makes way for the column, onto the gantry
+			if (!state.isAir() && state.blocksMotion() && !GantryBuilder.isSign(state))
 				return pos.getY() + 1;
 		}
 		return pos.getY() + 1;
