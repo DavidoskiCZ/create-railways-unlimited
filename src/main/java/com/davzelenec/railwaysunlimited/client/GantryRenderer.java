@@ -63,10 +63,9 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 		float length = (float) l, half = (float) GantryShape.HALF_WIDTH;
 		float plate = (float) -GantryShape.PLATE, bottom = (float) -GantryShape.GIRDER;
 		float start = -0.5f, end = length + 0.5f;
-		float edge = half + (float) GantryShape.RAILING_BAND;
 
 		// the walkway, its texture a block a tile
-		walkway(pose, out, lit, look, start, plate, -edge, end, 0, edge);
+		walkway(pose, out, lit, look, start, plate, -half, end, 0, half);
 
 		// the girder: a lattice side under each edge of the walkway, cross beams between them
 		int bays = Math.max(1, Mth.ceil(end - start));
@@ -95,7 +94,7 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 
 		// the railing
 		float rail = (float) GantryShape.RAILING;
-		for (float side : new float[] { -half - 0.1f, half + 0.1f }) {
+		for (float side : new float[] { -half, half }) {
 			bar(pose, out, lit, look, start, rail - 0.04f, side, end, rail - 0.04f, side, 0.08f);
 			bar(pose, out, lit, look, start, rail / 2, side, end, rail / 2, side, 0.06f);
 			bar(pose, out, lit, look, start, 0.08f, side, end, 0.08f, side, 0.05f);
@@ -161,28 +160,35 @@ public class GantryRenderer implements BlockEntityRenderer<GantryBlockEntity> {
 		}
 	}
 
-	/** The walkway's plate: its top and bottom tiled a block a tile, its sides thin strips. */
+	/**
+	 * The walkway's plate, laid in whole plates turned with it: square ones, a block across (two on a walkway two
+	 * blocks wide), as many along it as fit, all the same length, so every plate shows its whole texture.
+	 */
 	private static void walkway(Matrix4f m, VertexConsumer out, int light, Look look, float x1, float y1, float z1,
 								float x2, float y2, float z2) {
 		TextureAtlasSprite sprite = look.walkway;
-		for (float x = x1; x < x2 - 1e-3f; x += 1)
-			for (float z = z1; z < z2 - 1e-3f; z += 1) {
-				float xe = Math.min(x + 1, x2), ze = Math.min(z + 1, z2);
-				face(out, m, light, shade(look.tint, 1f), sprite, 0, ze - z, 0, xe - x,
-					x, y2, z, x, y2, ze, xe, y2, ze, xe, y2, z);
-				face(out, m, light, shade(look.tint, 0.5f), sprite, 0, xe - x, 0, ze - z,
-					x, y1, z, xe, y1, z, xe, y1, ze, x, y1, ze);
+		int across = Math.max(1, Math.round(z2 - z1));
+		float plateWidth = (z2 - z1) / across;
+		int along = Math.max(1, Math.round((x2 - x1) / plateWidth));
+		float plateLength = (x2 - x1) / along;
+		int top = shade(look.tint, 1f), bottom = shade(look.tint, 0.5f), side = shade(look.tint, 0.8f),
+			end = shade(look.tint, 0.65f);
+		float t = (y2 - y1) / plateWidth;
+		for (int i = 0; i < along; i++) {
+			float x = x1 + i * plateLength, xe = x + plateLength;
+			for (int j = 0; j < across; j++) {
+				float z = z1 + j * plateWidth, ze = z + plateWidth;
+				face(out, m, light, top, sprite, 0, 1, 0, 1, x, y2, z, x, y2, ze, xe, y2, ze, xe, y2, z);
+				face(out, m, light, bottom, sprite, 0, 1, 0, 1, x, y1, z, xe, y1, z, xe, y1, ze, x, y1, ze);
 			}
-		float t = y2 - y1;
-		for (float x = x1; x < x2 - 1e-3f; x += 1) {
-			float xe = Math.min(x + 1, x2);
-			face(out, m, light, shade(look.tint, 0.8f), sprite, 0, t, 0, xe - x, x, y2, z2, x, y1, z2, xe, y1, z2, xe, y2, z2);
-			face(out, m, light, shade(look.tint, 0.8f), sprite, 0, xe - x, 0, t, x, y2, z1, xe, y2, z1, xe, y1, z1, x, y1, z1);
+			// the edges: a thin strip of the plate's border
+			face(out, m, light, side, sprite, 0, t, 0, 1, x, y2, z2, x, y1, z2, xe, y1, z2, xe, y2, z2);
+			face(out, m, light, side, sprite, 0, t, 0, 1, x, y2, z1, x, y1, z1, xe, y1, z1, xe, y2, z1);
 		}
-		for (float z = z1; z < z2 - 1e-3f; z += 1) {
-			float ze = Math.min(z + 1, z2);
-			face(out, m, light, shade(look.tint, 0.65f), sprite, 0, t, 0, ze - z, x1, y2, z, x1, y1, z, x1, y1, ze, x1, y2, ze);
-			face(out, m, light, shade(look.tint, 0.65f), sprite, 0, ze - z, 0, t, x2, y2, z, x2, y2, ze, x2, y1, ze, x2, y1, z);
+		for (int j = 0; j < across; j++) {
+			float z = z1 + j * plateWidth, ze = z + plateWidth;
+			face(out, m, light, end, sprite, 0, t, 0, 1, x1, y2, z, x1, y1, z, x1, y1, ze, x1, y2, ze);
+			face(out, m, light, end, sprite, 0, t, 0, 1, x2, y2, z, x2, y1, z, x2, y1, ze, x2, y2, ze);
 		}
 	}
 

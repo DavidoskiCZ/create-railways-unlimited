@@ -23,6 +23,8 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 						  double groundA, double groundB) {
 	/** The deck plate's thickness, how far the girder under it reaches down, the railing's height. */
 	public static final double PLATE = 3 / 16d, GIRDER = 1.5, RAILING = 1;
+	/** The railing stops players as high as a fence does, so it cannot be jumped onto. */
+	private static final double RAILING_COLLISION = 1.5;
 	public static final double HALF_WIDTH = GantryLayout.DECK_WIDTH / 2, COLUMN = 0.5;
 	/** Collision is built of columns this fine (an eighth of a block), so walking along it at an angle is smooth. */
 	private static final int STEPS = 8;
@@ -67,10 +69,10 @@ public record GantryShape(double ax, double az, double deckY, double acrossX, do
 		double l = length, top = deckY, plate = deckY - PLATE;
 		List<Element> list = new ArrayList<>();
 		double inner = HALF_WIDTH, outer = HALF_WIDTH + RAILING_BAND;
-		list.add(new Element(-COLUMN, l + COLUMN, -outer, outer, plate, top, false));
+		list.add(new Element(-COLUMN, l + COLUMN, -inner, inner, plate, top, false));
 		// the railing, along both edges, just outside the walkway
-		list.add(new Element(-COLUMN, l + COLUMN, inner, outer, top, top + RAILING, false));
-		list.add(new Element(-COLUMN, l + COLUMN, -outer, -inner, top, top + RAILING, false));
+		list.add(new Element(-COLUMN, l + COLUMN, inner, outer, top, top + RAILING_COLLISION, false));
+		list.add(new Element(-COLUMN, l + COLUMN, -outer, -inner, top, top + RAILING_COLLISION, false));
 		list.add(new Element(-COLUMN, COLUMN, -COLUMN, COLUMN, groundA, plate, false));
 		list.add(new Element(l - COLUMN, l + COLUMN, -COLUMN, COLUMN, groundB, plate, false));
 		// ladders on the outer sides, up past the deck; climbable where a player stands at them
