@@ -47,6 +47,9 @@ public class LightSignalBlockEntity extends BlockEntity implements GantryMount.H
 
 	@Override
 	public void setGantryMount(@Nullable GantryMount mount) {
+		// hung on a gantry it is large unless picked otherwise
+		if (gantryMount == null && mount != null)
+			size = com.davzelenec.railwaysunlimited.sign.StackSize.LARGE;
 		gantryMount = mount;
 		changed();
 		BlockState state = getBlockState();

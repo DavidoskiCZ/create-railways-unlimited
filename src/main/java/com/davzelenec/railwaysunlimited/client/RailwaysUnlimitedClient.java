@@ -129,6 +129,9 @@ public class RailwaysUnlimitedClient {
 			net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent.class, GantryClient::scroll);
 		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
 			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, AnchorClicks::syncLook);
+		NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false,
+			net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered.class, CurvePick::click);
+		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, event -> CurvePick.tick());
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> onClientTick());
 		NeoForge.EVENT_BUS.addListener(SpeakerOutlines::render);
 		NeoForge.EVENT_BUS.addListener(SpeakerRanges::render);

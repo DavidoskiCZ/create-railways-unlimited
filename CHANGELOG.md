@@ -27,8 +27,9 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   and gives them back too. A speed sign with no track picked hangs over the track nearest to where the gantry was
   clicked, facing the side it was clicked from.
 - The signal gantry's girder is half a block deep, and it can be clicked.
+- Pick block (the middle mouse button) on an angled track or any other track curve picks its track.
 - Light signals and speed signs come in three sizes: click one with a wrench for large, small and back to
-  normal (on a post, on a wall or on a signal gantry). The wrench no longer turns them: they always face the
+  normal (on a post, on a wall or on a signal gantry; hung on a gantry they start large). The wrench no longer turns them: they always face the
   trains on their track.
 - Things hung on a signal gantry hang only on its upright, with no post of their own; the gantry's ladders end at the
   walkway; a wooden gantry's columns, girder chords and uprights are spruce logs with their bark.

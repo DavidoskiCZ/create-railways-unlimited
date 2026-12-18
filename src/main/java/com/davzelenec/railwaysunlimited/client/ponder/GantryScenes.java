@@ -170,6 +170,7 @@ public final class GantryScenes {
 			nbt.put("Offset", NbtUtils.writeBlockPos(secondSignal.subtract(over)));
 			nbt.putFloat("Yaw", YAW);
 			nbt.put("GantryMount", mountTag(over, controller));
+			nbt.putByte("Size", (byte) 2);
 		});
 		mounted(scene, util, controller, light, over);
 		scene.world().modifyBlockEntity(over, LightSignalBlockEntity.class, be -> be.showAspect(SignalAspect.RED));
@@ -186,6 +187,7 @@ public final class GantryScenes {
 			nbt.put("SignRules", new SignRules(List.of(new Rule(Condition.ALWAYS, Action.limit(80)))).write());
 			nbt.putFloat("Yaw", YAW);
 			nbt.put("GantryMount", mountTag(over, controller));
+			nbt.putByte("Size", (byte) 2);
 			CompoundTag track = new CompoundTag();
 			track.putInt("X", 0);
 			track.putInt("Y", -4);

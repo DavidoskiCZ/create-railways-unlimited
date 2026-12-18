@@ -218,6 +218,16 @@ public class AngledTrackBlock extends TrackBlock {
 			level.removeBlock(pos, false);
 	}
 
+	/** No item of its own: picking it gives the track its curves are made of. */
+	@Override
+	public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos,
+																BlockState state) {
+		if (level.getBlockEntity(pos) instanceof TrackBlockEntity tbe)
+			for (com.simibubi.create.content.trains.track.BezierConnection curve : tbe.getConnections().values())
+				return curve.getMaterial().asStack();
+		return com.simibubi.create.AllBlocks.TRACK.asStack();
+	}
+
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return SHAPE_OUTLINE;
