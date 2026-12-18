@@ -121,6 +121,76 @@ public final class AngledTrackGameTests {
 		});
 	}
 
+	/** A Create track crossing an angled straight: the crossing is in the track graph, as for Create's own tracks. */
+	@GameTest(template = TEMPLATE)
+	public static void crossingAngledTrackIsAnIntersection(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos start = groundAndTrack(helper);
+		Player player = lookingAt(helper, 30);
+		SnapSettings.setServerStep(player, 15);
+		ItemStack stack = selectFrom(helper, player, start);
+		BlockPos target = helper.absolutePos(new BlockPos(24, 1, 24));
+		PlacementPlan plan = AngledTrackPlacement.plan(level, player, target, null, stack, false, 15);
+		helper.assertTrue(plan.valid, "plan should be valid: " + plan.message.getString());
+		AngledTrackPlacement.execute(level, plan);
+		helper.runAfterDelay(5, () -> {
+			for (int z = 16; z <= 30; z++)
+				helper.setBlock(new BlockPos(18, 1, z), AllBlocks.TRACK.getDefaultState()
+					.setValue(TrackBlock.SHAPE, TrackShape.ZO));
+			helper.runAfterDelay(5, () -> {
+				int crossings = 0;
+				StringBuilder edges = new StringBuilder();
+				for (TrackGraph graph : Create.RAILWAYS.trackNetworks.values())
+					for (TrackNode node : graph.getNodes().stream().map(graph::locateNode).toList()) {
+						Map<TrackNode, TrackEdge> from = graph.getConnectionsFrom(node);
+						if (from == null)
+							continue;
+						for (TrackEdge edge : from.values()) {
+							crossings += edge.getEdgeData().getIntersections().size();
+							edges.append(edge.isTurn() ? "T" : "S");
+						}
+					}
+				helper.assertTrue(crossings > 0, "no intersection in the graph; edges " + edges);
+				helper.succeed();
+			});
+		});
+	}
+
+	/** As above, the Create track laid first. */
+	@GameTest(template = TEMPLATE)
+	public static void angledTrackOverCreateTrackIsAnIntersection(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos start = groundAndTrack(helper);
+		Player player = lookingAt(helper, 30);
+		SnapSettings.setServerStep(player, 15);
+		ItemStack stack = selectFrom(helper, player, start);
+		BlockPos target = helper.absolutePos(new BlockPos(24, 1, 24));
+		for (int z = 16; z <= 30; z++)
+			helper.setBlock(new BlockPos(18, 1, z), AllBlocks.TRACK.getDefaultState()
+				.setValue(TrackBlock.SHAPE, TrackShape.ZO));
+		PlacementPlan plan = AngledTrackPlacement.plan(level, player, target, null, stack, false, 15);
+		helper.assertTrue(plan.valid, "plan should be valid: " + plan.message.getString());
+		AngledTrackPlacement.execute(level, plan);
+		helper.runAfterDelay(5, () -> {
+			helper.runAfterDelay(5, () -> {
+				int crossings = 0;
+				StringBuilder edges = new StringBuilder();
+				for (TrackGraph graph : Create.RAILWAYS.trackNetworks.values())
+					for (TrackNode node : graph.getNodes().stream().map(graph::locateNode).toList()) {
+						Map<TrackNode, TrackEdge> from = graph.getConnectionsFrom(node);
+						if (from == null)
+							continue;
+						for (TrackEdge edge : from.values()) {
+							crossings += edge.getEdgeData().getIntersections().size();
+							edges.append(edge.isTurn() ? "T" : "S");
+						}
+					}
+				helper.assertTrue(crossings > 0, "no intersection in the graph; edges " + edges);
+				helper.succeed();
+			});
+		});
+	}
+
 	@GameTest(template = TEMPLATE)
 	public static void consecutiveSlopesStayContinuous(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();

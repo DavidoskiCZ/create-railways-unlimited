@@ -27,6 +27,8 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   and gives them back too. A speed sign with no track picked hangs over the track nearest to where the gantry was
   clicked, facing the side it was clicked from.
 - The signal gantry's girder is half a block deep, and it can be clicked.
+- A train signal is invalid when the track behind it leads over crossings of angled tracks (or any track curves)
+  round to its front, as Create already does where straight track blocks cross.
 - Pick block (the middle mouse button) on an angled track or any other track curve picks its track.
 - Light signals and speed signs come in three sizes: click one with a wrench for large, small and back to
   normal (on a post, on a wall or on a signal gantry; hung on a gantry they start large). The wrench no longer turns them: they always face the
