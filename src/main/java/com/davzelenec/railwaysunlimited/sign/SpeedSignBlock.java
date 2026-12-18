@@ -244,6 +244,7 @@ public class SpeedSignBlock extends Block implements IBE<SpeedSignBlockEntity>, 
 			if (!level.isClientSide && level.getBlockEntity(pos) instanceof SpeedSignBlockEntity sign)
 				dropHeads(level, pos, sign.getHeads().size(), null);
 			removePost(level, pos, state.getValue(HEIGHT));
+			com.davzelenec.railwaysunlimited.gantry.GantryMounts.removed(level, pos, newState);
 			IBE.onRemove(state, level, pos, newState);
 			return;
 		}

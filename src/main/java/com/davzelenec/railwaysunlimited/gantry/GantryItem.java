@@ -19,7 +19,7 @@ public class GantryItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-		for (int i = 1; i <= 3; i++)
+		for (int i = 1; i <= 4; i++)
 			tooltip.add(Component.translatable("railways_unlimited.signal_gantry.tooltip." + i)
 				.withStyle(ChatFormatting.GRAY));
 	}

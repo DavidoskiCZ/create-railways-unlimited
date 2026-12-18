@@ -1,5 +1,10 @@
 package com.davzelenec.railwaysunlimited.signal;
 
+import com.davzelenec.railwaysunlimited.gantry.GantryBlockEntity;
+import com.davzelenec.railwaysunlimited.gantry.GantryMounts;
+import com.simibubi.create.content.trains.track.TrackTargetingBehaviour;
+import net.minecraft.world.phys.Vec3;
+import javax.annotation.Nullable;
 import java.util.List;
 
 import com.davzelenec.railwaysunlimited.RUBlocks;
@@ -51,6 +56,9 @@ public class LightSignalItem extends BlockItem {
 		Player player = context.getPlayer();
 		BlockPos linked = stack.get(RUBlocks.LINKED_SIGNAL.get());
 
+		if (level.getBlockState(pos).is(RUBlocks.SIGNAL_GANTRY.get()) && (player == null || !player.isShiftKeyDown()))
+			return onGantry(context, linked);
+
 		if (level.getBlockEntity(pos) instanceof SignalBlockEntity) {
 			// a second click on the top of the linked signal puts the head on it
 			if (pos.equals(linked) && context.getClickedFace() == Direction.UP)
@@ -83,7 +91,7 @@ public class LightSignalItem extends BlockItem {
 		BlockPos signPos = state.getBlock() instanceof SpeedSignBlock ? pos
 			: state.getBlock() instanceof SpeedSignPostBlock ? SpeedSignPostBlock.signBelow(level, pos) : null;
 		if (signPos != null && level.getBlockEntity(signPos) instanceof SpeedSignBlockEntity sign)
-			return mount(context, sign, linked);
+			return mount(context, sign, linked, null);
 
 		if (linked == null && player != null && !level.isClientSide)
 			player.displayClientMessage(Component.translatable("railways_unlimited.light_signal.not_linked")
@@ -98,7 +106,8 @@ public class LightSignalItem extends BlockItem {
 	 * On a speed sign: above its boards when the upper half of the first one (or the top) is clicked, else below
 	 * them (also under a sign hanging on a block).
 	 */
-	private InteractionResult mount(UseOnContext context, SpeedSignBlockEntity sign, BlockPos linked) {
+	private InteractionResult mount(UseOnContext context, SpeedSignBlockEntity sign, BlockPos linked,
+									@Nullable Boolean forceAbove) {
 		Level level = context.getLevel();
 		Player player = context.getPlayer();
 		if (level.isClientSide)
@@ -118,7 +127,9 @@ public class LightSignalItem extends BlockItem {
 			return InteractionResult.FAIL;
 		BlockState state = sign.getBlockState();
 		boolean above = false;
-		if (!state.getValue(SpeedSignBlock.WALL)) {
+		if (forceAbove != null)
+			above = forceAbove;
+		else if (!state.getValue(SpeedSignBlock.WALL)) {
 			// the top of the post carries the boards: their upper half (or the top) means above them
 			BlockPos top = sign.getBlockPos().above(state.getValue(SpeedSignBlock.HEIGHT) - 1);
 			above = context.getClickedPos().equals(top) && (context.getClickedFace() == Direction.UP
@@ -146,6 +157,64 @@ public class LightSignalItem extends BlockItem {
 		return InteractionResult.CONSUME;
 	}
 
+	/**
+	 * On a signal gantry: the head stands on its walkway over the track of its signal (above a speed sign standing
+	 * there).
+	 */
+	private InteractionResult onGantry(UseOnContext context, @Nullable BlockPos linked) {
+		Level level = context.getLevel();
+		Player player = context.getPlayer();
+		if (level.isClientSide)
+			return InteractionResult.SUCCESS;
+		if (linked == null) {
+			tell(player, "railways_unlimited.light_signal.link_first");
+			return InteractionResult.FAIL;
+		}
+		if (player != null && !player.mayBuild())
+			return InteractionResult.FAIL;
+		GantryBlockEntity gantry = level.getBlockEntity(context.getClickedPos()) instanceof GantryBlockEntity part
+			? part.controller() : null;
+		TrackTargetingBehaviour<?> signal = SharedTrackPoint.ofSignal(level, linked);
+		if (gantry == null || gantry.shape() == null || signal == null)
+			return InteractionResult.FAIL;
+		GantryMounts.Crossing crossing = GantryMounts.ofTrackAt(level, gantry.shape(),
+			Vec3.atCenterOf(signal.getGlobalPosition()));
+		if (crossing == null) {
+			tell(player, "railways_unlimited.signal_gantry.no_track");
+			return InteractionResult.FAIL;
+		}
+		BlockPos base = GantryMounts.base(gantry.shape(), crossing);
+		if (!SignalHeads.inRange(base, linked)) {
+			if (player != null)
+				player.displayClientMessage(tooFar(), true);
+			return InteractionResult.FAIL;
+		}
+		// a speed sign there: the head goes above its boards
+		if (level.getBlockEntity(base) instanceof SpeedSignBlockEntity sign)
+			return mount(context, sign, linked, true);
+		if (!GantryMounts.free(level, base)) {
+			tell(player, "railways_unlimited.signal_gantry.taken");
+			return InteractionResult.FAIL;
+		}
+		GantryMounts.clear(level, base);
+		InteractionResult result = GantryMounts.placeOnWalkway(() -> super.useOn(new UseOnContext(level, player,
+			context.getHand(), context.getItemInHand(), GantryMounts.onWalkway(gantry.shape(), base, crossing))));
+		if (level.getBlockState(base).getBlock() instanceof LightSignalBlock) {
+			gantry.mount(base);
+			tell(player, "railways_unlimited.signal_gantry.mounted");
+		} else {
+			GantryMounts.restore(level, base, gantry);
+			tell(player, "railways_unlimited.signal_gantry.taken");
+		}
+		return result;
+	}
+
+	private static void tell(@Nullable Player player, String key) {
+		if (player != null)
+			player.displayClientMessage(Component.translatable(key).withStyle(key.endsWith("mounted")
+				? ChatFormatting.GREEN : ChatFormatting.RED), true);
+	}
+
 	/** Forgets a linked signal that was broken meanwhile (only where the world is loaded). */
 	@Override
 	public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
@@ -164,5 +233,14 @@ public class LightSignalItem extends BlockItem {
 			? Component.translatable("railways_unlimited.light_signal.tooltip.unlinked").withStyle(ChatFormatting.GRAY)
 			: Component.translatable("railways_unlimited.light_signal.tooltip.linked", linked.getX(), linked.getY(),
 				linked.getZ()).withStyle(ChatFormatting.GRAY));
+	}
+
+	/** On a gantry's walkway a player standing there is not in the way (the post is thin; they get pushed aside). */
+	@Override
+	protected boolean canPlace(net.minecraft.world.item.context.BlockPlaceContext context,
+							   net.minecraft.world.level.block.state.BlockState state) {
+		if (GantryMounts.placing)
+			return state.canSurvive(context.getLevel(), context.getClickedPos());
+		return super.canPlace(context, state);
 	}
 }

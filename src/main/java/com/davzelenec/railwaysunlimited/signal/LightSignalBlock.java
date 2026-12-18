@@ -195,8 +195,10 @@ public class LightSignalBlock extends Block implements EntityBlock, IWrenchable 
 	/** Its post goes with it (not when a speed sign takes its place on it). */
 	@Override
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-		if (!state.is(newState.getBlock()) && !SpeedSignBlock.isMast(newState))
+		if (!state.is(newState.getBlock()) && !SpeedSignBlock.isMast(newState)) {
 			SpeedSignBlock.removePost(level, pos, state.getValue(SpeedSignBlock.HEIGHT));
+			com.davzelenec.railwaysunlimited.gantry.GantryMounts.removed(level, pos, newState);
+		}
 		super.onRemove(state, level, pos, newState, isMoving);
 	}
 

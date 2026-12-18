@@ -794,5 +794,10 @@
   "railways_unlimited.signal_gantry.style.brass": "Brass",
   "railways_unlimited.signal_gantry.style.copper": "Copper",
   "railways_unlimited.configuration.gantryStyle": "Gantry style",
-  "railways_unlimited.configuration.gantryStyle.tooltip": "The style of the last signal gantry placed, used for the next one (changed with Alt + mouse wheel while placing it): steel, dark_steel, wood, brass or copper."
+  "railways_unlimited.configuration.gantryStyle.tooltip": "The style of the last signal gantry placed, used for the next one (changed with Alt + mouse wheel while placing it): steel, dark_steel, wood, brass or copper.",
+  "railways_unlimited.signal_gantry.no_track": "The gantry does not cross its track",
+  "railways_unlimited.signal_gantry.taken": "Something stands over this track already",
+  "railways_unlimited.signal_gantry.mounted": "Put on the gantry over its track",
+  "railways_unlimited.signal_gantry.pick_track": "Pick the sign's track first",
+  "railways_unlimited.signal_gantry.tooltip.4": "Light signal or speed sign: click the gantry with it to stand it over its track."
 }

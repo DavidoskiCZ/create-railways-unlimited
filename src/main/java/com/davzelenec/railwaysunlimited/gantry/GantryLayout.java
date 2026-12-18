@@ -71,9 +71,9 @@ public record GantryLayout(Vec3 first, Vec3 second, Vec3 across, Vec3 way, int h
 			Mth.clamp(height, MIN_HEIGHT, MAX_HEIGHT), Mth.clamp(distance, MIN_DISTANCE, MAX_DISTANCE)), null);
 	}
 
-	/** The height of the top of the deck. */
+	/** The height of the top of the deck: on a whole block, so what stands on it stands on a block's bottom. */
 	public double deckY() {
-		return Math.max(first.y, second.y) + height;
+		return Math.ceil(Math.max(first.y, second.y) - 1e-4) + height;
 	}
 
 	/** The middle of the column beyond the first outer track (at the deck). */

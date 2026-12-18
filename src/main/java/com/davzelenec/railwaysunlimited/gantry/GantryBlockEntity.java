@@ -37,6 +37,8 @@ public class GantryBlockEntity extends BlockEntity {
 	/** What was paid for it, given back when it is taken down. */
 	private final List<ItemStack> paid = new ArrayList<>();
 	private final List<BlockPos> parts = new ArrayList<>();
+	/** The light signals and speed signs standing on the walkway (their bottom blocks). */
+	private final List<BlockPos> mounted = new ArrayList<>();
 
 	@Nullable
 	private VoxelShape cachedShape;
@@ -96,6 +98,22 @@ public class GantryBlockEntity extends BlockEntity {
 		return parts;
 	}
 
+	public List<BlockPos> mounted() {
+		return mounted;
+	}
+
+	public void mount(BlockPos pos) {
+		if (!mounted.contains(pos)) {
+			mounted.add(pos.immutable());
+			changed();
+		}
+	}
+
+	public void unmount(BlockPos pos) {
+		if (mounted.remove(pos))
+			changed();
+	}
+
 	/** The solid part of the gantry in this block (empty while the controller is not known here yet). */
 	public VoxelShape blockShape() {
 		if (cachedShape != null)
@@ -140,6 +158,8 @@ public class GantryBlockEntity extends BlockEntity {
 			tag.put("Paid", items);
 			tag.put("Parts", new LongArrayTag(parts.stream().mapToLong(p -> p.subtract(worldPosition).asLong())
 				.toArray()));
+			tag.put("Mounted", new LongArrayTag(mounted.stream().mapToLong(p -> p.subtract(worldPosition).asLong())
+				.toArray()));
 		}
 	}
 
@@ -155,6 +175,9 @@ public class GantryBlockEntity extends BlockEntity {
 		parts.clear();
 		for (long offset : tag.getLongArray("Parts"))
 			parts.add(worldPosition.offset(BlockPos.of(offset)));
+		mounted.clear();
+		for (long offset : tag.getLongArray("Mounted"))
+			mounted.add(worldPosition.offset(BlockPos.of(offset)));
 		cachedShape = null;
 		cachedLadder = null;
 	}

@@ -794,5 +794,10 @@
   "railways_unlimited.signal_gantry.style.brass": "Mosaz",
   "railways_unlimited.signal_gantry.style.copper": "Měď",
   "railways_unlimited.configuration.gantryStyle": "Styl lávky",
-  "railways_unlimited.configuration.gantryStyle.tooltip": "Styl naposledy postavené návěstní lávky, použitý pro další (mění se Alt + kolečkem při stavění): steel, dark_steel, wood, brass nebo copper."
+  "railways_unlimited.configuration.gantryStyle.tooltip": "Styl naposledy postavené návěstní lávky, použitý pro další (mění se Alt + kolečkem při stavění): steel, dark_steel, wood, brass nebo copper.",
+  "railways_unlimited.signal_gantry.no_track": "Lávka nevede nad jeho kolejí",
+  "railways_unlimited.signal_gantry.taken": "Nad touto kolejí už na lávce něco stojí",
+  "railways_unlimited.signal_gantry.mounted": "Postaveno na lávku nad kolej",
+  "railways_unlimited.signal_gantry.pick_track": "Nejdřív vyber kolej rychlostníku",
+  "railways_unlimited.signal_gantry.tooltip.4": "Návěstidlo či rychlostník: klikni jím na lávku a postaví se nad svou kolej."
 }
