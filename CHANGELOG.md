@@ -4,7 +4,40 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
 
 ## [Unreleased]
 
+## [0.3.0-beta.2] - 2026-12-19
+
 ### Added
+- Light signal: a head of three lamps (yellow, green, red from the top) showing what a Create train signal shows,
+  red blinking while the signal is invalid. Right-click a train signal with it to link it, then place it within 32
+  blocks: on a post 1–10 blocks tall like a speed sign (facing the signal's trains at the exact angle of the
+  track), hanging on the side of a block, or on top of the signal itself (click its top again). Click a speed
+  sign with it to mount it on the sign: the upper half of the board puts it above, the post or the lower half
+  below, and under a sign hanging on a block. A speed sign or light signal placed under one hanging on a block
+  hangs under it. Sneak + right-click the sign with an empty hand takes mounted light signals off. Recipe: an iron
+  sheet and a nixie tube.
+- Light signals show yellow the Czech way, only as a look (for Create's trains it stays green): yellow when the
+  next signal on the coming train's way shows stop, red behind a chain signal whose exit on its way is taken.
+  A train with a schedule is read as soon as it enters the section before the signal (no other train can get
+  between them then), its way followed through every switch to the next signal. Without a known way (a manual train or none), all the ways on count: blinking yellow when only some of them end
+  at a signal showing stop.
+- Light signals link like speakers to stations: the train signal picked with a light signal in hand is outlined,
+  sneak-clicking elsewhere forgets it, a picked signal that was broken is forgotten, and linking follows the speaker
+  permissions.
+- A speed sign and a light signal together are for the same point on the track: click a light signal's post with a
+  speed sign to put the sign on it (above the head on its upper half, else below), or click a light signal hanging on
+  a block to hang the sign under it; the sign takes the point of the light signal's train signal, no track click
+  needed. Mounting a light signal on a speed sign moves the sign to its signal's point. A speed sign can also take
+  a train signal's point by clicking the train signal instead of the track.
+- A light signal keeps its height when a speed sign is added to it: a sign below the head goes under it, one above
+  makes the post a block taller (on a post at the 10-block limit the head goes a block down). A head mounted above
+  a speed sign likewise makes the post a block taller, so the boards stay, and taking it off makes it shorter
+  again. Mounted heads keep their hitbox, as on a post of their own.
+- With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
+  the track; looking at a speed sign outlines its point on the track.
+- Light signals and speed signs come in three sizes: click one with a wrench for large, small and back to
+  normal (on a post, on a wall or on a signal gantry; hung on a gantry they start large; shown in their
+  Ponder scenes). The wrench no longer turns them: they always face the
+  trains on their track.
 - Signal gantry: a steel bridge over parallel tracks for signals. Click the two outer tracks with the Signal Gantry
   item (straight or curved, also tracks laid by hand at the same angle) and it shows in the world; Ctrl + mouse
   wheel sets its height, Shift + mouse wheel how far its columns stand from the tracks. Its width, height, style and
@@ -27,18 +60,37 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   and gives them back too. A speed sign with no track picked hangs over the track nearest to where the gantry was
   clicked, facing the side it was clicked from.
 - The signal gantry's girder is half a block deep, and it can be clicked.
-- A train signal is invalid when the track behind it leads over crossings of angled tracks (or any track curves)
-  round to its front, as Create already does where straight track blocks cross.
-- Pick block (the middle mouse button) on an angled track or any other track curve picks its track.
-- Light signals and speed signs come in three sizes: click one with a wrench for large, small and back to
-  normal (on a post, on a wall or on a signal gantry; hung on a gantry they start large; shown in their
-  Ponder scenes). The wrench no longer turns them: they always face the
-  trains on their track.
 - Things hung on a signal gantry hang only on its upright, with no post of their own; the gantry's ladders end at the
   walkway; a wooden gantry's columns, girder chords and uprights are spruce logs with their bark.
+- Lit speed signs: in a speed sign's rules, "Look: Lit" turns it into a black box with three digits of light dots,
+  for tunnels and metros. It lights up only for the nearest train coming towards it within 64 blocks along the
+  track (a server option), also one standing in a station before it, and shows the limit for that train (by its
+  kind, the weather, the time and its way at the switch), "---" for no limit. It blinks while the train is faster
+  than the limit and is dark without a train. Yellow at first; right-click it with any dye to change the colour
+  (uses up the dye). Works on a post and hanging from a block; trains keep to it as to any sign.
+- Lining up speed signs and train signals with the track alongside: hold Left Alt (rebindable) with a speed sign
+  or a signal and click a track, and the spot goes level with the nearest sign or signal on a parallel track, also
+  partway along angled track. A blue line shows it while the key is held. A speed sign is then put up like its
+  neighbour (same distance and side from the track, the same post height picked in advance, you confirm it); a
+  signal block is placed anywhere as usual.
+- Speed signs on Create Track Map's web map: small icons beside the track on the side the sign stands, showing its
+  first two boards like in the world ("+N" for more rules), a small square when zoomed out. Hovering one tells
+  what it says now to passenger and freight trains, straight on and into a branch (by the weather and time of
+  day), and lists all its rules, in Czech or English by the browser. It has its own layer to switch it off, and a
+  server option ("Track Map: speed signs", on by default). Signs come with the map's signals and show up or go away
+  as fast; one at a signal's point is drawn under the signal's icon. Every board is drawn full size.
+- A speed sign at the point of a train signal draws no arrow in the track: the signal's arrow is there (also the
+  two-way one of two signals on one block), not both over each other.
+- Light signals, speed signs and Steam 'n' Rails' semaphore arms are drawn as far as the render distance, not
+  only within a few chunks.
+- New item icons for the speed sign (a "40" board with shading) and the light signal (a head with hoods and a lit
+  green lamp on a post bending over to it).
 - Ponder scenes (hold W over the item): the light signal (linking, post and wall, what each aspect means), the
   light signal with a speed sign on one post or hanging under each other (also shown for the speed sign), and the
   signal gantry (picking tracks, preview keys, styles, signals on it, taking it down).
+- A train signal is invalid when the track behind it leads over crossings of angled tracks (or any track curves)
+  round to its front, as Create already does where straight track blocks cross.
+- Pick block (the middle mouse button) on an angled track or any other track curve picks its track.
 - Overlap in speaker announcements: a custom pause with a negative length (down to -10000 ms) starts the next
   recording that long before the one before it ends, and both play at once for that time. It skips silence at the
   end of a recording that would make the announcement slow. The step list shows it as "⏩ Overlap 300 ms". Pauses
@@ -48,56 +100,6 @@ All notable changes to this mod. Each release on GitHub takes its notes from the
   on when it is played again: the recording that was playing plays again from its start, then the rest of the
   queue with its jingles. Announcements tried in the editor are not kept; speakers on trains are found again on
   their train.
-- Speed signs on Create Track Map's web map: small icons beside the track on the side the sign stands, showing its
-  first two boards like in the world ("+N" for more rules), a small square when zoomed out. Hovering one tells
-  what it says now to passenger and freight trains, straight on and into a branch (by the weather and time of
-  day), and lists all its rules, in Czech or English by the browser. It has its own layer to switch it off, and a
-  server option ("Track Map: speed signs", on by default). Signs come with the map's signals and show up or go away
-  as fast; one at a signal's point is drawn under the signal's icon. Every board is drawn full size.
-- Lining up speed signs and train signals with the track alongside: hold Left Alt (rebindable) with a speed sign
-  or a signal and click a track, and the spot goes level with the nearest sign or signal on a parallel track, also
-  partway along angled track. A blue line shows it while the key is held. A speed sign is then put up like its
-  neighbour (same distance and side from the track, the same post height picked in advance, you confirm it); a
-  signal block is placed anywhere as usual.
-- Lit speed signs: in a speed sign's rules, "Look: Lit" turns it into a black box with three digits of light dots,
-  for tunnels and metros. It lights up only for the nearest train coming towards it within 64 blocks along the
-  track (a server option), also one standing in a station before it, and shows the limit for that train (by its
-  kind, the weather, the time and its way at the switch), "---" for no limit. It blinks while the train is faster
-  than the limit and is dark without a train. Yellow at first; right-click it with any dye to change the colour
-  (uses up the dye). Works on a post and hanging from a block; trains keep to it as to any sign.
-- Light signal: a head of three lamps (yellow, green, red from the top) showing what a Create train signal shows,
-  red blinking while the signal is invalid. Right-click a train signal with it to link it, then place it within 32
-  blocks: on a post 1–10 blocks tall like a speed sign (facing the signal's trains at the exact angle of the
-  track), hanging on the side of a block, or on top of the signal itself (click its top again). Click a speed
-  sign with it to mount it on the sign: the upper half of the board puts it above, the post or the lower half
-  below, and under a sign hanging on a block. A speed sign or light signal placed under one hanging on a block
-  hangs under it. Sneak + right-click the sign with an empty hand takes mounted light signals off. Recipe: an iron
-  sheet and a nixie tube.
-- A speed sign and a light signal together are for the same point on the track: click a light signal's post with a
-  speed sign to put the sign on it (above the head on its upper half, else below), or click a light signal hanging on
-  a block to hang the sign under it; the sign takes the point of the light signal's train signal, no track click
-  needed. Mounting a light signal on a speed sign moves the sign to its signal's point. A speed sign can also take
-  a train signal's point by clicking the train signal instead of the track.
-- Light signals show yellow the Czech way, only as a look (for Create's trains it stays green): yellow when the
-  next signal on the coming train's way shows stop, red behind a chain signal whose exit on its way is taken.
-  A train with a schedule is read as soon as it enters the section before the signal (no other train can get
-  between them then), its way followed through every switch to the next signal. Without a known way (a manual train or none), all the ways on count: blinking yellow when only some of them end
-  at a signal showing stop.
-- Light signals link like speakers to stations: the train signal picked with a light signal in hand is outlined,
-  sneak-clicking elsewhere forgets it, a picked signal that was broken is forgotten, and linking follows the speaker
-  permissions.
-- A speed sign at the point of a train signal draws no arrow in the track: the signal's arrow is there (also the
-  two-way one of two signals on one block), not both over each other.
-- Light signals, speed signs and Steam 'n' Rails' semaphore arms are drawn as far as the render distance, not
-  only within a few chunks.
-- A light signal keeps its height when a speed sign is added to it: a sign below the head goes under it, one above
-  makes the post a block taller (on a post at the 10-block limit the head goes a block down). A head mounted above
-  a speed sign likewise makes the post a block taller, so the boards stay, and taking it off makes it shorter
-  again. Mounted heads keep their hitbox, as on a post of their own.
-- New item icons for the speed sign (a "40" board with shading) and the light signal (a head with hoods and a lit
-  green lamp on a post bending over to it).
-- With Engineer's Goggles, looking at a light signal outlines the train signal it shows and that signal's point on
-  the track; looking at a speed sign outlines its point on the track.
 
 ### Changed
 
@@ -317,7 +319,8 @@ First public beta.
 - Girders and paving are not applied to angled pieces yet.
 - Angled track cannot connect to Create's steep ramp track (the 1:1 slope blocks); Create's own smooth slopes work fine.
 
-[Unreleased]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.3.0-beta.1...HEAD
+[Unreleased]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.3.0-beta.2...HEAD
+[0.3.0-beta.2]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.3.0-beta.1...v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.2.0...v0.3.0-beta.1
 [0.2.0]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.2.0-beta.1...v0.2.0
 [0.2.0-beta.1]: https://github.com/DavidoskiCZ/create-railways-unlimited/compare/v0.1.0-beta.3...v0.2.0-beta.1
